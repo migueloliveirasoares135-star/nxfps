@@ -27,7 +27,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost https://api.nxfps.example http://localhost:3000 http://127.0.0.1:3000; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; script-src 'self'",
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost https://nxfps.onrender.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; script-src 'self'",
       "devCsp": "default-src 'self' http://localhost:3000 ws://localhost:3000; connect-src 'self' ipc: http://ipc.localhost http://localhost:3000 http://localhost:3100 ws://localhost:3000; img-src 'self' data: blob: http://localhost:3000; style-src 'self' 'unsafe-inline' http://localhost:3000 https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' 'unsafe-eval' http://localhost:3000"
     }
   },
