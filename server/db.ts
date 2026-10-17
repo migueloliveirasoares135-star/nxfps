@@ -1,0 +1,237 @@
+import { and, desc, eq, isNull, ne, or } from "drizzle-orm";
+import { randomInt } from "node:crypto";
+import { drizzle } from "drizzle-orm/mysql2";
+import { InsertUser, auditLogs, licenses, users } from "../drizzle/schema";
+import { ENV } from './_core/env';
+
+let _db: ReturnType<typeof drizzle> | null = null;
+
+// Lazily create the drizzle instance so local tooling can run without a DB.
+export async function getDb() {
+  if (!_db && process.env.DATABASE_URL) {
+    try {
+      _db = drizzle(process.env.DATABASE_URL);
+    } catch (error) {
+      console.warn("[Database] Failed to connect:", error);
+      _db = null;
+    }
+  }
+  return _db;
+}
+
+export async function upsertUser(user: InsertUser): Promise<void> {
+  if (!user.openId) {
+    throw new Error("User openId is required for upsert");
+  }
+
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database is not available");
+  }
+
+  try {
+    const values: InsertUser = {
+      openId: user.openId,
+    };
+    const updateSet: Record<string, unknown> = {};
+
+    const textFields = ["name", "email", "loginMethod"] as const;
+    type TextField = (typeof textFields)[number];
+
+    const assignNullable = (field: TextField) => {
+      const value = user[field];
+      if (value === undefined) return;
+      const normalized = value ?? null;
+      values[field] = normalized;
+      updateSet[field] = normalized;
+    };
+
+    textFields.forEach(assignNullable);
+
+    if (user.lastSignedIn !== undefined) {
+      values.lastSignedIn = user.lastSignedIn;
+      updateSet.lastSignedIn = user.lastSignedIn;
+    }
+    if (user.role !== undefined) {
+      values.role = user.role;
+      updateSet.role = user.role;
+    } else if (user.openId === ENV.ownerOpenId) {
+      values.role = 'admin';
+      updateSet.role = 'admin';
+    }
+
+    if (!values.lastSignedIn) {
+      values.lastSignedIn = new Date();
+    }
+
+    if (Object.keys(updateSet).length === 0) {
+      updateSet.lastSignedIn = new Date();
+    }
+
+    await db.insert(users).values(values).onDuplicateKeyUpdate({
+      set: updateSet,
+    });
+  } catch (error) {
+    console.error("[Database] Failed to upsert user:", error);
+    throw error;
+  }
+}
+
+export async function getUserByOpenId(openId: string) {
+  const db = await getDb();
+  if (!db) {
+    console.warn("[Database] Cannot get user: database not available");
+    return undefined;
+  }
+
+  const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
+
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export type License = typeof licenses.$inferSelect;
+
+export type ActivationResult =
+  | { ok: true; license: License }
+  | { ok: false; code: "DATABASE_UNAVAILABLE" | "NOT_FOUND" | "REVOKED" | "EXPIRED" | "HWID_MISMATCH" };
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Ativa (ou revalida) uma key para um HWID.
+ * O vínculo é feito num único UPDATE condicional (hwid vazio OU igual), então dois
+ * dispositivos ativando ao mesmo tempo não conseguem ficar com a mesma key.
+ * A validade de keys novas começa a contar na primeira ativação.
+ */
+export async function activateLicense(rawKey: string, hwid: string): Promise<ActivationResult> {
+  const db = await getDb();
+  if (!db) return { ok: false, code: "DATABASE_UNAVAILABLE" };
+
+  const normalizedKey = rawKey.trim().toUpperCase();
+  const normalizedHwid = hwid.trim().slice(0, 128);
+  const [license] = await db.select().from(licenses).where(eq(licenses.key, normalizedKey)).limit(1);
+
+  if (!license) return { ok: false, code: "NOT_FOUND" };
+  if (license.status === "Revogada") return { ok: false, code: "REVOKED" };
+
+  const now = new Date();
+  if (license.expiresAt && license.expiresAt.getTime() <= now.getTime()) {
+    await db.update(licenses).set({ status: "Expirada", lastSeenAt: now })
+      .where(and(eq(licenses.id, license.id), ne(licenses.status, "Revogada")));
+    return { ok: false, code: "EXPIRED" };
+  }
+
+  if (license.hwid && license.hwid !== normalizedHwid) return { ok: false, code: "HWID_MISMATCH" };
+
+  const expiresAt = license.expiresAt
+    ?? (license.durationDays ? new Date(now.getTime() + license.durationDays * DAY_MS) : null);
+
+  await db.update(licenses).set({
+    status: "Ativa",
+    hwid: normalizedHwid,
+    activatedAt: license.activatedAt ?? now,
+    expiresAt,
+    lastSeenAt: now,
+  }).where(and(
+    eq(licenses.id, license.id),
+    ne(licenses.status, "Revogada"),
+    or(isNull(licenses.hwid), eq(licenses.hwid, normalizedHwid)),
+  ));
+
+  // Relê para saber quem realmente ficou com a key (outro dispositivo pode ter ganhado a corrida).
+  const [updated] = await db.select().from(licenses).where(eq(licenses.id, license.id)).limit(1);
+  if (!updated) return { ok: false, code: "NOT_FOUND" };
+  if (updated.status === "Revogada") return { ok: false, code: "REVOKED" };
+  if (updated.hwid !== normalizedHwid) return { ok: false, code: "HWID_MISMATCH" };
+  return { ok: true, license: updated };
+}
+
+const keyAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+export function makeLicenseKey() {
+  const segment = () => Array.from({ length: 4 }, () => keyAlphabet[randomInt(0, keyAlphabet.length)]).join("");
+  return `NXF${randomInt(1, 10)}-${segment()}-${segment()}-${segment()}`;
+}
+
+/** Lista as licenças já com o status efetivo (uma key vencida aparece como Expirada). */
+export async function listLicenses() {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  const rows = await db.select().from(licenses).orderBy(desc(licenses.createdAt));
+  const now = Date.now();
+  return rows.map((row) =>
+    row.expiresAt && row.expiresAt.getTime() <= now && row.status !== "Revogada"
+      ? { ...row, status: "Expirada" as const }
+      : row,
+  );
+}
+
+function isDuplicateKeyError(error: unknown) {
+  const code = (error as { code?: string; cause?: { code?: string } } | null);
+  return code?.code === "ER_DUP_ENTRY" || code?.cause?.code === "ER_DUP_ENTRY";
+}
+
+export async function createLicense(plan: "Essencial" | "Pro" | "Ultimate", durationDays: number | null) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const key = makeLicenseKey();
+    try {
+      await db.insert(licenses).values({ key, plan, status: "Pendente", durationDays });
+    } catch (error) {
+      if (isDuplicateKeyError(error)) continue;
+      throw error;
+    }
+    const [created] = await db.select().from(licenses).where(eq(licenses.key, key)).limit(1);
+    return created;
+  }
+  throw new Error("Não foi possível gerar uma key única");
+}
+
+export async function resetLicenseHwid(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  await db.update(licenses).set({ hwid: null, lastSeenAt: null }).where(eq(licenses.id, id));
+  const [row] = await db.select().from(licenses).where(eq(licenses.id, id)).limit(1);
+  return row;
+}
+
+export async function revokeLicense(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  await db.update(licenses).set({ status: "Revogada" }).where(eq(licenses.id, id));
+  const [row] = await db.select().from(licenses).where(eq(licenses.id, id)).limit(1);
+  return row;
+}
+
+export async function writeAudit(entry: {
+  actor: string;
+  action: string;
+  licenseId?: number | null;
+  licenseKey?: string | null;
+  detail?: string | null;
+  ip?: string | null;
+}) {
+  try {
+    const db = await getDb();
+    if (!db) return;
+    await db.insert(auditLogs).values({
+      actor: entry.actor.slice(0, 64),
+      action: entry.action.slice(0, 64),
+      licenseId: entry.licenseId ?? null,
+      licenseKey: entry.licenseKey ?? null,
+      detail: entry.detail ?? null,
+      ip: entry.ip?.slice(0, 64) ?? null,
+    });
+  } catch (error) {
+    // Auditoria nunca deve derrubar a ação principal.
+    console.error("[Audit] Falha ao registrar:", error);
+  }
+}
+
+export async function listAudit(limit = 100) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  return db.select().from(auditLogs).orderBy(desc(auditLogs.createdAt), desc(auditLogs.id)).limit(limit);
+}

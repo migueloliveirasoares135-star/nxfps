@@ -1,0 +1,40 @@
+import { isDesktopApp } from "./desktopExecutor";
+
+export type WindowMode = "activation" | "panel";
+
+const SIZES: Record<WindowMode, { w: number; h: number; minW: number; minH: number }> = {
+  activation: { w: 920, h: 600, minW: 760, minH: 500 },
+  panel: { w: 1180, h: 760, minW: 900, minH: 620 },
+};
+
+/** Ajusta o tamanho da janela do Tauri para a tela atual (ativação ou painel). */
+export async function setWindowMode(mode: WindowMode) {
+  if (!isDesktopApp()) return;
+  try {
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
+    const { LogicalSize } = await import("@tauri-apps/api/dpi");
+    const win = getCurrentWindow();
+    const size = SIZES[mode];
+    await win.setMinSize(new LogicalSize(size.minW, size.minH));
+    await win.setSize(new LogicalSize(size.w, size.h));
+    await win.center();
+  } catch (error) {
+    console.warn("[desktopWindow] não foi possível redimensionar a janela", error);
+  }
+}
+
+export async function windowAction(action: "minimize" | "close") {
+  if (!isDesktopApp()) return;
+  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  const win = getCurrentWindow();
+  if (action === "minimize") await win.minimize();
+  else await win.close();
+}
+
+/** Arrasta a janela ao clicar na barra (fallback que não depende do data-tauri-drag-region). */
+export function startDragging(event: { button: number; target: EventTarget | null }) {
+  if (!isDesktopApp() || event.button !== 0) return;
+  const target = event.target as HTMLElement | null;
+  if (target?.closest("button, input, a, select, textarea")) return;
+  void import("@tauri-apps/api/window").then(({ getCurrentWindow }) => getCurrentWindow().startDragging()).catch(() => undefined);
+}

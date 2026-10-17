@@ -1,0 +1,1 @@
+ALTER TABLE `licenses` MODIFY COLUMN `expiresAt` timestamp;

@@ -1,0 +1,55 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "NXFPS",
+  "version": "1.0.0",
+  "identifier": "com.nxfps.client",
+  "build": {
+    "beforeDevCommand": "pnpm dev:static",
+    "devUrl": "http://localhost:3000",
+    "beforeBuildCommand": "pnpm build:static",
+    "frontendDist": "../dist/public"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "NXFPS",
+        "width": 920,
+        "height": 600,
+        "minWidth": 760,
+        "minHeight": 500,
+        "center": true,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost https://api.nxfps.example http://localhost:3000 http://127.0.0.1:3000; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; script-src 'self'",
+      "devCsp": "default-src 'self' http://localhost:3000 ws://localhost:3000; connect-src 'self' ipc: http://ipc.localhost http://localhost:3000 http://localhost:3100 ws://localhost:3000; img-src 'self' data: blob: http://localhost:3000; style-src 'self' 'unsafe-inline' http://localhost:3000 https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' 'unsafe-eval' http://localhost:3000"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "createUpdaterArtifacts": true,
+    "resources": [
+      "resources/optimizations"
+    ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDBCMTZEQUNCRjEzMkVFNTUKUldSVjdqTHh5OW9XQzlEeDRDYlNUc3c3cXlSUHA1S3l4ZytZOUdNU3VGaHBocThkT21SK0QrM3oK",
+      "endpoints": [
+        "https://github.com/migueloliveirasoares135-star/nxfps/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

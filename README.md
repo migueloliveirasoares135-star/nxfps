@@ -1,0 +1,62 @@
+# NXFPS — painel de otimização + gerenciador de keys
+
+Três peças no mesmo repositório:
+
+| Peça | O que é | Onde roda |
+| --- | --- | --- |
+| **App do cliente** (`client/`, `src-tauri/`) | Tauri (Windows): ativação de key, painel de otimização e auto-update | PC do cliente |
+| **API** (`server/`, `drizzle/`) | Express + tRPC + MySQL: ativa/valida keys, assina o token de licença | Seu servidor |
+| **App admin** (`client/admin/`) | Site separado só para gerenciar keys (gerar, resetar HWID, revogar, logs) | `https://seu-servidor/admin` |
+
+## Primeira configuração
+
+```bash
+pnpm install                 # atualiza o pnpm-lock.yaml (novas dependências do updater) — commite o arquivo
+cp .env.example .env
+pnpm admin:hash              # gera ADMIN_PASSWORD_HASH e ADMIN_JWT_SECRET -> cole no .env
+pnpm keys:license            # gera LICENSE_PRIVATE_KEY (servidor) e VITE_LICENSE_PUBLIC_KEY (app)
+pnpm db:migrate              # aplica as migrações (inclui durationDays e auditLogs)
+```
+
+## Rodando em desenvolvimento
+
+```bash
+pnpm dev            # API em http://localhost:3000
+pnpm dev:admin      # admin em http://localhost:3001/admin/ (proxy para a API)
+pnpm desktop:dev    # app Tauri (use VITE_API_URL=http://localhost:3100 e PORT=3100 na API,
+                    # porque o Tauri dev ocupa a porta 3000)
+```
+
+## Produção
+
+`pnpm build` gera `dist/public` (cliente), `dist/admin` (admin) e `dist/index.js` (servidor).
+Suba o servidor atrás de HTTPS e use `TRUST_PROXY=1` se houver proxy/CDN. O admin fica em `/admin`.
+
+## App desktop: URL da API e CSP
+
+O app empacotado não tem servidor local: defina `VITE_API_URL` no build e troque o domínio de exemplo
+(`https://api.nxfps.example`) no `connect-src` da CSP em `src-tauri/tauri.conf.json` pelo seu.
+
+## Auto-update (GitHub Releases)
+
+1. `pnpm tauri signer generate -w ~/.tauri/nxfps.key` — guarde a chave privada (se perder, não dá mais para atualizar quem já instalou).
+2. Cole a chave **pública** em `plugins.updater.pubkey` e ajuste `endpoints` (seu usuário/repositório) em `src-tauri/tauri.conf.json`.
+3. No GitHub, crie os secrets: `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, `VITE_API_URL`, `VITE_LICENSE_PUBLIC_KEY`.
+4. Para lançar: suba a versão em `package.json`, `src-tauri/Cargo.toml` e `src-tauri/tauri.conf.json`, depois `git tag v1.0.1 && git push origin v1.0.1`.
+   O workflow `.github/workflows/release.yml` gera o instalador e o `latest.json`. O app checa ao abrir e na aba **Atualizações**.
+
+O primeiro instalador que você distribuir já precisa ser uma build com o updater.
+
+## Como a licença funciona
+
+- A key é gerada no admin (plano + duração). A validade **começa na primeira ativação**.
+- O app envia key + HWID (hash do MachineGuid, vindo do Rust). O servidor vincula num UPDATE atômico e devolve um **token ES256** (válido até 7 dias, ou até a licença vencer).
+- O app só abre o painel se o token tiver assinatura válida, for deste HWID e não estiver vencido. Ao abrir, revalida no servidor (renova o token; se a key foi revogada/expirou, volta para a ativação). Sem internet, funciona até o token vencer.
+- Ações do admin e logins ficam na tabela `auditLogs` (aba **Logs de atividade**).
+- Rate limit: 20 ativações/min por IP e 5 logins/15 min por IP (em memória; com várias instâncias, use um store compartilhado).
+
+## Limites conhecidos
+
+- O executor de otimizações continua **bloqueado** (`approved: false` em todos os 78 itens). Falta implementar restore point, checagem do SHA-256, confirmação nativa e rollback antes de liberar.
+- A verificação do token acontece no JavaScript do app: protege contra copiar `localStorage` entre PCs e contra keys falsas, mas um atacante determinado ainda pode patchar o app. Para mais robustez, mova a verificação para o Rust.
+- A fonte Manrope vem do Google Fonts; para funcionar offline, empacote com `@fontsource`.
