@@ -1,4 +1,11 @@
-// Platform values are read at use time. See the Webdev service/authentication skills.
+// Chave privada ES256 (PKCS8 PEM) que assina os tokens de licença
+function decodePrivateKey(raw: string) {
+  const value = raw.trim();
+  if (!value || value.startsWith("-----BEGIN")) return value.replace(/\\n/g, "\n");
+  // Na hora de colar num painel web, traços e quebras de linha do PEM se perdem; base64 não.
+  return Buffer.from(value, "base64").toString("utf8");
+}
+
 export const ENV = {
   get appId() { return process.env.MANUS_PROJECT_ID ?? ""; },
   get cookieSecret() { return process.env.MANUS_JWT_SECRET ?? ""; },
@@ -14,7 +21,7 @@ export const ENV = {
   get adminPasswordHash() { return process.env.ADMIN_PASSWORD_HASH ?? ""; },
   get adminJwtSecret() { return process.env.ADMIN_JWT_SECRET ?? ""; },
   // Chave privada ES256 (PKCS8 PEM) que assina os tokens de licença
-  get licensePrivateKey() { return (process.env.LICENSE_PRIVATE_KEY ?? "").replace(/\\n/g, "\n"); },
+  get licensePrivateKey() { return decodePrivateKey(process.env.LICENSE_PRIVATE_KEY ?? ""); },
   // Origens extras liberadas no CORS (separadas por vírgula)
   get corsOrigins() { return (process.env.CORS_ORIGINS ?? "").split(",").map((value) => value.trim()).filter(Boolean); },
 };

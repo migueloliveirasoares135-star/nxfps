@@ -10,9 +10,7 @@ let cachedKey: { pem: string; key: Promise<PrivateKey> } | null = null;
 // Diagnóstico temporário de deploy: só metadados do PEM, nunca o material da chave.
 {
   const probe = ENV.licensePrivateKey;
-  console.log(
-    `[License] len=${probe.length} tokens=${(probe.match(/\\n/g) ?? []).length} head=${JSON.stringify(probe.slice(0, 27))} tail=${JSON.stringify(probe.slice(-27))}`,
-  );
+  console.log(`[License] pemLen=${probe.length} header=${JSON.stringify(probe.slice(0, 31))} trailer=${JSON.stringify(probe.slice(-30))}`);
 }
 
 function getPrivateKey(): Promise<PrivateKey> {
