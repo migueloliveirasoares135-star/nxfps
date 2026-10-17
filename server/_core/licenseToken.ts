@@ -7,10 +7,13 @@ export const LICENSE_TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
 type PrivateKey = Awaited<ReturnType<typeof importPKCS8>>;
 let cachedKey: { pem: string; key: Promise<PrivateKey> } | null = null;
 
-// Diagnóstico temporário de deploy: só metadados do PEM, nunca o material da chave.
+// Diagnóstico temporário de deploy: só metadados, nunca o material da chave.
 {
-  const probe = ENV.licensePrivateKey;
-  console.log(`[License] pemLen=${probe.length} header=${JSON.stringify(probe.slice(0, 31))} trailer=${JSON.stringify(probe.slice(-30))}`);
+  const raw = (process.env.LICENSE_PRIVATE_KEY ?? "").trim();
+  const pem = ENV.licensePrivateKey;
+  console.log(
+    `[License] rawLen=${raw.length} rawHead=${JSON.stringify(raw.slice(0, 12))} pemLen=${pem.length} pemHead=${JSON.stringify(pem.slice(0, 16))}`,
+  );
 }
 
 function getPrivateKey(): Promise<PrivateKey> {

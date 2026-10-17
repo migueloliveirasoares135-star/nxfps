@@ -3,7 +3,7 @@ function decodePrivateKey(raw: string) {
   const value = raw.trim();
   if (!value || value.startsWith("-----BEGIN")) return value.replace(/\\n/g, "\n");
   // Na hora de colar num painel web, traços e quebras de linha do PEM se perdem; base64 não.
-  return Buffer.from(value, "base64").toString("utf8");
+  return Buffer.from(value.replace(/\s+/g, ""), "base64").toString("utf8");
 }
 
 export const ENV = {
