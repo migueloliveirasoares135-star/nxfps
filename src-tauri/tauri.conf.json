@@ -45,7 +45,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDBCMTZEQUNCRjEzMkVFNTUKUldSVjdqTHh5OW9XQzlEeDRDYlNUc3c3cXlSUHA1S3l4ZytZOUdNU3VGaHBocThkT21SK0QrM3oK",
       "endpoints": [
-        "https://github.com/migueloliveirasoares135-star/nxfps/releases/latest/download/latest.json"
+        "https://github.com/migueloliveirasoares135-star/nxfps-updates/releases/latest/download/latest.json"
       ],
       "windows": {
         "installMode": "passive"

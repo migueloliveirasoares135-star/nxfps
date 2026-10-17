@@ -32,17 +32,23 @@ jobs:
 
       - uses: tauri-apps/tauri-action@v0
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # O codigo fica privado; os instaladores vao para nxfps-updates (publico),
+          # senao o cliente nao baixa o setup.exe nem o auto-update acha o latest.json.
+          GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}
           # Chave privada do updater (gerada com `pnpm tauri signer generate`). NUNCA vai para o repositório.
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           VITE_API_URL: ${{ secrets.VITE_API_URL }}
           VITE_LICENSE_PUBLIC_KEY: ${{ secrets.VITE_LICENSE_PUBLIC_KEY }}
         with:
+          owner: migueloliveirasoares135-star
+          repo: nxfps-updates
+          # O GitHub cria a tag no repositorio de destino, entao precisa de um commit que exista la.
+          releaseCommitish: main
           tagName: ${{ github.ref_name }}
           releaseName: "NXFPS ${{ github.ref_name }}"
           releaseBody: "Atualização do NXFPS. O app instala sozinho ao abrir."
           releaseDraft: false
           prerelease: false
           # Gera o latest.json que o auto-update consulta
-          includeUpdaterJson: true
+          uploadUpdaterJson: true
