@@ -51,4 +51,4 @@ jobs:
           releaseDraft: false
           prerelease: false
           # Gera o latest.json que o auto-update consulta
-          uploadUpdaterJson: true
+          includeUpdaterJson: true
