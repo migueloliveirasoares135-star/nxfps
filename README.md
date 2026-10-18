@@ -34,14 +34,17 @@ Suba o servidor atrás de HTTPS e use `TRUST_PROXY=1` se houver proxy/CDN. O adm
 
 ## App desktop: URL da API e CSP
 
-O app empacotado não tem servidor local: defina `VITE_API_URL` no build e confira que a origem da API
-está liberada no `connect-src` da CSP em `src-tauri/tauri.conf.json` (hoje `https://nxfps.onrender.com`).
+O app empacotado não tem servidor local: a URL da API e a chave pública da licença ficam em
+`client/.env.production` (commitado — é a fonte única, não use secret do GitHub para elas).
+Confira que a origem da API está liberada no `connect-src` da CSP em `src-tauri/tauri.conf.json` (hoje `https://nxfps.onrender.com`).
 
 ## Auto-update (GitHub Releases)
 
 1. `pnpm tauri signer generate -w ~/.tauri/nxfps.key` — guarde a chave privada (se perder, não dá mais para atualizar quem já instalou).
 2. Cole a chave **pública** em `plugins.updater.pubkey` e ajuste `endpoints` (seu usuário/repositório) em `src-tauri/tauri.conf.json`.
-3. No GitHub, crie os secrets: `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, `VITE_API_URL`, `VITE_LICENSE_PUBLIC_KEY` e `RELEASE_TOKEN` (token com escrita no repositório público `nxfps-updates`, onde ficam os instaladores — o repo de código é privado).
+3. No GitHub, crie os secrets: `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` e `RELEASE_TOKEN`
+   (token com escrita no repositório público `nxfps-updates`, onde ficam os instaladores — o repo de código é privado).
+   Só a chave de assinatura do updater vai em secret; `VITE_API_URL` e `VITE_LICENSE_PUBLIC_KEY` vivem em `client/.env.production`.
 4. Para lançar: suba a versão em `package.json`, `src-tauri/Cargo.toml` e `src-tauri/tauri.conf.json`, depois `git tag v1.0.1 && git push origin v1.0.1`.
    O workflow `.github/workflows/release.yml` gera o instalador e o `latest.json`. O app checa ao abrir e na aba **Atualizações**.
 
