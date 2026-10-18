@@ -15,27 +15,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # DIAGNOSTICO TEMPORARIO: fala so o tamanho e o 1o codigo da chave (nunca a chave).
-      - name: Checar chave do updater
-        shell: pwsh
-        env:
-          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          PASS: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          API: ${{ secrets.VITE_API_URL }}
-          LIC: ${{ secrets.VITE_LICENSE_PUBLIC_KEY }}
-          TOK: ${{ secrets.RELEASE_TOKEN }}
-        run: |
-          function F([string]$v) { if ($v) { return "{0} chars codigo1={1}" -f $v.Length, [int][char]$v.Substring(0,1) } return "VAZIA" }
-          Write-Host ("DIAG chave-updater : {0}  (esperado: 348 chars codigo1=100)" -f (F $env:KEY))
-          Write-Host ("DIAG senha-chave   : {0}  (esperado: 32 chars)" -f (F $env:PASS))
-          Write-Host ("DIAG api-url       : {0}  (esperado: 26 chars codigo1=104)" -f (F $env:API))
-          Write-Host ("DIAG chave-licenca : {0}  (esperado: 180 chars codigo1=45)" -f (F $env:LIC))
-          Write-Host ("DIAG release-token : {0}  (esperado: comeca com codigo 103)" -f (F $env:TOK))
-          if ($env:KEY.Length -ne 348 -or [int][char]$env:KEY.Substring(0,1) -ne 100) {
-            Write-Error "TAURI_SIGNING_PRIVATE_KEY esta errado no GitHub (esperado: 348 chars comecando com codigo 100)"
-            exit 1
-          }
-
       - uses: pnpm/action-setup@v4
 
       - uses: actions/setup-node@v4
