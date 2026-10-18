@@ -147,6 +147,33 @@ export async function activateLicense(rawKey: string, hwid: string): Promise<Act
   return { ok: true, license: updated };
 }
 
+export type DeactivationResult =
+  | { ok: true }
+  | { ok: false; code: "DATABASE_UNAVAILABLE" | "NOT_FOUND" | "REVOKED" | "HWID_MISMATCH" };
+
+/**
+ * Libera a key do dispositivo atual ("sair da key" no painel).
+ * Só o HWID vinculado consegue soltar, e expiresAt é preservado de propósito:
+ * desativar e reativar não pode reiniciar o prazo de uma key cobrada por tempo.
+ */
+export async function deactivateLicense(rawKey: string, hwid: string): Promise<DeactivationResult> {
+  const db = await getDb();
+  if (!db) return { ok: false, code: "DATABASE_UNAVAILABLE" };
+
+  const normalizedKey = rawKey.trim().toUpperCase();
+  const normalizedHwid = hwid.trim().slice(0, 128);
+  const [license] = await db.select().from(licenses).where(eq(licenses.key, normalizedKey)).limit(1);
+
+  if (!license) return { ok: false, code: "NOT_FOUND" };
+  if (license.status === "Revogada") return { ok: false, code: "REVOKED" };
+  if (!license.hwid || license.hwid !== normalizedHwid) return { ok: false, code: "HWID_MISMATCH" };
+
+  await db.update(licenses).set({ status: "Pendente", hwid: null, lastSeenAt: new Date() })
+    .where(and(eq(licenses.id, license.id), eq(licenses.hwid, normalizedHwid)));
+
+  return { ok: true };
+}
+
 const keyAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 export function makeLicenseKey() {

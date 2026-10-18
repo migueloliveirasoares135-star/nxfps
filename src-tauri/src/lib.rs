@@ -1,6 +1,12 @@
+mod display;
 mod executor;
+mod games;
 mod hwid;
+mod maintenance;
+mod pwsh;
+mod services;
 mod support;
+mod system;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -12,6 +18,18 @@ pub fn run() {
             executor::prepare_optimization,
             executor::apply_optimization,
             hwid::get_hwid,
+            system::get_system_info,
+            system::get_live_usage,
+            services::list_services,
+            services::fix_services,
+            display::get_display_info,
+            display::set_display_curve,
+            display::reset_display_curve,
+            games::get_fivem_info,
+            games::launch_fivem,
+            games::clear_fivem_cache,
+            maintenance::scan_temp_files,
+            maintenance::clean_temp_files,
             support::open_support
         ])
         .run(tauri::generate_context!())

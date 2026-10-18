@@ -1,4 +1,4 @@
-import { Check, ChevronRight, CircleHelp, KeyRound, Minus, X } from "lucide-react";
+import { Check, ChevronRight, CircleHelp, Download, KeyRound, Minus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
@@ -6,11 +6,15 @@ import { trpc } from "@/lib/trpc";
 import { setWindowMode, startDragging, windowAction as runWindowAction } from "@/lib/desktopWindow";
 import { useLicense } from "@/contexts/LicenseContext";
 import { getHwid, saveLicense } from "@/lib/license";
+import { checkForUpdate, getAppVersion, installUpdate, type UpdateInfo } from "@/lib/updater";
 import { openSupport } from "@/lib/support";
 
 export default function ActivationPage() {
   const [key, setKey] = useState("");
   const [hwid, setHwid] = useState<string | null>(null);
+  const [pendingUpdate, setPendingUpdate] = useState<UpdateInfo | null>(null);
+  const [appVersion, setAppVersion] = useState("");
+  const [installing, setInstalling] = useState(false);
   const { refresh } = useLicense();
   const [, navigate] = useLocation();
   const activateMutation = trpc.license.activate.useMutation();
@@ -30,7 +34,21 @@ export default function ActivationPage() {
     getHwid()
       .then(setHwid)
       .catch(() => toast.error("Não foi possível identificar este computador", { description: "Reinstale o aplicativo ou fale com o suporte." }));
+    // A checagem também roda aqui: foi por causa dela faltar que a 1.0.1 quebrada não se curou sozinha.
+    void getAppVersion().then(setAppVersion).catch(() => undefined);
+    void checkForUpdate().then(setPendingUpdate).catch(() => undefined);
   }, []);
+
+  const installPendingUpdate = async () => {
+    if (!pendingUpdate) return;
+    setInstalling(true);
+    try {
+      await installUpdate();
+    } catch {
+      setInstalling(false);
+      toast.error("Não foi possível atualizar", { description: "Baixe a versão mais recente no site e instale manualmente." });
+    }
+  };
 
   const activate = () => {
     if (!hwid) {
@@ -78,11 +96,12 @@ export default function ActivationPage() {
   return (
     <main className="activation-window-page" onContextMenu={(event) => event.preventDefault()}>
       <section className="activation-window flat-window">
-        <header className="activation-window-bar flat-window-bar" data-tauri-drag-region onMouseDown={startDragging}><div className="activation-window-brand drag-fill" data-tauri-drag-region><span>NXFPS</span></div>{isDesktop && <div className="window-controls"><button onClick={() => windowAction("minimize")} aria-label="Minimizar"><Minus size={13} /></button><button onClick={() => windowAction("close")} aria-label="Fechar"><X size={13} /></button></div>}</header>
+        <header className="activation-window-bar flat-window-bar" data-tauri-drag-region onMouseDown={startDragging}><div className="activation-window-brand drag-fill" data-tauri-drag-region><span>NXFPS</span>{appVersion && <small>V{appVersion}</small>}</div>{isDesktop && <div className="window-controls"><button onClick={() => windowAction("minimize")} aria-label="Minimizar"><Minus size={13} /></button><button onClick={() => windowAction("close")} aria-label="Fechar"><X size={13} /></button></div>}</header>
         <div className="activation-window-body flat-window-body">
           <section className="activation-visual photo-visual"><div className="photo-visual-overlay" /><div className="photo-visual-copy"><img src="/logo-square.png" alt="Logo da loja" /><h1>ATIVAÇÃO DE LICENÇA</h1><p>Digite sua chave para liberar<br />todos os recursos do painel.</p></div></section>
           <section className="activation-form-panel flat-form-panel">
             <div className="single-tab">Ativar Key</div>
+            {pendingUpdate && <button className="activation-update-banner" onClick={installing ? undefined : installPendingUpdate} disabled={installing}><Download size={14} /><span>{installing ? `Instalando a versão ${pendingUpdate.version}...` : `Nova versão ${pendingUpdate.version} pronta. Clique para atualizar.`}</span></button>}
             <div className="compact-field flat-field"><KeyRound size={14} /><input value={key} onChange={(event) => setKey(event.target.value.toUpperCase())} placeholder="Digite sua chave de licença" spellCheck={false} /></div>
             <button className="compact-primary flat-primary" onClick={activateMutation.isPending ? undefined : activate} disabled={activateMutation.isPending || !hwid}>{activateMutation.isPending ? "Validando..." : "Ativar Agora"} <ChevronRight size={15} /></button>
             <div className="compact-benefits"><span><Check size={13} /> Acesso completo ao painel de otimização</span><span><Check size={13} /> Atualizações automáticas</span><span><Check size={13} /> Suporte prioritário</span><span><Check size={13} /> Uso exclusivo no seu dispositivo (HWID)</span></div>

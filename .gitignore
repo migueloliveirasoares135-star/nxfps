@@ -118,3 +118,7 @@ client/public/__manus__/version.json
 
 # Backup do projeto inteiro, nao deve ir para o repo
 nxfpspanel-completo*.zip
+
+# `pnpm tauri icon` gera tudo; o build NSIS so usa o .ico.
+src-tauri/icons/*
+!src-tauri/icons/icon.ico

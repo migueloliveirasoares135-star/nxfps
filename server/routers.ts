@@ -18,6 +18,7 @@ import { adminProcedure, publicProcedure, router } from "./_core/trpc";
 import {
   activateLicense,
   createLicense,
+  deactivateLicense,
   listAudit,
   listLicenses,
   resetLicenseHwid,
@@ -147,6 +148,26 @@ export const appRouter = router({
           };
         }
         return { success: false as const, code: result.code };
+      }),
+    // "Sair da key" no painel: solta o HWID mas mantém o prazo da key.
+    deactivate: publicProcedure
+      .input(z.object({
+        key: z.string().trim().min(12).max(32),
+        hwid: z.string().trim().min(8).max(128),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const ip = clientIp(ctx.req);
+        if (!rateLimit(`deactivate:${ip}`, 10, 60 * 1000)) {
+          throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Muitas tentativas. Aguarde um minuto." });
+        }
+        const result = await deactivateLicense(input.key, input.hwid);
+        await writeAudit({
+          actor: "cliente",
+          action: result.ok ? "license.deactivate" : `license.deactivate_failed:${result.code}`,
+          licenseKey: input.key.trim().toUpperCase(),
+          ip,
+        });
+        return { success: result.ok };
       }),
   }),
 

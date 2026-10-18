@@ -1,0 +1,190 @@
+// Ponte entre as páginas do painel e os comandos Rust. No preview web (sem __TAURI_INTERNALS__)
+// cada leitura devolve dados de demonstração e cada ação responde com um aviso, nunca com um
+// número inventado apresentado como real.
+import { invoke } from "@tauri-apps/api/core";
+import { isDesktopApp } from "./desktopExecutor";
+
+export const nativeAvailable = isDesktopApp();
+export const WEB_ONLY = "Esta ação só executa no aplicativo Windows.";
+
+export type SystemInfo = {
+  cpuName: string;
+  cpuCores: number;
+  cpuThreads: number;
+  cpuMaxMhz: number;
+  gpuName: string;
+  gpuVendor: string;
+  gpuDriver: string;
+  gpuVramMb: number;
+  ramTotalMb: number;
+  ramModules: number;
+  ramSpeedMhz: number;
+  diskFreeMb: number;
+  diskTotalMb: number;
+  diskFreeAllMb: number;
+  diskTotalAllMb: number;
+  manufacturer: string;
+  model: string;
+  biosVendor: string;
+  biosVersion: string;
+  osName: string;
+  osVersion: string;
+  osBuild: string;
+  osArch: string;
+  uptimeSeconds: number;
+};
+
+export type LiveUsage = { cpuPercent: number; ramUsedMb: number; ramTotalMb: number; ramPercent: number };
+export type DisplayInfo = { width: number; height: number; refreshHz: number; bitsPerPel: number; mode: string; gpu: string; monitor: string };
+export type DisplayCurve = { brightness: number; contrast: number; temperature: number; gamma: number };
+export type ServiceRow = { name: string; displayName: string; before: string; after: string; result: string };
+export type ServiceReport = { canceled: boolean; services: ServiceRow[] };
+export type CacheItem = { name: string; path: string; files: number; bytes: number };
+export type FiveMInfo = { installed: boolean; rootPath: string; dataPath: string; exePath: string; cacheBytes: number; caches: CacheItem[] };
+export type CleanupGroup = { id: string; present: boolean; files: number; bytes: number; freedBytes: number };
+export type CleanupReport = { groups: CleanupGroup[]; totalBytes: number };
+
+const DEMO_SYSTEM_INFO: SystemInfo = {
+  cpuName: "Intel Core i5-10400F",
+  cpuCores: 6,
+  cpuThreads: 12,
+  cpuMaxMhz: 2900,
+  gpuName: "NVIDIA GeForce GTX 1660",
+  gpuVendor: "NVIDIA",
+  gpuDriver: "552.44",
+  gpuVramMb: 6144,
+  ramTotalMb: 16384,
+  ramModules: 2,
+  ramSpeedMhz: 2667,
+  diskFreeMb: 188_416,
+  diskTotalMb: 476_156,
+  diskFreeAllMb: 188_416,
+  diskTotalAllMb: 953_208,
+  manufacturer: "Dell Inc.",
+  model: "OptiPlex 3080",
+  biosVendor: "Dell Inc.",
+  biosVersion: "1.14.2",
+  osName: "Microsoft Windows 11 Pro",
+  osVersion: "23H2",
+  osBuild: "22631",
+  osArch: "64 bits",
+  uptimeSeconds: 5_400,
+};
+
+const DEMO_USAGE: LiveUsage = { cpuPercent: 9, ramUsedMb: 5_120, ramTotalMb: 16_384, ramPercent: 31 };
+
+const DEMO_DISPLAY: DisplayInfo = {
+  width: 1920,
+  height: 1080,
+  refreshHz: 144,
+  bitsPerPel: 32,
+  mode: "1920 x 1080 x 32768 colores (144 Hz)",
+  gpu: "NVIDIA GeForce GTX 1660",
+  monitor: "MONITOR 24\" 144Hz",
+};
+
+const DEMO_SERVICES: ServiceRow[] = [
+  { name: "DiagTrack", displayName: "Connected User Experiences and Telemetry", before: "Stopped", after: "Stopped", result: "seen" },
+  { name: "SysMain", displayName: "SysMain", before: "Running", after: "Running", result: "seen" },
+  { name: "WSearch", displayName: "Windows Search", before: "Running", after: "Running", result: "seen" },
+];
+
+const DEMO_FIVEM: FiveMInfo = {
+  installed: true,
+  rootPath: "C:\\Users\\you\\AppData\\Local\\FiveM",
+  dataPath: "C:\\Users\\you\\AppData\\Local\\FiveM\\FiveM.app\\data",
+  exePath: "C:\\Users\\you\\AppData\\Local\\FiveM\\FiveM.app\\FiveM.exe",
+  cacheBytes: 1_403_000_000,
+  caches: [
+    { name: "cache", path: "", files: 284, bytes: 634_000_000 },
+    { name: "server-cache", path: "", files: 512, bytes: 488_000_000 },
+    { name: "blob_cache_1", path: "", files: 96, bytes: 281_000_000 },
+  ],
+};
+
+export const CLEANUP_GROUPS: { id: string; label: string; hint: string }[] = [
+  { id: "temp-user", label: "Arquivos temporários do usuário", hint: "%TEMP%" },
+  { id: "temp-local", label: "Temporários locais", hint: "AppData\\Local\\Temp" },
+  { id: "temp-windows", label: "Temporários do Windows", hint: "C:\\Windows\\Temp (pede administrador)" },
+  { id: "inet-cache", label: "Cache de internet", hint: "INetCache" },
+  { id: "thumbs", label: "Miniaturas do Explorer", hint: "*.db de cache" },
+  { id: "crash-dumps", label: "Despejos de erro", hint: "CrashDumps" },
+  { id: "error-reports", label: "Relatórios do Windows (WER)", hint: "ReportQueue" },
+  { id: "recycle-bin", label: "Lixeira", hint: "Esvazia a lixeira" },
+];
+
+export function readSystemInfo(): Promise<SystemInfo> {
+  return nativeAvailable ? invoke<SystemInfo>("get_system_info") : Promise.resolve(DEMO_SYSTEM_INFO);
+}
+
+export function readLiveUsage(): Promise<LiveUsage> {
+  return nativeAvailable ? invoke<LiveUsage>("get_live_usage") : Promise.resolve(DEMO_USAGE);
+}
+
+export function readDisplayInfo(): Promise<DisplayInfo> {
+  return nativeAvailable ? invoke<DisplayInfo>("get_display_info") : Promise.resolve(DEMO_DISPLAY);
+}
+
+export function applyDisplayCurve(curve: DisplayCurve): Promise<DisplayCurve> {
+  if (!nativeAvailable) return Promise.reject(new Error(WEB_ONLY));
+  return invoke<DisplayCurve>("set_display_curve", { curve });
+}
+
+export function restoreDisplayCurve(): Promise<void> {
+  if (!nativeAvailable) return Promise.reject(new Error(WEB_ONLY));
+  return invoke<void>("reset_display_curve");
+}
+
+export function readServices(): Promise<ServiceReport> {
+  if (!nativeAvailable) return Promise.resolve({ canceled: false, services: DEMO_SERVICES });
+  return invoke<ServiceReport>("list_services");
+}
+
+export function repairServices(): Promise<ServiceReport> {
+  if (!nativeAvailable) return Promise.resolve({ canceled: false, services: DEMO_SERVICES.map((row) => ({ ...row, result: "seen" })) });
+  return invoke<ServiceReport>("fix_services");
+}
+
+export function readFiveM(): Promise<FiveMInfo> {
+  return nativeAvailable ? invoke<FiveMInfo>("get_fivem_info") : Promise.resolve(DEMO_FIVEM);
+}
+
+export function openFiveM(connect?: string): Promise<void> {
+  if (!nativeAvailable) return Promise.reject(new Error(WEB_ONLY));
+  return invoke<void>("launch_fivem", { target: { id: "launch", connect: connect || null } });
+}
+
+export function eraseFiveMCache(id: string): Promise<{ freedBytes: number; groups: { name: string; removed: number; freedBytes: number }[] }> {
+  if (!nativeAvailable) return Promise.reject(new Error(WEB_ONLY));
+  return invoke("clear_fivem_cache", { target: { id } });
+}
+
+export function measureTempFiles(ids: string[]): Promise<CleanupReport> {
+  if (!nativeAvailable) {
+    const groups = ids.map((id, index) => ({ id, present: index !== 2, files: 120 + index * 37, bytes: 38_000_000 * (index + 1), freedBytes: 0 }));
+    return Promise.resolve({ groups, totalBytes: groups.reduce((sum, group) => sum + group.bytes, 0) });
+  }
+  return invoke<CleanupReport>("scan_temp_files", { ids });
+}
+
+export function eraseTempFiles(ids: string[]): Promise<CleanupReport> {
+  if (!nativeAvailable) return Promise.reject(new Error(WEB_ONLY));
+  return invoke<CleanupReport>("clean_temp_files", { request: { ids } });
+}
+
+export function formatBytes(value: number | undefined | null): string {
+  if (!value || value < 0) return "0 MB";
+  const mb = value / (1024 * 1024);
+  if (mb >= 1024) return `${(mb / 1024).toFixed(1).replace(".", ",")} GB`;
+  if (mb >= 1) return `${Math.round(mb)} MB`;
+  return `${Math.max(1, Math.round(value / 1024))} KB`;
+}
+
+export function formatUptime(seconds: number | undefined | null): string {
+  const total = Math.max(0, Math.floor(seconds ?? 0));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  if (hours >= 24) return `${Math.floor(hours / 24)}d ${hours % 24}h`;
+  if (hours > 0) return `${hours}h ${minutes}min`;
+  return `${minutes}min`;
+}
