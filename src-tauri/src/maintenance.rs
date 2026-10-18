@@ -34,7 +34,12 @@ fn build_script(ids: &[String], clean: bool) -> Option<String> {
     let mut defs: Vec<String> = Vec::new();
     for id in ids {
         let entry = GROUPS.iter().find(|group| group.0 == *id)?;
-        defs.push(format!("@('{}',{1},'{}')", entry.0, entry.1, entry.2));
+        defs.push(format!(
+            "@('{id}',{path},'{filter}')",
+            id = entry.0,
+            path = entry.1,
+            filter = entry.2
+        ));
     }
     if defs.is_empty() {
         return None;

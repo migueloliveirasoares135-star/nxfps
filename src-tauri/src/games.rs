@@ -66,7 +66,7 @@ pub async fn get_fivem_info() -> Result<serde_json::Value, String> {
 #[tauri::command]
 pub async fn launch_fivem(target: FiveMTarget) -> Result<(), String> {
     let connect = match target.connect.as_deref() {
-        Some(value) if connectable(value) => Some(format!("connect {value}")),
+        Some(value) if connectable(value) => Some(value.to_string()),
         Some(_) => return Err("Endereço de servidor inválido".to_string()),
         None => None,
     };
@@ -80,8 +80,8 @@ pub async fn launch_fivem(target: FiveMTarget) -> Result<(), String> {
         if exe.starts_with(r"\\") || !exe.to_ascii_lowercase().ends_with(".exe") {
             return Err("Caminho do FiveM inesperado".to_string());
         }
-        match connect {
-            Some(argument) => pwsh::spawn_detached(exe, &[&argument]),
+        match &connect {
+            Some(address) => pwsh::spawn_detached(exe, &["connect", address]),
             None => pwsh::spawn_detached(exe, &[]),
         }
     })
