@@ -2,6 +2,11 @@ name: Release NXFPS (Windows)
 
 # Para publicar uma versão: atualize a versão em package.json, src-tauri/Cargo.toml e
 # src-tauri/tauri.conf.json, depois:  git tag v1.0.1 && git push origin v1.0.1
+# Para testar ANTES de entregar aos clientes, use sufixo -rc:  git tag v1.0.3-rc1
+# O endpoint do updater é /releases/latest/download/, que o GitHub resolve só para
+# release final -- uma pré-release fica invisível para quem está na versão anterior.
+# Quando aprovar o teste, promove sem recompilar:
+#   gh release edit v1.0.3-rc1 --repo migueloliveirasoares135-star/nxfps-updates --prerelease=false
 on:
   push:
     tags: ["v*"]
@@ -49,6 +54,6 @@ jobs:
           releaseName: "NXFPS ${{ github.ref_name }}"
           releaseBody: "Atualização do NXFPS. O app instala sozinho ao abrir."
           releaseDraft: false
-          prerelease: false
+          prerelease: ${{ contains(github.ref_name, '-rc') }}
           # Gera o latest.json que o auto-update consulta
           includeUpdaterJson: true
