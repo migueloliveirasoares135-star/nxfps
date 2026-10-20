@@ -30,13 +30,16 @@ struct GammaRamp {
     blue: [u16; 256],
 }
 
-// GetDC/ReleaseDC ficam em user32 e as ramps em gdi32: sem o `link` abaixo o binário não
+// GetDC/ReleaseDC ficam em user32 e as ramps em gdi32: sem os `link` abaixo o binário não
 // resolve os símbolos, porque o Rust só anexa kernel32 por padrão.
 #[link(name = "user32")]
-#[link(name = "gdi32")]
 extern "system" {
     fn GetDC(hwnd: *mut core::ffi::c_void) -> *mut core::ffi::c_void;
     fn ReleaseDC(hwnd: *mut core::ffi::c_void, hdc: *mut core::ffi::c_void) -> i32;
+}
+
+#[link(name = "gdi32")]
+extern "system" {
     fn GetDeviceGammaRamp(hdc: *mut core::ffi::c_void, ramp: *mut GammaRamp) -> i32;
     fn SetDeviceGammaRamp(hdc: *mut core::ffi::c_void, ramp: *mut GammaRamp) -> i32;
 }
@@ -79,7 +82,7 @@ fn build_ramp(brightness: i32, contrast: i32, temperature: i32, gamma: i32) -> G
 
     let gains = [1.0 + temperature, 1.0, 1.0 - temperature];
     let mut ramp = linear_ramp();
-    let channels = [
+    let mut channels = [
         &mut ramp.red[..],
         &mut ramp.green[..],
         &mut ramp.blue[..],
