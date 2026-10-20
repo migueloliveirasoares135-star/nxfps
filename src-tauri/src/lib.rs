@@ -5,6 +5,7 @@ mod hwid;
 mod maintenance;
 mod pwsh;
 mod services;
+mod settings;
 mod support;
 mod system;
 
@@ -30,6 +31,9 @@ pub fn run() {
             games::clear_fivem_cache,
             maintenance::scan_temp_files,
             maintenance::clean_temp_files,
+            settings::get_autostart,
+            settings::set_autostart,
+            settings::create_restore_point,
             support::open_support
         ])
         .run(tauri::generate_context!())

@@ -1,20 +1,21 @@
-import { Check, Eye, MonitorSmartphone, RotateCcw, Sun, Thermometer, Contrast } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Check, Contrast, Droplet, Eye, MonitorSmartphone, RotateCcw, Sun, Thermometer } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { toast } from "sonner";
-import { applyDisplayCurve, nativeAvailable, readDisplayInfo, restoreDisplayCurve } from "@/lib/native";
+import { applyDisplayCurve, nativeAvailable, peekDisplayInfo, readDisplayInfo, restoreDisplayCurve } from "@/lib/native";
 import type { DisplayCurve, DisplayInfo } from "@/lib/native";
 
-const neutral: DisplayCurve = { brightness: 0, contrast: 0, temperature: 0, gamma: 0 };
+const neutral: DisplayCurve = { brightness: 0, contrast: 0, temperature: 0, gamma: 0, saturation: 0 };
 
 const presets: { name: string; curve: DisplayCurve; hint: string }[] = [
   { name: "Padrão", curve: neutral, hint: "Como o Windows entregou" },
-  { name: "Vibrante", curve: { brightness: 8, contrast: 34, temperature: 4, gamma: -10 }, hint: "Cores mais vivas para ranqueada" },
-  { name: "Competitivo", curve: { brightness: 14, contrast: 46, temperature: -8, gamma: -16 }, hint: "Enemigo visível em ambiente escuro" },
-  { name: "Cinema", curve: { brightness: -6, contrast: 18, temperature: 26, gamma: 8 }, hint: "Quente e confortável" },
-  { name: "FiveM Night", curve: { brightness: 12, contrast: 26, temperature: -14, gamma: -6 }, hint: "Ruas escuras de Los Santos" },
+  { name: "Vibrante", curve: { brightness: 6, contrast: 26, temperature: 2, gamma: -8, saturation: 38 }, hint: "Cores mais vivas para ranqueada" },
+  { name: "Competitivo", curve: { brightness: 14, contrast: 40, temperature: -8, gamma: -16, saturation: 22 }, hint: "Enemigo visível em ambiente escuro" },
+  { name: "Cinema", curve: { brightness: -6, contrast: 18, temperature: 26, gamma: 8, saturation: 10 }, hint: "Quente e confortável" },
+  { name: "FiveM Night", curve: { brightness: 12, contrast: 24, temperature: -14, gamma: -6, saturation: 30 }, hint: "Ruas escuras de Los Santos" },
 ];
 
 const controls: { key: keyof DisplayCurve; label: string; icon: typeof Sun; detail: string }[] = [
+  { key: "saturation", label: "Saturação", icon: Droplet, detail: "0 é cinza, +100 é cor máxima. É o controle que dá para ver de longe." },
   { key: "brightness", label: "Brilho", icon: Sun, detail: "Sobe ou desce toda a curva de luz" },
   { key: "contrast", label: "Contraste", icon: Contrast, detail: "Afasta as cores do cinza" },
   { key: "temperature", label: "Temperatura", icon: Thermometer, detail: "Negativo é frio, positivo é quente" },
@@ -22,7 +23,7 @@ const controls: { key: keyof DisplayCurve; label: string; icon: typeof Sun; deta
 ];
 
 export default function DisplayPage({ onNotify }: { onNotify: (title: string, body: string) => void }) {
-  const [screen, setScreen] = useState<DisplayInfo | null>(null);
+  const [screen, setScreen] = useState<DisplayInfo | null>(peekDisplayInfo);
   const [curve, setCurve] = useState<DisplayCurve>(neutral);
   const [applied, setApplied] = useState<DisplayCurve>(neutral);
   const [preset, setPreset] = useState("Padrão");
@@ -82,26 +83,32 @@ export default function DisplayPage({ onNotify }: { onNotify: (title: string, bo
             <MonitorSmartphone size={17} />
           </div>
           <div className="display-controls">
-            {controls.map((control) => (
-              <label className="display-slider" key={control.key}>
-                <span className="display-slider-top">
-                  <span><control.icon size={14} /> {control.label}</span>
-                  <strong>{curve[control.key] > 0 ? `+${curve[control.key]}` : curve[control.key]}</strong>
-                </span>
-                <input
-                  type="range"
-                  min={-100}
-                  max={100}
-                  value={curve[control.key]}
-                  onChange={(event) => schedule({ ...curve, [control.key]: Number(event.target.value) })}
-                />
-                <small>{control.detail}</small>
-              </label>
-            ))}
+            {controls.map((control) => {
+              const value = curve[control.key];
+              return (
+                <label className={`display-slider${value ? " moved" : ""}`} key={control.key}>
+                  <span className="display-slider-top">
+                    <span><control.icon size={14} /> {control.label}</span>
+                    <strong>{value > 0 ? `+${value}` : value}</strong>
+                  </span>
+                  <input
+                    type="range"
+                    min={-100}
+                    max={100}
+                    value={value}
+                    style={{ "--a": `${Math.min(50, (value + 100) / 2)}%`, "--b": `${Math.max(50, (value + 100) / 2)}%` } as CSSProperties}
+                    onChange={(event) => schedule({ ...curve, [control.key]: Number(event.target.value) })}
+                  />
+                  <small>{control.detail}</small>
+                </label>
+              );
+            })}
           </div>
           <div className="display-actions">
             <button className="display-restore" onClick={() => void restore()} disabled={busy}><RotateCcw size={14} /> Restaurar padrão</button>
-            <span className="display-state">{pending ? "Aplicando…" : nativeAvailable ? "Aplicado na tela" : "Preview web: sem efeito real"}</span>
+            <span className={`display-state${pending ? " pending" : ""}`}>
+              <i /> {!nativeAvailable ? "Preview web: sem efeito real" : pending ? "Aplicando na tela…" : "Aplicado na tela"}
+            </span>
           </div>
         </div>
 
@@ -125,7 +132,7 @@ export default function DisplayPage({ onNotify }: { onNotify: (title: string, bo
               <span>Adaptador <strong>{screen?.gpu || "—"}</strong></span>
             </div>
           </div>
-          <div className="module-tip"><Eye size={15} /><span>Ajuste feito pela tabela gamma do Windows: funciona em NVIDIA, AMD e Intel e é 100% reversível. O vibrance nativo do driver (NVAPI/ADL) não é aberto para aplicativos, então a intensidade vem de contraste + gama.</span></div>
+          <div className="module-tip"><Eye size={15} /><span>Ajuste feito pela tabela gamma do Windows: funciona em NVIDIA, AMD e Intel, vale para todos os jogos e é 100% reversível no botão Restaurar. Se você não notar diferença ao mexer na Saturação, é o driver de vídeo quem está recusando a curva — avise o suporte.</span></div>
         </div>
       </section>
     </div>

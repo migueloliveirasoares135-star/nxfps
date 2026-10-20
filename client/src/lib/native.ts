@@ -34,15 +34,24 @@ export type SystemInfo = {
   uptimeSeconds: number;
 };
 
-export type LiveUsage = { cpuPercent: number; ramUsedMb: number; ramTotalMb: number; ramPercent: number };
+export type LiveUsage = {
+  cpuPercent: number;
+  ramUsedMb: number;
+  ramTotalMb: number;
+  ramPercent: number;
+  diskPercent: number;
+  diskFreeMb: number;
+  diskTotalMb: number;
+};
 export type DisplayInfo = { width: number; height: number; refreshHz: number; bitsPerPel: number; mode: string; gpu: string; monitor: string };
-export type DisplayCurve = { brightness: number; contrast: number; temperature: number; gamma: number };
+export type DisplayCurve = { brightness: number; contrast: number; temperature: number; gamma: number; saturation: number };
 export type ServiceRow = { name: string; displayName: string; before: string; after: string; result: string };
 export type ServiceReport = { canceled: boolean; services: ServiceRow[] };
 export type CacheItem = { name: string; path: string; files: number; bytes: number };
 export type FiveMInfo = { installed: boolean; rootPath: string; dataPath: string; exePath: string; cacheBytes: number; caches: CacheItem[] };
 export type CleanupGroup = { id: string; present: boolean; files: number; bytes: number; freedBytes: number };
 export type CleanupReport = { groups: CleanupGroup[]; totalBytes: number };
+export type RestorePoint = { created: boolean; canceled: boolean; detail: string };
 
 const DEMO_SYSTEM_INFO: SystemInfo = {
   cpuName: "Intel Core i5-10400F",
@@ -71,7 +80,15 @@ const DEMO_SYSTEM_INFO: SystemInfo = {
   uptimeSeconds: 5_400,
 };
 
-const DEMO_USAGE: LiveUsage = { cpuPercent: 9, ramUsedMb: 5_120, ramTotalMb: 16_384, ramPercent: 31 };
+const DEMO_USAGE: LiveUsage = {
+  cpuPercent: 9,
+  ramUsedMb: 5_120,
+  ramTotalMb: 16_384,
+  ramPercent: 31,
+  diskPercent: 62,
+  diskFreeMb: 188_416,
+  diskTotalMb: 476_156,
+};
 
 const DEMO_DISPLAY: DisplayInfo = {
   width: 1920,
@@ -113,8 +130,31 @@ export const CLEANUP_GROUPS: { id: string; label: string; hint: string }[] = [
   { id: "recycle-bin", label: "Lixeira", hint: "Esvazia a lixeira" },
 ];
 
+/**
+ * Última leitura que já veio do Windows. Trocar de página não pode deixar a tela em branco
+ * enquanto o PowerShell responde de novo: as páginas começam daqui e atualizam em seguida.
+ */
+type Slot<T> = { value: T | null };
+
+function remember<T>(store: Slot<T>, run: () => Promise<T>): Promise<T> {
+  return run().then((value) => {
+    store.value = value;
+    return value;
+  });
+}
+
+const infoCache: Slot<SystemInfo> = { value: null };
+const displayCache: Slot<DisplayInfo> = { value: null };
+const servicesCache: Slot<ServiceReport> = { value: null };
+const fiveMCache: Slot<FiveMInfo> = { value: null };
+
+export const peekSystemInfo = () => infoCache.value;
+export const peekDisplayInfo = () => displayCache.value;
+export const peekServices = () => servicesCache.value;
+export const peekFiveM = () => fiveMCache.value;
+
 export function readSystemInfo(): Promise<SystemInfo> {
-  return nativeAvailable ? invoke<SystemInfo>("get_system_info") : Promise.resolve(DEMO_SYSTEM_INFO);
+  return remember(infoCache, () => (nativeAvailable ? invoke<SystemInfo>("get_system_info") : Promise.resolve(DEMO_SYSTEM_INFO)));
 }
 
 export function readLiveUsage(): Promise<LiveUsage> {
@@ -122,7 +162,7 @@ export function readLiveUsage(): Promise<LiveUsage> {
 }
 
 export function readDisplayInfo(): Promise<DisplayInfo> {
-  return nativeAvailable ? invoke<DisplayInfo>("get_display_info") : Promise.resolve(DEMO_DISPLAY);
+  return remember(displayCache, () => (nativeAvailable ? invoke<DisplayInfo>("get_display_info") : Promise.resolve(DEMO_DISPLAY)));
 }
 
 export function applyDisplayCurve(curve: DisplayCurve): Promise<DisplayCurve> {
@@ -136,8 +176,10 @@ export function restoreDisplayCurve(): Promise<void> {
 }
 
 export function readServices(): Promise<ServiceReport> {
-  if (!nativeAvailable) return Promise.resolve({ canceled: false, services: DEMO_SERVICES });
-  return invoke<ServiceReport>("list_services");
+  return remember(servicesCache, () => {
+    if (!nativeAvailable) return Promise.resolve({ canceled: false, services: DEMO_SERVICES });
+    return invoke<ServiceReport>("list_services");
+  });
 }
 
 export function repairServices(): Promise<ServiceReport> {
@@ -146,7 +188,7 @@ export function repairServices(): Promise<ServiceReport> {
 }
 
 export function readFiveM(): Promise<FiveMInfo> {
-  return nativeAvailable ? invoke<FiveMInfo>("get_fivem_info") : Promise.resolve(DEMO_FIVEM);
+  return remember(fiveMCache, () => (nativeAvailable ? invoke<FiveMInfo>("get_fivem_info") : Promise.resolve(DEMO_FIVEM)));
 }
 
 export function openFiveM(connect?: string): Promise<void> {
@@ -170,6 +212,21 @@ export function measureTempFiles(ids: string[]): Promise<CleanupReport> {
 export function eraseTempFiles(ids: string[]): Promise<CleanupReport> {
   if (!nativeAvailable) return Promise.reject(new Error(WEB_ONLY));
   return invoke<CleanupReport>("clean_temp_files", { request: { ids } });
+}
+
+export function readAutostart(): Promise<boolean> {
+  if (!nativeAvailable) return Promise.resolve(false);
+  return invoke<boolean>("get_autostart");
+}
+
+export function writeAutostart(enabled: boolean): Promise<boolean> {
+  if (!nativeAvailable) return Promise.reject(new Error(WEB_ONLY));
+  return invoke<boolean>("set_autostart", { enabled });
+}
+
+export function createRestorePoint(): Promise<RestorePoint> {
+  if (!nativeAvailable) return Promise.reject(new Error(WEB_ONLY));
+  return invoke<RestorePoint>("create_restore_point");
 }
 
 export function formatBytes(value: number | undefined | null): string {

@@ -91,6 +91,31 @@ struct MemoryStatusEx {
 extern "system" {
     fn GlobalMemoryStatusEx(buffer: *mut MemoryStatusEx) -> i32;
     fn GetSystemTimes(idle: *mut FileTime, kernel: *mut FileTime, user: *mut FileTime) -> i32;
+    fn GetDiskFreeSpaceExW(
+        root: *const u16,
+        available: *mut u64,
+        total: *mut u64,
+        total_free: *mut u64,
+    ) -> i32;
+}
+
+/// Uso do disco do sistema medido na hora. Vem aqui e não na leitura estática porque o
+/// anel da interface precisa se mexer sozinho, sem chamar o PowerShell de novo.
+fn live_disk() -> Option<(f64, u64, u64)> {
+    let drive = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".to_string());
+    let root: Vec<u16> = format!("{drive}\\")
+        .encode_utf16()
+        .chain(std::iter::once(0))
+        .collect();
+    let mut available = 0u64;
+    let mut total = 0u64;
+    let mut total_free = 0u64;
+    let read = unsafe { GetDiskFreeSpaceExW(root.as_ptr(), &mut available, &mut total, &mut total_free) };
+    if read == 0 || total == 0 {
+        return None;
+    }
+    let percent = (total - total_free.min(total)) as f64 * 100.0 / total as f64;
+    Some((percent, available / 1024 / 1024, total / 1024 / 1024))
 }
 
 fn live_usage() -> serde_json::Value {
@@ -137,12 +162,16 @@ fn live_usage() -> serde_json::Value {
     } else {
         0.0
     };
+    let (disk_percent, disk_free_mb, disk_total_mb) = live_disk().unwrap_or((0.0, 0, 0));
 
     serde_json::json!({
         "cpuPercent": (cpu_percent * 10.0).round() / 10.0,
         "ramUsedMb": used_ram_mb,
         "ramTotalMb": total_ram_mb,
         "ramPercent": (ram_percent * 10.0).round() / 10.0,
+        "diskPercent": (disk_percent * 10.0).round() / 10.0,
+        "diskFreeMb": disk_free_mb,
+        "diskTotalMb": disk_total_mb,
     })
 }
 

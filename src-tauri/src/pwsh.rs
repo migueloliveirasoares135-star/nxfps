@@ -2,7 +2,8 @@
 //! oculta e devolve JSON já analisado. Toda string aqui é constante de código.
 use std::process::Command;
 
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+/// Sem isto, cada filho console abre uma janela preta por um instante.
+pub const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 /// Força UTF-8 no stdout para que nomes com acento não cheguem quebrados ao painel.
 const PREAMBLE: &str = "$ErrorActionPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.Encoding]::UTF8;";
 

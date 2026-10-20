@@ -74,13 +74,25 @@ fn remember_original(hdc: *mut core::ffi::c_void) {
 }
 
 /// curva = ((v - 0.5) * contraste + 0.5) ^ (1 / gama) * brilho, por canal
-fn build_ramp(brightness: i32, contrast: i32, temperature: i32, gamma: i32) -> GammaRamp {
+///
+/// A saturação mistura cada canal em direção à luminância do próprio pixel: -100 vira
+/// preto e branco, +100 exagera a distância até a cinza. É a mesma conta do vibrance do
+/// driver, feita na tabela gamma porque o NVAPI/ADL não é aberto para aplicativos.
+fn build_ramp(
+    brightness: i32,
+    contrast: i32,
+    temperature: i32,
+    gamma: i32,
+    saturation: i32,
+) -> GammaRamp {
     let brightness = brightness.clamp(-100, 100) as f64 / 100.0 * 0.45;
     let contrast = 1.0 + contrast.clamp(-100, 100) as f64 / 100.0 * 0.55;
     let temperature = temperature.clamp(-100, 100) as f64 / 100.0 * 0.22;
     let gamma = 1.0 + gamma.clamp(-100, 100) as f64 / 100.0 * 0.45;
+    let saturation = 1.0 + saturation.clamp(-100, 100) as f64 / 100.0;
 
     let gains = [1.0 + temperature, 1.0, 1.0 - temperature];
+    let weights = [0.2126, 0.7152, 0.0722];
     let mut ramp = linear_ramp();
     let mut channels = [
         &mut ramp.red[..],
@@ -88,12 +100,24 @@ fn build_ramp(brightness: i32, contrast: i32, temperature: i32, gamma: i32) -> G
         &mut ramp.blue[..],
     ];
 
-    for (channel, gain) in channels.iter_mut().zip(gains.iter()) {
-        for (index, value) in channel.iter_mut().enumerate() {
-            let input = index as f64 / 255.0;
-            let shaped = ((input - 0.5) * contrast + 0.5).max(0.001).powf(1.0 / gamma);
-            let output = (shaped * (1.0 + brightness) * gain).clamp(0.0, 1.0);
-            *value = (output * 65535.0).round() as u16;
+    for index in 0..256usize {
+        let input = index as f64 / 255.0;
+        let shaped =
+            ((input - 0.5) * contrast + 0.5).max(0.001).powf(1.0 / gamma) * (1.0 + brightness);
+
+        let mut tinted = [0f64; 3];
+        for (channel, gain) in tinted.iter_mut().zip(gains.iter()) {
+            *channel = shaped * gain;
+        }
+        let luma = weights
+            .iter()
+            .zip(tinted.iter())
+            .map(|(weight, value)| weight * value)
+            .sum::<f64>();
+
+        for (slot, value) in channels.iter_mut().zip(tinted.iter()) {
+            let mixed = luma + (value - luma) * saturation;
+            slot[index] = (mixed.clamp(0.0, 1.0) * 65535.0).round() as u16;
         }
     }
     ramp
@@ -122,6 +146,7 @@ pub struct DisplayCurve {
     pub contrast: i32,
     pub temperature: i32,
     pub gamma: i32,
+    pub saturation: i32,
 }
 
 #[tauri::command]
@@ -133,13 +158,20 @@ pub async fn get_display_info() -> Result<serde_json::Value, String> {
 
 #[tauri::command]
 pub fn set_display_curve(curve: DisplayCurve) -> Result<serde_json::Value, String> {
-    let mut ramp = build_ramp(curve.brightness, curve.contrast, curve.temperature, curve.gamma);
+    let mut ramp = build_ramp(
+        curve.brightness,
+        curve.contrast,
+        curve.temperature,
+        curve.gamma,
+        curve.saturation,
+    );
     write_ramp(&mut ramp)?;
     Ok(serde_json::json!({
         "brightness": curve.brightness,
         "contrast": curve.contrast,
         "temperature": curve.temperature,
         "gamma": curve.gamma,
+        "saturation": curve.saturation,
     }))
 }
 
@@ -151,4 +183,40 @@ pub fn reset_display_curve() -> Result<(), String> {
         None => linear_ramp(),
     };
     write_ramp(&mut ramp)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Saturação no meio é a tabela neutra: sem isso o "Restaurar" não voltaria ao padrão.
+    #[test]
+    fn curva_neutral_deixa_a_tabela_linear() {
+        let ramp = build_ramp(0, 0, 0, 0, 0);
+        assert_eq!(ramp.red[7], 7 * 257);
+        assert_eq!(ramp.blue[255], 65535);
+    }
+
+    /// -100 de saturação tem que deixar os três canais iguais em cada degrau, mesmo com a
+    /// temperatura puxando o branco para um lado: é o preto-e-branco que a interface promete.
+    #[test]
+    fn saturacao_minima_desbota_de_verdade() {
+        let colorido = build_ramp(0, 0, 40, 0, 0);
+        assert_ne!(colorido.red[200], colorido.blue[200]);
+
+        let ramp = build_ramp(0, 0, 40, 0, -100);
+        for index in 0..256usize {
+            assert_eq!(ramp.red[index], ramp.green[index]);
+            assert_eq!(ramp.green[index], ramp.blue[index]);
+        }
+    }
+
+    /// O ganho de temperatura empurra o azul para cima quando é negativo (tela fria).
+    #[test]
+    fn temperatura_muda_o_equilibrio_de_branco() {
+        let warm = build_ramp(0, 0, 60, 0, 0);
+        let cool = build_ramp(0, 0, -60, 0, 0);
+        assert!(warm.red[200] > cool.red[200]);
+        assert!(warm.blue[200] < cool.blue[200]);
+    }
 }

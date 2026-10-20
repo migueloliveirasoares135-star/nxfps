@@ -422,7 +422,7 @@ export default function AdminHome({ username, onLogout }: { username: string; on
   return (
     <div className="app-shell">
       <aside className={`sidebar ${sidebarOpen ? "open" : ""}`}>
-        <div className="brand"><img className="brand-logo-image" src={`${import.meta.env.BASE_URL}logo.jpg`} alt="Logo NXFPS" /></div>
+        <div className="brand"><img className="brand-logo-image" src={`${import.meta.env.BASE_URL}logo-square.png`} alt="Logo NXFPS" /></div>
         <div className="workspace-chip"><span className="workspace-dot" /><span><small>WORKSPACE</small><strong>NXFPS / PROD</strong></span><ChevronDown size={14} /></div>
         <div className="nav-label">GERENCIAMENTO</div>
         <nav>{navItems.map(({ id, label, icon: Icon }) => <button key={id} className={`nav-item ${activePage === id ? "active" : ""}`} onClick={() => goTo(id)}><Icon size={17} strokeWidth={activePage === id ? 2.2 : 1.8} /><span>{label}</span>{id === "licenses" && <span className="nav-count">{metrics.active + metrics.pending}</span>}</button>)}</nav>

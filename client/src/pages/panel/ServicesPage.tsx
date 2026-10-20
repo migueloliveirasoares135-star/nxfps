@@ -1,7 +1,7 @@
 import { Activity, AlertTriangle, CheckCircle2, Power, RefreshCw, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { nativeAvailable, readServices, repairServices } from "@/lib/native";
+import { nativeAvailable, peekServices, readServices, repairServices } from "@/lib/native";
 import type { ServiceRow } from "@/lib/native";
 
 const stateLabel: Record<string, string> = {
@@ -23,8 +23,8 @@ function outcome(row: ServiceRow): { text: string; tone: string } {
 }
 
 export default function ServicesPage({ onNotify }: { onNotify: (title: string, body: string) => void }) {
-  const [rows, setRows] = useState<ServiceRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [rows, setRows] = useState<ServiceRow[]>(peekServices()?.services ?? []);
+  const [loading, setLoading] = useState(!peekServices());
   const [repairing, setRepairing] = useState(false);
 
   const reload = () => {
@@ -97,13 +97,17 @@ export default function ServicesPage({ onNotify }: { onNotify: (title: string, b
               </div>
             );
           })}
-          {loading && <div className="services-loading">Lendo os serviços…</div>}
+          {loading && !rows.length && <div className="services-loading">Lendo os serviços…</div>}
         </div>
         <div className="services-footer">
-          <button className="services-run" onClick={() => void repair()} disabled={repairing || loading || !stopped.length}>
-            <Power size={15} /> {repairing ? "Aguardando o Windows…" : `Ativar os ${stopped.length} parados`}
-          </button>
-          <button className="services-refresh" onClick={reload} disabled={loading || repairing}><RefreshCw size={14} /> Atualizar lista</button>
+          {stopped.length ? (
+            <button className="services-run" onClick={() => void repair()} disabled={repairing}>
+              <Power size={15} /> {repairing ? "Aguardando o Windows…" : `Ativar os ${stopped.length} parados`}
+            </button>
+          ) : (
+            <span className="services-clear"><CheckCircle2 size={14} /> {loading ? "Lendo os serviços…" : "Nenhum serviço parado"}</span>
+          )}
+          <button className="services-refresh" onClick={reload} disabled={loading || repairing}><RefreshCw className={loading ? "spin" : undefined} size={14} /> Atualizar lista</button>
         </div>
       </section>
 

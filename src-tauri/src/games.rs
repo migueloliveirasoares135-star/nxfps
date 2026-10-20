@@ -13,7 +13,7 @@ if (Test-Path -Path $root) {
     Sort-Object Length -Descending | Select-Object -First 1).FullName
 }
 if (-not $exe) {
-  $cmd = (Get-ItemProperty -Path 'Registry::HKEY_CLASSES_ROOT\fivem\shell\open\command' -ErrorAction SilentlyContinue).'(default')
+  $cmd = (Get-ItemProperty -Path 'Registry::HKEY_CLASSES_ROOT\fivem\shell\open\command' -ErrorAction SilentlyContinue).'(default)'
   if ($cmd -and $cmd -match '"([^"]+\.exe)"') { $exe = $Matches[1] }
 }
 $folders = @('cache','server-cache','server-cache-priv','blob_cache_1','blob_files_1','tmp')

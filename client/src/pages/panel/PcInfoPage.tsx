@@ -1,20 +1,25 @@
 import { Activity, AlertTriangle, Check, Cpu, Gauge, HardDrive, RefreshCw, Sparkles, Stethoscope } from "lucide-react";
-import { useEffect, useState } from "react";
-import { formatBytes, formatUptime, nativeAvailable, readLiveUsage, readSystemInfo } from "@/lib/native";
+import { useEffect, useState, type CSSProperties } from "react";
+import { formatBytes, formatUptime, nativeAvailable, peekSystemInfo, readLiveUsage, readSystemInfo } from "@/lib/native";
 import type { LiveUsage, SystemInfo } from "@/lib/native";
 
-const steps = [
+export const analysisSteps = [
   "Lendo o processador",
   "Consultando a placa de vídeo",
   "Medindo memória e disco",
   "Calculando o índice NXFPS",
 ];
 
+/** O varrimento é uma propriedade registrada no CSS: onde o WebView suporta, o anel gira suave. */
+function sweep(value: number) {
+  return { "--sweep": Math.max(0, Math.min(100, Math.round(value))) * 3.6 } as CSSProperties;
+}
+
 function Ring({ value, label, detail }: { value: number; label: string; detail: string }) {
   const clamped = Math.max(0, Math.min(100, Math.round(value)));
   return (
     <div className="usage-ring-wrap">
-      <div className="usage-ring" style={{ background: `conic-gradient(#f5f5f5 ${clamped * 3.6}deg, #2a2a2a 0)` }}>
+      <div className="usage-ring" style={sweep(clamped)}>
         <div><strong>{clamped}%</strong></div>
       </div>
       <span>{label}</span>
@@ -28,7 +33,7 @@ function Spec({ label, value }: { label: string; value: string }) {
 }
 
 export default function PcInfoPage({ onNotify }: { onNotify: (title: string, body: string) => void }) {
-  const [info, setInfo] = useState<SystemInfo | null>(null);
+  const [info, setInfo] = useState<SystemInfo | null>(peekSystemInfo);
   const [usage, setUsage] = useState<LiveUsage | null>(null);
   const [step, setStep] = useState(-1);
   const [analyzing, setAnalyzing] = useState(false);
@@ -41,7 +46,7 @@ export default function PcInfoPage({ onNotify }: { onNotify: (title: string, bod
     const nextInfo = await readSystemInfo().catch(() => null);
     const nextUsage = await readLiveUsage().catch(() => null);
     if (withSteps) {
-      for (let index = 1; index < steps.length; index += 1) {
+      for (let index = 1; index < analysisSteps.length; index += 1) {
         setStep(index);
         await new Promise((resolve) => window.setTimeout(resolve, 260));
       }
@@ -55,16 +60,20 @@ export default function PcInfoPage({ onNotify }: { onNotify: (title: string, bod
     }
   };
 
+  // Cada clique em "Analisar agora" aumenta este número e a animação por etapas roda de novo.
+  const [run, setRun] = useState(0);
+
   useEffect(() => {
-    void load(false);
+    void load(run > 0);
     // Recarrega o uso ao vivo para os anéis não ficarem congelados.
     const timer = window.setInterval(() => {
       if (!document.hidden) void readLiveUsage().then(setUsage).catch(() => undefined);
-    }, 4000);
+    }, 2000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [run]);
 
-  const diskUsedPercent = info && info.diskTotalMb > 0 ? ((info.diskTotalMb - info.diskFreeMb) / info.diskTotalMb) * 100 : 0;
+  const diskUsedPercent = usage?.diskPercent ?? (info && info.diskTotalMb > 0 ? ((info.diskTotalMb - info.diskFreeMb) / info.diskTotalMb) * 100 : 0);
+  const diskFreeMb = usage?.diskFreeMb ?? info?.diskFreeMb;
   const score = (() => {
     if (!info) return 0;
     let value = 100;
@@ -82,8 +91,8 @@ export default function PcInfoPage({ onNotify }: { onNotify: (title: string, bod
   const advice = (() => {
     if (!info) return [];
     const list: { tone: "ok" | "warn"; text: string }[] = [];
-    if (diskUsedPercent > 85) list.push({ tone: "warn", text: `Sobram ${formatBytes(info.diskFreeMb * 1024 * 1024)} no disco C:. Use Limpeza de Temporários.` });
-    else list.push({ tone: "ok", text: `Disco com ${formatBytes(info.diskFreeMb * 1024 * 1024)} livres.` });
+    if (diskUsedPercent > 85) list.push({ tone: "warn", text: `Sobram ${formatBytes((diskFreeMb ?? 0) * 1024 * 1024)} no disco C:. Use Limpeza de Temporários.` });
+    else list.push({ tone: "ok", text: `Disco com ${formatBytes((diskFreeMb ?? 0) * 1024 * 1024)} livres.` });
     if (info.ramTotalMb < 8192) list.push({ tone: "warn", text: "Menos de 8 GB de RAM: feche navegador e overlays antes de jogar." });
     else list.push({ tone: "ok", text: `${Math.round(info.ramTotalMb / 1024)} GB de RAM${info.ramSpeedMhz ? ` a ${info.ramSpeedMhz} MHz` : ""}.` });
     if (info.uptimeSeconds > 3 * 86400) list.push({ tone: "warn", text: `Ligado há ${formatUptime(info.uptimeSeconds)}. Reiniciar libera memória e drivers.` });
@@ -104,20 +113,20 @@ export default function PcInfoPage({ onNotify }: { onNotify: (title: string, bod
           <h1>Análise do PC<span>.</span></h1>
           <p>{nativeAvailable ? "Lido direto do Windows deste computador, sem enviar nada para fora." : "Preview web: os valores abaixo são de demonstração."}</p>
         </div>
-        <button className="analysis-run" onClick={() => void load(true)} disabled={analyzing}>
+        <button className="analysis-run" onClick={() => setRun((current) => current + 1)} disabled={analyzing}>
           <RefreshCw className={analyzing ? "spin" : undefined} size={15} /> {analyzing ? "Analisando" : "Analisar agora"}
         </button>
       </section>
 
       <section className="analysis-hero client-card">
         <div className="analysis-score">
-          <div className="analysis-dial" style={{ background: `conic-gradient(#f5f5f5 ${score * 3.6}deg, #232323 0)` }}>
+          <div className="analysis-dial" style={sweep(score)}>
             <div><strong>{score}</strong><small>ÍNDICE NXFPS</small></div>
           </div>
         </div>
         <div className="analysis-summary">
           <div className="client-kicker">{step >= 0 ? "ANALISANDO" : "RESULTADO"}</div>
-          <h2>{step >= 0 ? steps[step] : score >= 85 ? "Sistema em ótimo estado" : score >= 65 ? "Sistema saudável, com ajustes a fazer" : "Precisa de atenção"}</h2>
+          <h2>{step >= 0 ? analysisSteps[step] : score >= 85 ? "Sistema em ótimo estado" : score >= 65 ? "Sistema saudável, com ajustes a fazer" : "Precisa de atenção"}</h2>
           {step < 0 && (
             <ul className="analysis-advice">
               {advice.map((item) => (
@@ -127,19 +136,19 @@ export default function PcInfoPage({ onNotify }: { onNotify: (title: string, bod
               ))}
             </ul>
           )}
-          {step >= 0 && <div className="analysis-steps">{steps.map((label, index) => <span key={label} className={index <= step ? "done" : ""}>{label}</span>)}</div>}
+          {step >= 0 && <div className="analysis-steps">{analysisSteps.map((label, index) => <span key={label} className={index <= step ? "done" : ""}>{label}</span>)}</div>}
         </div>
       </section>
 
       <section className="client-card usage-card">
         <div className="client-card-header">
           <div><div className="client-kicker">USO AO VIVO</div><h2>Recursos agora</h2></div>
-          <Activity size={17} />
+          <Activity className={usage ? "live-pulse" : undefined} size={17} />
         </div>
         <div className="usage-rings">
           <Ring value={usage?.cpuPercent ?? 0} label="CPU" detail={info ? `${info.cpuCores}C / ${info.cpuThreads}T` : "—"} />
           <Ring value={usage?.ramPercent ?? 0} label="RAM" detail={usage ? `${formatBytes(usage.ramUsedMb * 1024 * 1024)} / ${ramGb} GB` : "—"} />
-          <Ring value={diskUsedPercent} label="Disco C:" detail={info ? `${formatBytes(info.diskFreeMb * 1024 * 1024)} livres` : "—"} />
+          <Ring value={diskUsedPercent} label="Disco C:" detail={diskFreeMb !== undefined ? `${formatBytes(diskFreeMb * 1024 * 1024)} livres` : "—"} />
           <Ring value={info ? Math.min(100, (info.uptimeSeconds / (86400 * 3)) * 100) : 0} label="Ligado há" detail={formatUptime(info?.uptimeSeconds)} />
         </div>
       </section>
