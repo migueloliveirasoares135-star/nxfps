@@ -81,7 +81,7 @@ pub async fn launch_fivem(target: FiveMTarget) -> Result<(), String> {
             return Err("Caminho do FiveM inesperado".to_string());
         }
         match &connect {
-            Some(address) => pwsh::spawn_detached(exe, &["connect", address]),
+            Some(address) => pwsh::spawn_detached(exe, &["connect", address.as_str()]),
             None => pwsh::spawn_detached(exe, &[]),
         }
     })
