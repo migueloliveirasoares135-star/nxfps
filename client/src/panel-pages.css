@@ -220,6 +220,84 @@
   color: #6b6b6b;
   font-size: 8px;
 }
+/* Saturação no estilo "menos / valor / mais" com barra cheia embaixo, como ele pediu. */
+.display-saturate-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #bdbdbd;
+  font-size: 10px;
+  font-weight: 600;
+}
+.display-saturate-top > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.display-saturate-top svg {
+  color: #eee;
+}
+.display-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid #3a3a3a;
+  border-radius: 8px;
+  background: #141414;
+}
+.display-stepper button {
+  width: 24px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  color: #e6e6e6;
+  background: #242424;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+}
+.display-stepper button:hover {
+  background: #333;
+}
+.display-stepper button:active {
+  background: #ededed;
+  color: #111;
+}
+.display-stepper strong {
+  min-width: 58px;
+  padding: 0 4px;
+  color: #9a9a9a;
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  text-align: center;
+  user-select: none;
+}
+.display-saturate.moved .display-stepper strong {
+  color: #f5f5f5;
+}
+.display-saturate-track {
+  height: 9px;
+  margin: 12px 0 8px;
+  border-radius: 99px;
+  background: #2c2c2c;
+  overflow: hidden;
+}
+.display-saturate-track i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #8a8a8a, #f2f2f2);
+  transition: width 0.18s ease;
+}
+.display-saturate small {
+  color: #6b6b6b;
+  font-size: 8px;
+}
 .display-actions {
   display: flex;
   align-items: center;

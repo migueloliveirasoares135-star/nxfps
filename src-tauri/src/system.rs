@@ -142,7 +142,9 @@ fn live_usage() -> serde_json::Value {
             used_ram_mb = (status.total_physical - status.available_physical) / 1024 / 1024;
         }
         if GetSystemTimes(&mut first.0, &mut first.1, &mut first.2) != 0 {
-            sleep(Duration::from_millis(250));
+            // A janela precisa ser tão longa quanto a do Gerenciador de Tarefas (1 s). Com 250 ms
+            // o painel mostrava 3% enquanto o Gerenciador marcava 7%: amostra curta demais.
+            sleep(Duration::from_millis(900));
             ok_times = GetSystemTimes(&mut second.0, &mut second.1, &mut second.2) != 0;
         }
     }

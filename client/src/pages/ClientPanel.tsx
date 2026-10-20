@@ -57,13 +57,15 @@ import {
   createRestorePoint,
   formatBytes,
   nativeAvailable,
+  peekGpuStatus,
   peekSystemInfo,
   readAutostart,
+  readGpuStatus,
   readLiveUsage,
   readSystemInfo,
   writeAutostart,
 } from "@/lib/native";
-import type { LiveUsage, SystemInfo } from "@/lib/native";
+import type { GpuStatus, LiveUsage, SystemInfo } from "@/lib/native";
 import CleanupPage from "./panel/CleanupPage";
 import DisplayPage from "./panel/DisplayPage";
 import GamesPage from "./panel/GamesPage";
@@ -136,6 +138,7 @@ export default function ClientPanel() {
   );
   const [info, setInfo] = useState<SystemInfo | null>(peekSystemInfo);
   const [usage, setUsage] = useState<LiveUsage | null>(null);
+  const [gpu, setGpu] = useState<GpuStatus | null>(peekGpuStatus);
   const [notes, setNotes] = useState<
     { id: number; title: string; body: string; at: string }[]
   >([]);
@@ -208,13 +211,22 @@ export default function ClientPanel() {
     void readLiveUsage()
       .then(setUsage)
       .catch(() => undefined);
+    void readGpuStatus().then(setGpu);
     const timer = window.setInterval(() => {
       if (document.hidden) return;
       void readLiveUsage()
         .then(setUsage)
         .catch(() => undefined);
     }, 2000);
-    return () => window.clearInterval(timer);
+    // Cada leitura de GPU conversa com o driver (~0,5 s), então pergunta com menos frequência.
+    const gpuTimer = window.setInterval(() => {
+      if (document.hidden) return;
+      void readGpuStatus().then(setGpu);
+    }, 4000);
+    return () => {
+      window.clearInterval(timer);
+      window.clearInterval(gpuTimer);
+    };
   }, []);
 
   // Verificação de atualização na abertura, controlada pela preferência do Configurações.
@@ -318,14 +330,16 @@ export default function ClientPanel() {
     const reading = Promise.all([
       readSystemInfo().catch(() => null),
       readLiveUsage().catch(() => null),
+      readGpuStatus(),
     ]);
     for (let index = 1; index < analysisSteps.length; index += 1) {
       await new Promise(resolve => window.setTimeout(resolve, 340));
       setStep(index);
     }
-    const [nextInfo, nextUsage] = await reading;
+    const [nextInfo, nextUsage, nextGpu] = await reading;
     if (nextInfo) setInfo(nextInfo);
     if (nextUsage) setUsage(nextUsage);
+    setGpu(nextGpu);
     await new Promise(resolve => window.setTimeout(resolve, 340));
     setStep(-1);
     setIsAnalyzing(false);
@@ -460,13 +474,6 @@ export default function ClientPanel() {
       setRestoreBusy(false);
     }
   };
-
-  const staticDiskUsed =
-    info && info.diskTotalMb > 0
-      ? ((info.diskTotalMb - info.diskFreeMb) / info.diskTotalMb) * 100
-      : 0;
-  const diskUsed = usage?.diskPercent ?? staticDiskUsed;
-  const diskFreeMb = usage?.diskFreeMb ?? info?.diskFreeMb;
 
   const renderLicense = () => (
     <div className="client-content activation-content">
@@ -1112,12 +1119,12 @@ export default function ClientPanel() {
               }
             />
             <UsageRing
-              value={diskUsed}
-              label="Disco"
+              value={gpu?.percent ?? 0}
+              label="GPU"
               detail={
-                diskFreeMb
-                  ? `${formatBytes(diskFreeMb * 1024 * 1024)} livres`
-                  : "—"
+                gpu && gpu.tempC >= 0
+                  ? `${Math.round(gpu.tempC)} °C`
+                  : "sem leitura"
               }
             />
           </div>

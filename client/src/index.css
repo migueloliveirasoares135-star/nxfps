@@ -1892,7 +1892,9 @@ h1 span {
 }
 .usage-rings {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-around;
+  gap: 14px 6px;
   margin-top: 16px;
 }
 .usage-ring-wrap {

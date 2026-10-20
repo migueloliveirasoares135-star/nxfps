@@ -1,6 +1,7 @@
 mod display;
 mod executor;
 mod games;
+mod gpu;
 mod hwid;
 mod maintenance;
 mod pwsh;
@@ -21,6 +22,7 @@ pub fn run() {
             hwid::get_hwid,
             system::get_system_info,
             system::get_live_usage,
+            gpu::get_gpu_status,
             services::list_services,
             services::fix_services,
             display::get_display_info,

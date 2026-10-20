@@ -43,15 +43,67 @@ export type LiveUsage = {
   diskFreeMb: number;
   diskTotalMb: number;
 };
-export type DisplayInfo = { width: number; height: number; refreshHz: number; bitsPerPel: number; mode: string; gpu: string; monitor: string };
-export type DisplayCurve = { brightness: number; contrast: number; temperature: number; gamma: number; saturation: number };
-export type ServiceRow = { name: string; displayName: string; before: string; after: string; result: string };
+export type DisplayInfo = {
+  width: number;
+  height: number;
+  refreshHz: number;
+  bitsPerPel: number;
+  mode: string;
+  gpu: string;
+  monitor: string;
+};
+export type DisplayCurve = {
+  brightness: number;
+  contrast: number;
+  temperature: number;
+  gamma: number;
+  saturation: number;
+};
+export type ServiceRow = {
+  name: string;
+  displayName: string;
+  before: string;
+  after: string;
+  result: string;
+};
 export type ServiceReport = { canceled: boolean; services: ServiceRow[] };
-export type CacheItem = { name: string; path: string; files: number; bytes: number };
-export type FiveMInfo = { installed: boolean; rootPath: string; dataPath: string; exePath: string; cacheBytes: number; caches: CacheItem[] };
-export type CleanupGroup = { id: string; present: boolean; files: number; bytes: number; freedBytes: number };
+export type CacheItem = {
+  name: string;
+  path: string;
+  files: number;
+  bytes: number;
+};
+export type GpuStatus = {
+  vendor: string;
+  name: string;
+  percent: number;
+  tempC: number;
+  memUsedMb: number;
+  memTotalMb: number;
+  fanPercent: number;
+  source: string;
+};
+export type FiveMInfo = {
+  installed: boolean;
+  rootPath: string;
+  dataPath: string;
+  exePath: string;
+  cacheBytes: number;
+  caches: CacheItem[];
+};
+export type CleanupGroup = {
+  id: string;
+  present: boolean;
+  files: number;
+  bytes: number;
+  freedBytes: number;
+};
 export type CleanupReport = { groups: CleanupGroup[]; totalBytes: number };
-export type RestorePoint = { created: boolean; canceled: boolean; detail: string };
+export type RestorePoint = {
+  created: boolean;
+  canceled: boolean;
+  detail: string;
+};
 
 const DEMO_SYSTEM_INFO: SystemInfo = {
   cpuName: "Intel Core i5-10400F",
@@ -90,6 +142,17 @@ const DEMO_USAGE: LiveUsage = {
   diskTotalMb: 476_156,
 };
 
+const DEMO_GPU: GpuStatus = {
+  vendor: "NVIDIA",
+  name: "NVIDIA GeForce GTX 1660",
+  percent: 12,
+  tempC: 46,
+  memUsedMb: 1_024,
+  memTotalMb: 6_144,
+  fanPercent: 34,
+  source: "demo",
+};
+
 const DEMO_DISPLAY: DisplayInfo = {
   width: 1920,
   height: 1080,
@@ -97,13 +160,31 @@ const DEMO_DISPLAY: DisplayInfo = {
   bitsPerPel: 32,
   mode: "1920 x 1080 x 32768 colores (144 Hz)",
   gpu: "NVIDIA GeForce GTX 1660",
-  monitor: "MONITOR 24\" 144Hz",
+  monitor: 'MONITOR 24" 144Hz',
 };
 
 const DEMO_SERVICES: ServiceRow[] = [
-  { name: "DiagTrack", displayName: "Connected User Experiences and Telemetry", before: "Stopped", after: "Stopped", result: "seen" },
-  { name: "SysMain", displayName: "SysMain", before: "Running", after: "Running", result: "seen" },
-  { name: "WSearch", displayName: "Windows Search", before: "Running", after: "Running", result: "seen" },
+  {
+    name: "DiagTrack",
+    displayName: "Connected User Experiences and Telemetry",
+    before: "Stopped",
+    after: "Stopped",
+    result: "seen",
+  },
+  {
+    name: "SysMain",
+    displayName: "SysMain",
+    before: "Running",
+    after: "Running",
+    result: "seen",
+  },
+  {
+    name: "WSearch",
+    displayName: "Windows Search",
+    before: "Running",
+    after: "Running",
+    result: "seen",
+  },
 ];
 
 const DEMO_FIVEM: FiveMInfo = {
@@ -121,12 +202,24 @@ const DEMO_FIVEM: FiveMInfo = {
 
 export const CLEANUP_GROUPS: { id: string; label: string; hint: string }[] = [
   { id: "temp-user", label: "Arquivos temporários do usuário", hint: "%TEMP%" },
-  { id: "temp-local", label: "Temporários locais", hint: "AppData\\Local\\Temp" },
-  { id: "temp-windows", label: "Temporários do Windows", hint: "C:\\Windows\\Temp (pede administrador)" },
+  {
+    id: "temp-local",
+    label: "Temporários locais",
+    hint: "AppData\\Local\\Temp",
+  },
+  {
+    id: "temp-windows",
+    label: "Temporários do Windows",
+    hint: "C:\\Windows\\Temp (pede administrador)",
+  },
   { id: "inet-cache", label: "Cache de internet", hint: "INetCache" },
   { id: "thumbs", label: "Miniaturas do Explorer", hint: "*.db de cache" },
   { id: "crash-dumps", label: "Despejos de erro", hint: "CrashDumps" },
-  { id: "error-reports", label: "Relatórios do Windows (WER)", hint: "ReportQueue" },
+  {
+    id: "error-reports",
+    label: "Relatórios do Windows (WER)",
+    hint: "ReportQueue",
+  },
   { id: "recycle-bin", label: "Lixeira", hint: "Esvazia a lixeira" },
 ];
 
@@ -137,7 +230,7 @@ export const CLEANUP_GROUPS: { id: string; label: string; hint: string }[] = [
 type Slot<T> = { value: T | null };
 
 function remember<T>(store: Slot<T>, run: () => Promise<T>): Promise<T> {
-  return run().then((value) => {
+  return run().then(value => {
     store.value = value;
     return value;
   });
@@ -147,22 +240,45 @@ const infoCache: Slot<SystemInfo> = { value: null };
 const displayCache: Slot<DisplayInfo> = { value: null };
 const servicesCache: Slot<ServiceReport> = { value: null };
 const fiveMCache: Slot<FiveMInfo> = { value: null };
+const gpuCache: Slot<GpuStatus> = { value: null };
 
 export const peekSystemInfo = () => infoCache.value;
 export const peekDisplayInfo = () => displayCache.value;
 export const peekServices = () => servicesCache.value;
 export const peekFiveM = () => fiveMCache.value;
+export const peekGpuStatus = () => gpuCache.value;
 
 export function readSystemInfo(): Promise<SystemInfo> {
-  return remember(infoCache, () => (nativeAvailable ? invoke<SystemInfo>("get_system_info") : Promise.resolve(DEMO_SYSTEM_INFO)));
+  return remember(infoCache, () =>
+    nativeAvailable
+      ? invoke<SystemInfo>("get_system_info")
+      : Promise.resolve(DEMO_SYSTEM_INFO)
+  );
 }
 
 export function readLiveUsage(): Promise<LiveUsage> {
-  return nativeAvailable ? invoke<LiveUsage>("get_live_usage") : Promise.resolve(DEMO_USAGE);
+  return nativeAvailable
+    ? invoke<LiveUsage>("get_live_usage")
+    : Promise.resolve(DEMO_USAGE);
+}
+
+// `null` quando o driver não expõe nada: a tela mostra "—" em vez de inventar 0 °C.
+export function readGpuStatus(): Promise<GpuStatus | null> {
+  if (!nativeAvailable) return Promise.resolve(DEMO_GPU);
+  return invoke<GpuStatus>("get_gpu_status")
+    .then(value => {
+      gpuCache.value = value;
+      return value;
+    })
+    .catch(() => gpuCache.value);
 }
 
 export function readDisplayInfo(): Promise<DisplayInfo> {
-  return remember(displayCache, () => (nativeAvailable ? invoke<DisplayInfo>("get_display_info") : Promise.resolve(DEMO_DISPLAY)));
+  return remember(displayCache, () =>
+    nativeAvailable
+      ? invoke<DisplayInfo>("get_display_info")
+      : Promise.resolve(DEMO_DISPLAY)
+  );
 }
 
 export function applyDisplayCurve(curve: DisplayCurve): Promise<DisplayCurve> {
@@ -177,34 +293,59 @@ export function restoreDisplayCurve(): Promise<void> {
 
 export function readServices(): Promise<ServiceReport> {
   return remember(servicesCache, () => {
-    if (!nativeAvailable) return Promise.resolve({ canceled: false, services: DEMO_SERVICES });
+    if (!nativeAvailable)
+      return Promise.resolve({ canceled: false, services: DEMO_SERVICES });
     return invoke<ServiceReport>("list_services");
   });
 }
 
 export function repairServices(): Promise<ServiceReport> {
-  if (!nativeAvailable) return Promise.resolve({ canceled: false, services: DEMO_SERVICES.map((row) => ({ ...row, result: "seen" })) });
+  if (!nativeAvailable)
+    return Promise.resolve({
+      canceled: false,
+      services: DEMO_SERVICES.map(row => ({ ...row, result: "seen" })),
+    });
   return invoke<ServiceReport>("fix_services");
 }
 
 export function readFiveM(): Promise<FiveMInfo> {
-  return remember(fiveMCache, () => (nativeAvailable ? invoke<FiveMInfo>("get_fivem_info") : Promise.resolve(DEMO_FIVEM)));
+  return remember(fiveMCache, () =>
+    nativeAvailable
+      ? invoke<FiveMInfo>("get_fivem_info")
+      : Promise.resolve(DEMO_FIVEM)
+  );
 }
 
 export function openFiveM(connect?: string): Promise<void> {
   if (!nativeAvailable) return Promise.reject(new Error(WEB_ONLY));
-  return invoke<void>("launch_fivem", { target: { id: "launch", connect: connect || null } });
+  return invoke<void>("launch_fivem", {
+    target: { id: "launch", connect: connect || null },
+  });
 }
 
-export function eraseFiveMCache(id: string): Promise<{ freedBytes: number; groups: { name: string; removed: number; freedBytes: number }[] }> {
+export function eraseFiveMCache(
+  id: string
+): Promise<{
+  freedBytes: number;
+  groups: { name: string; removed: number; freedBytes: number }[];
+}> {
   if (!nativeAvailable) return Promise.reject(new Error(WEB_ONLY));
   return invoke("clear_fivem_cache", { target: { id } });
 }
 
 export function measureTempFiles(ids: string[]): Promise<CleanupReport> {
   if (!nativeAvailable) {
-    const groups = ids.map((id, index) => ({ id, present: index !== 2, files: 120 + index * 37, bytes: 38_000_000 * (index + 1), freedBytes: 0 }));
-    return Promise.resolve({ groups, totalBytes: groups.reduce((sum, group) => sum + group.bytes, 0) });
+    const groups = ids.map((id, index) => ({
+      id,
+      present: index !== 2,
+      files: 120 + index * 37,
+      bytes: 38_000_000 * (index + 1),
+      freedBytes: 0,
+    }));
+    return Promise.resolve({
+      groups,
+      totalBytes: groups.reduce((sum, group) => sum + group.bytes, 0),
+    });
   }
   return invoke<CleanupReport>("scan_temp_files", { ids });
 }
