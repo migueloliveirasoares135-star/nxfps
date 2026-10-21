@@ -3,25 +3,14 @@
 //! o nível de saturação no próprio driver. Não instalamos nem distribuímos nada do VibranceGUI;
 //! usamos a API do driver, então funciona em qualquer PC com GeForce/RTX sem dependência externa.
 //!
-//! AMD e Intel não têm essa chamada: nesses casos o painel continua usando a curva de cor.
+//! AMD e Intel não têm essa chamada: lá o painel apenas avisa que o recurso é exclusivo NVIDIA.
+use crate::nvapi::{NvApi, Status, NVAPI_OK, ID_INITIALIZE, ID_UNLOAD};
 use serde::Serialize;
-use std::ffi::c_void;
-use std::path::Path;
 
-#[link(name = "kernel32")]
-extern "system" {
-    fn LoadLibraryW(path: *const u16) -> *mut c_void;
-    fn GetProcAddress(module: *mut c_void, name: *const i8) -> *mut c_void;
-}
-
-type Status = i32;
 /// `NvDisplayHandle` é declarado como ponteiro no cabeçalho da NVAPI. Em x64 o driver escreve 8
 /// bytes, então ler isso num `u32` corromperia a pilha.
 type Display = usize;
 
-const NVAPI_OK: Status = 0;
-const ID_INITIALIZE: u32 = 0x0150_E828;
-const ID_UNLOAD: u32 = 0x0D22_BDD7_Eu32;
 const ID_ENUM_DISPLAY: u32 = 0x9ABD_D40D;
 const ID_GET_DVC: u32 = 0x4085_DE45;
 const ID_SET_LEVEL: u32 = 0x1724_09B4;
@@ -41,8 +30,8 @@ struct DvcInfo {
 
 impl DvcInfo {
     fn new() -> Self {
-        // O cabeçalho monta a versão como (tamanho da estrutura << 16) | 1; sem isso o driver
-        // devolve NVAPI_INVALID_ARGUMENT e nada é lido.
+        // MAKE_NVAPI_VERSION monta `tamanho | (versão << 16)`. Trocar a ordem faz o driver devolver
+        // NVAPI_INCOMPATIBLE_STRUCT_VERSION (-9) e o slider ficar travado em zero.
         DvcInfo {
             version: (std::mem::size_of::<DvcInfo>() as u32) | 0x0001_0000,
             ..DvcInfo::default()
@@ -56,52 +45,28 @@ type FnEnumDisplay = unsafe extern "C" fn(u32, *mut Display) -> Status;
 type FnGetDvc = unsafe extern "C" fn(Display, u32, *mut DvcInfo) -> Status;
 type FnSetLevel = unsafe extern "C" fn(Display, u32, i32) -> Status;
 
-struct NvApi {
+/// Uma passada pela NVAPI. O `_api` segura a DLL carregada enquanto os ponteiros abaixo vivem, e
+/// o `unload` é chamado no fim para o driver não acumular sessões de um processo que abre a
+/// biblioteca a cada ajuste de slider.
+struct Session {
     initialize: FnInitialize,
     unload: FnUnload,
     enum_display: FnEnumDisplay,
     get_dvc: FnGetDvc,
     set_level: FnSetLevel,
+    _api: NvApi,
 }
 
-fn symbol(module: *mut c_void, name: &[u8]) -> Result<*mut c_void, String> {
-    let pointer = unsafe { GetProcAddress(module, name.as_ptr() as *const i8) };
-    if pointer.is_null() {
-        return Err("A NVAPI do driver não expõe esta função".to_string());
-    }
-    Ok(pointer)
-}
-
-fn resolve<T>(module: *mut c_void, exported: &[u8], id: u32, label: &str) -> Result<T, String> {
-    let raw = symbol(module, exported)?;
-    // `nvapi_QueryInterface` é a única porta de entrada: os endereços das funções mudam com o
-    // driver, mas o identificador de 32 bits abaixo é estável desde as primeiras versões da NVAPI.
-    let query: unsafe extern "C" fn(u32) -> *mut c_void = unsafe { std::mem::transmute_copy(&raw) };
-    let pointer = unsafe { query(id) };
-    if pointer.is_null() {
-        return Err(format!("O driver não tem {label}"));
-    }
-    Ok(unsafe { std::mem::transmute_copy(&pointer) })
-}
-
-impl NvApi {
-    /// Carrega por chamada, sem estado global: a NVAPI não é documentada como thread-safe e o
-    /// painel usa isto dentro de `spawn_blocking`.
-    fn load() -> Result<Self, String> {
-        if !Path::new(r"C:\Windows\System32\nvapi64.dll").is_file() {
-            return Err("Digital Vibrance exige placa NVIDIA".to_string());
-        }
-        let wide: Vec<u16> = "nvapi64.dll".encode_utf16().chain(std::iter::once(0)).collect();
-        let module = unsafe { LoadLibraryW(wide.as_ptr()) };
-        if module.is_null() {
-            return Err("Não foi possível abrir a NVAPI do driver".to_string());
-        }
-        Ok(NvApi {
-            initialize: resolve(module, b"nvapi_QueryInterface\0", ID_INITIALIZE, "inicialização NVAPI")?,
-            unload: resolve(module, b"nvapi_QueryInterface\0", ID_UNLOAD, "descarregamento NVAPI")?,
-            enum_display: resolve(module, b"nvapi_QueryInterface\0", ID_ENUM_DISPLAY, "enumeração de telas")?,
-            get_dvc: resolve(module, b"nvapi_QueryInterface\0", ID_GET_DVC, "leitura do Digital Vibrance")?,
-            set_level: resolve(module, b"nvapi_QueryInterface\0", ID_SET_LEVEL, "gravação do Digital Vibrance")?,
+impl Session {
+    fn open() -> Result<Self, String> {
+        let api = NvApi::load()?;
+        Ok(Session {
+            initialize: api.function(ID_INITIALIZE, "inicialização NVAPI")?,
+            unload: api.function(ID_UNLOAD, "descarregamento NVAPI")?,
+            enum_display: api.function(ID_ENUM_DISPLAY, "enumeração de telas")?,
+            get_dvc: api.function(ID_GET_DVC, "leitura do Digital Vibrance")?,
+            set_level: api.function(ID_SET_LEVEL, "gravação do Digital Vibrance")?,
+            _api: api,
         })
     }
 
@@ -177,14 +142,14 @@ fn read_status() -> VibranceStatus {
         max_level: 0,
         reason,
     };
-    let Ok(api) = NvApi::load() else {
+    let Ok(sess) = Session::open() else {
         return unavailable("Digital Vibrance exige placa NVIDIA".to_string());
     };
-    if api.begin().is_err() {
+    if sess.begin().is_err() {
         return unavailable("A NVAPI do driver não pôde ser iniciada".to_string());
     }
-    let first = api.displays().into_iter().next();
-    let status = match first.and_then(|display| api.info(display).ok()) {
+    let first = sess.displays().into_iter().next();
+    let status = match first.and_then(|display| sess.info(display).ok()) {
         Some(info) => VibranceStatus {
             available: true,
             percent: percent_from(info.current_level, info.min_level, info.max_level),
@@ -194,7 +159,7 @@ fn read_status() -> VibranceStatus {
         },
         None => unavailable("O driver não expôs o Digital Vibrance desta tela".to_string()),
     };
-    api.end();
+    sess.end();
     status
 }
 
@@ -212,19 +177,19 @@ pub async fn vibrance_status() -> Result<VibranceStatus, String> {
 pub async fn set_vibrance(percent: i32) -> Result<VibranceStatus, String> {
     let percent = percent.clamp(0, 100);
     tauri::async_runtime::spawn_blocking(move || {
-        let api = NvApi::load()?;
-        api.begin()?;
-        let displays = api.displays();
+        let sess = Session::open()?;
+        sess.begin()?;
+        let displays = sess.displays();
         let result = (|| -> Result<VibranceStatus, String> {
             let mut done: Option<VibranceStatus> = None;
             for display in &displays {
                 // Tela sem Digital Vibrance (monitor analógico, hub) não pode derramar as outras.
-                let Ok(info) = api.info(*display) else { continue };
+                let Ok(info) = sess.info(*display) else { continue };
                 let level = level_from(percent, info.min_level, info.max_level);
-                if api.set(*display, level).is_err() {
+                if sess.set(*display, level).is_err() {
                     continue;
                 }
-                let after = api.info(*display).unwrap_or(info);
+                let after = sess.info(*display).unwrap_or(info);
                 done.get_or_insert(VibranceStatus {
                     available: true,
                     percent: percent_from(after.current_level, after.min_level, after.max_level),
@@ -238,7 +203,7 @@ pub async fn set_vibrance(percent: i32) -> Result<VibranceStatus, String> {
                 None => Err("O driver de vídeo recusou o Digital Vibrance desta tela".to_string()),
             }
         })();
-        api.end();
+        sess.end();
         result
     })
     .await

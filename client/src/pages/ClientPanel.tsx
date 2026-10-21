@@ -707,8 +707,9 @@ export default function ClientPanel() {
           },
           {
             icon: MonitorSmartphone,
-            title: "Display e cor",
-            description: "Brilho, contraste, temperatura e gama com presets.",
+            title: "Painel 3D da placa",
+            description:
+              "Desempenho máximo na NVIDIA e Digital Vibrance no driver.",
             level: "Ligado",
             kind: "Imagem",
             go: "Display",

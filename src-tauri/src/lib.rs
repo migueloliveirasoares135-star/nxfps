@@ -2,8 +2,10 @@ mod display;
 mod executor;
 mod games;
 mod gpu;
+mod gpu_profile;
 mod hwid;
 mod maintenance;
+mod nvapi;
 mod pwsh;
 mod services;
 mod settings;
@@ -29,10 +31,11 @@ pub fn run() {
             services::list_services,
             services::fix_services,
             display::get_display_info,
-            display::set_display_curve,
-            display::reset_display_curve,
             vibrance::vibrance_status,
             vibrance::set_vibrance,
+            gpu_profile::gpu_profile_status,
+            gpu_profile::gpu_profile_apply,
+            gpu_profile::gpu_profile_undo,
             games::get_fivem_info,
             games::launch_fivem,
             games::clear_fivem_cache,

@@ -151,74 +151,180 @@
   display: grid;
   gap: 13px;
 }
-.display-controls {
-  display: grid;
-  gap: 17px;
-  margin-top: 22px;
-}
-.display-slider-top {
+.profile-progress {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  color: #bdbdbd;
-  font-size: 10px;
-  font-weight: 600;
+  gap: 12px;
+  margin-top: 20px;
 }
-.display-slider-top > span {
+.profile-progress-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 99px;
+  background: #2c2c2c;
+  overflow: hidden;
+}
+.profile-progress-track i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #76b900, #b9e05a);
+  transition: width 0.25s ease;
+}
+.profile-progress strong {
+  color: #9a9a9a;
+  font-size: 8px;
+  white-space: nowrap;
+}
+.profile-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 15px;
+}
+.profile-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 12px;
+  border: 1px solid #2e2e2e;
+  border-radius: 8px;
+  background: #131313;
+  transition: 0.16s ease;
+}
+.profile-row.ok {
+  border-color: #3c4630;
+}
+.profile-row-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  border: 1px solid #333333;
+  border-radius: 6px;
+  color: #8b8b8b;
+}
+.profile-row.ok .profile-row-icon {
+  border-color: rgba(118, 185, 0, 0.5);
+  color: #76b900;
+}
+.profile-row-text {
+  flex: 1;
+  min-width: 0;
+}
+.profile-row-text strong {
+  display: block;
+  color: #dcdcdc;
+  font-size: 10px;
+  font-weight: 700;
+}
+.profile-row-text small {
+  display: block;
+  margin-top: 3px;
+  color: #6d6d6d;
+  font-size: 8px;
+}
+.profile-row-value {
+  flex: 0 0 auto;
+  text-align: right;
+}
+.profile-row-value em {
+  display: block;
+  color: #9c9c9c;
+  font-size: 8px;
+  font-style: normal;
+}
+.profile-row-value b {
+  display: block;
+  margin-top: 3px;
+  color: #76b900;
+  font-size: 9px;
+  font-weight: 700;
+}
+.profile-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid #35322b;
+  border-radius: 9px;
+  background: #16140f;
+  color: #c6c0b3;
+  font-size: 9px;
+  line-height: 1.6;
+}
+.profile-note svg {
+  flex: 0 0 auto;
+  color: #e0c46a;
+}
+.profile-loading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid #2b2b2b;
+  border-radius: 9px;
+  background: #121212;
+  color: #a9a9a9;
+  font-size: 9px;
+}
+.profile-loading svg {
+  flex: 0 0 auto;
+  color: #76b900;
+  animation: live-pulse 1.2s ease-in-out infinite;
+}
+.profile-steps {
+  display: grid;
+  gap: 9px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.profile-steps li {
+  display: flex;
+  gap: 10px;
+  color: #bdbdbd;
+  font-size: 9px;
+  line-height: 1.55;
+}
+.profile-steps li span {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  border: 1px solid #3a3a3a;
+  border-radius: 50%;
+  color: #dcdcdc;
+  font-size: 8px;
+  font-weight: 700;
+}
+.profile-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.display-apply {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-}
-.display-slider-top svg {
-  color: #eee;
-}
-.display-slider-top strong {
-  min-width: 34px;
-  color: #8f8f8f;
-  font-family: ui-monospace, monospace;
+  min-height: 31px;
+  padding: 0 13px;
+  border: 1px solid rgba(118, 185, 0, 0.55);
+  border-radius: 7px;
+  color: #f1f7e6;
+  background: #1e2a12;
   font-size: 9px;
-  text-align: right;
-  transition: color 0.16s ease;
+  font-weight: 700;
 }
-.display-slider.moved .display-slider-top strong {
-  color: #f2f2f2;
+.display-apply:hover {
+  background: #26361a;
 }
-.display-slider input[type="range"] {
-  width: 100%;
-  height: 4px;
-  margin: 11px 0 7px;
-  -webkit-appearance: none;
-  appearance: none;
-  border-radius: 99px;
-  outline: none;
-  background: linear-gradient(
-    90deg,
-    #2c2c2c 0 var(--a, 50%),
-    #ededed var(--a, 50%) var(--b, 50%),
-    #2c2c2c var(--b, 50%) 100%
-  );
-}
-.display-slider input[type="range"]::-webkit-slider-thumb {
-  width: 14px;
-  height: 14px;
-  -webkit-appearance: none;
-  appearance: none;
-  border: 2px solid #0d0d0d;
-  border-radius: 50%;
-  background: #f0f0f0;
-  cursor: grab;
-}
-.display-slider input[type="range"]::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
-  border: 2px solid #0d0d0d;
-  border-radius: 50%;
-  background: #f0f0f0;
-  cursor: grab;
-}
-.display-slider small {
-  color: #6b6b6b;
-  font-size: 8px;
+.display-apply:disabled {
+  opacity: 0.5;
 }
 /* Saturação no estilo "menos / valor / mais" com barra cheia embaixo, como ele pediu. */
 .display-saturate-top {
@@ -284,14 +390,14 @@
 .display-stepper strong {
   min-width: 58px;
   padding: 0 4px;
-  color: #9a9a9a;
+  color: #e2e2e2;
   font-family: ui-monospace, monospace;
   font-size: 11px;
   text-align: center;
   user-select: none;
 }
-.display-saturate.moved .display-stepper strong {
-  color: #f5f5f5;
+.display-side .display-saturate-top {
+  margin-top: 14px;
 }
 .display-saturate-track {
   height: 9px;
@@ -304,12 +410,17 @@
   display: block;
   height: 100%;
   border-radius: 99px;
-  background: linear-gradient(90deg, #8a8a8a, #f2f2f2);
+  background: linear-gradient(90deg, #4c6b12, #76b900, #b9e05a);
   transition: width 0.18s ease;
 }
-.display-saturate small {
+.display-saturate-help {
+  display: block;
   color: #6b6b6b;
   font-size: 8px;
+  line-height: 1.6;
+}
+.display-side .display-restore {
+  margin-top: 12px;
 }
 .display-actions {
   display: flex;
@@ -356,43 +467,6 @@
 .display-state.pending i {
   background: #f1f1f1;
   animation: live-pulse 1s ease-in-out infinite;
-}
-.display-presets > button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-  margin-top: 9px;
-  padding: 11px 12px;
-  border: 1px solid #2e2e2e;
-  border-radius: 8px;
-  color: #c9c9c9;
-  background: #131313;
-  text-align: left;
-  transition: 0.16s ease;
-}
-.display-presets > button:hover {
-  border-color: #6e6e6e;
-}
-.display-presets > button.active {
-  border-color: #dedede;
-  background: #1d1d1d;
-  color: #f4f4f4;
-}
-.display-presets > button svg {
-  color: #f2f2f2;
-}
-.display-presets strong {
-  display: block;
-  font-size: 10px;
-  font-weight: 700;
-}
-.display-presets small {
-  display: block;
-  margin-top: 3px;
-  color: #6d6d6d;
-  font-size: 8px;
 }
 .display-monitor {
   display: block;

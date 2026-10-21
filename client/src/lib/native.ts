@@ -52,18 +52,28 @@ export type DisplayInfo = {
   gpu: string;
   monitor: string;
 };
-export type DisplayCurve = {
-  brightness: number;
-  contrast: number;
-  temperature: number;
-  gamma: number;
-  saturation: number;
-};
 export type VibranceStatus = {
   available: boolean;
   percent: number;
   minLevel: number;
   maxLevel: number;
+  reason: string;
+};
+export type ProfileItem = {
+  label: string;
+  note: string;
+  current: string;
+  wanted: string;
+  applied: boolean;
+};
+export type ProfileStatus = {
+  vendor: string;
+  gpuName: string;
+  available: boolean;
+  items: ProfileItem[];
+  appliedCount: number;
+  canUndo: boolean;
+  amdSteps: string[];
   reason: string;
 };
 export type ServiceRow = {
@@ -288,16 +298,6 @@ export function readDisplayInfo(): Promise<DisplayInfo> {
   );
 }
 
-export function applyDisplayCurve(curve: DisplayCurve): Promise<DisplayCurve> {
-  if (!nativeAvailable) return Promise.reject(new Error(WEB_ONLY));
-  return invoke<DisplayCurve>("set_display_curve", { curve });
-}
-
-export function restoreDisplayCurve(): Promise<void> {
-  if (!nativeAvailable) return Promise.reject(new Error(WEB_ONLY));
-  return invoke<void>("reset_display_curve");
-}
-
 const NO_VIBRANCE: VibranceStatus = {
   available: false,
   percent: 50,
@@ -310,8 +310,8 @@ const vibranceCache: Slot<VibranceStatus> = { value: null };
 export const peekVibrance = () => vibranceCache.value;
 
 /**
- * `available: false` não é um erro: em AMD e Intel o painel simplesmente continua usando a
- * curva de cor. Por isso a leitura nunca vira aviso na tela.
+ * `available: false` não é um erro: em AMD e Intel não existe Digital Vibrance, e a tela esconde
+ * o controle em vez de mostrar um slider que não faria nada.
  */
 export function readVibrance(): Promise<VibranceStatus> {
   if (!nativeAvailable) return Promise.resolve(NO_VIBRANCE);
@@ -331,6 +331,46 @@ export function applyVibrance(percent: number): Promise<VibranceStatus> {
     vibranceCache.value = value;
     return value;
   });
+}
+
+const NO_PROFILE: ProfileStatus = {
+  vendor: "desconhecido",
+  gpuName: "",
+  available: false,
+  items: [],
+  appliedCount: 0,
+  canUndo: false,
+  amdSteps: [],
+  reason: "O perfil 3D só existe dentro do app instalado",
+};
+const profileCache: Slot<ProfileStatus> = { value: null };
+
+export const peekProfile = () => profileCache.value;
+
+/** `available: false` é o caso AMD/Intel e o do preview web: a tela mostra o motivo, não um erro. */
+export function readProfile(): Promise<ProfileStatus> {
+  if (!nativeAvailable) return Promise.resolve(NO_PROFILE);
+  return invoke<ProfileStatus>("gpu_profile_status")
+    .then(value => {
+      profileCache.value = value;
+      return value;
+    })
+    .catch(() => profileCache.value ?? NO_PROFILE);
+}
+
+function rememberProfile(value: ProfileStatus): ProfileStatus {
+  profileCache.value = value;
+  return value;
+}
+
+export function applyProfile(): Promise<ProfileStatus> {
+  if (!nativeAvailable) return Promise.reject(new Error(WEB_ONLY));
+  return invoke<ProfileStatus>("gpu_profile_apply").then(rememberProfile);
+}
+
+export function undoProfile(): Promise<ProfileStatus> {
+  if (!nativeAvailable) return Promise.reject(new Error(WEB_ONLY));
+  return invoke<ProfileStatus>("gpu_profile_undo").then(rememberProfile);
 }
 
 export function readServices(): Promise<ServiceReport> {
