@@ -1343,11 +1343,12 @@ export default function ClientPanel() {
     <div className="client-shell">
       <aside
         className={`client-sidebar ${menuOpen ? "open" : ""}`}
+        data-tauri-drag-region="deep"
         onMouseDown={startDragging}
       >
         <div
           className="client-brand"
-          data-tauri-drag-region
+          data-tauri-drag-region="deep"
           onMouseDown={startDragging}
         >
           <img
@@ -1382,7 +1383,11 @@ export default function ClientPanel() {
       </aside>
 
       <main className="client-main">
-        <header className="client-topbar" onMouseDown={startDragging}>
+        <header
+          className="client-topbar"
+          data-tauri-drag-region="deep"
+          onMouseDown={startDragging}
+        >
           <button
             className="client-mobile-menu"
             onClick={() => setMenuOpen(current => !current)}
@@ -1390,7 +1395,7 @@ export default function ClientPanel() {
           >
             <Menu size={20} />
           </button>
-          <div className="client-breadcrumb" data-tauri-drag-region>
+          <div className="client-breadcrumb" data-tauri-drag-region="deep">
             <span>NXFPS</span>
             <ChevronRight size={14} />
             <strong>{active}</strong>

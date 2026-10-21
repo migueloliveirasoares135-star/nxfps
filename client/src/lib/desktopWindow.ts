@@ -53,7 +53,12 @@ export async function windowAction(
   else await win.close();
 }
 
-/** Arrasta a janela ao clicar na barra (fallback que não depende do data-tauri-drag-region). */
+/**
+ * Arrasta a janela ao clicar numa barra vazia de um elemento que NÃO tem data-tauri-drag-region.
+ * Quem tem o atributo é tratado pelo script que o próprio Tauri injeta, e disparar os dois no
+ * mesmo mousedown seria um problema: `start_dragging` segura a thread da janela durante o arraste,
+ * então o segundo chamado só rodaria depois que o primeiro soltasse.
+ */
 export function startDragging(event: {
   button: number;
   target: EventTarget | null;
@@ -61,6 +66,7 @@ export function startDragging(event: {
   if (!isDesktopApp() || event.button !== 0) return;
   const target = event.target as HTMLElement | null;
   if (target?.closest("button, input, a, select, textarea")) return;
+  if (target?.closest("[data-tauri-drag-region]")) return;
   void import("@tauri-apps/api/window")
     .then(({ getCurrentWindow }) => getCurrentWindow().startDragging())
     .catch(() => undefined);
