@@ -23,7 +23,8 @@ export default function ActivationPage() {
   const windowAction = async (action: "minimize" | "close") => {
     if (!isDesktop) return;
     try {
-      await runWindowAction(action);
+      // Na ativação ainda não há painel rodando: aqui o X fecha mesmo.
+      await runWindowAction(action, { ignoreClosePreference: true });
     } catch {
       toast.error("Não foi possível controlar a janela", { description: "Recompile o aplicativo usando o pacote mais recente." });
     }

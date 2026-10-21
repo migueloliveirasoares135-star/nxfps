@@ -59,6 +59,13 @@ export type DisplayCurve = {
   gamma: number;
   saturation: number;
 };
+export type VibranceStatus = {
+  available: boolean;
+  percent: number;
+  minLevel: number;
+  maxLevel: number;
+  reason: string;
+};
 export type ServiceRow = {
   name: string;
   displayName: string;
@@ -291,6 +298,41 @@ export function restoreDisplayCurve(): Promise<void> {
   return invoke<void>("reset_display_curve");
 }
 
+const NO_VIBRANCE: VibranceStatus = {
+  available: false,
+  percent: 50,
+  minLevel: 0,
+  maxLevel: 0,
+  reason: "Digital Vibrance só existe em placas NVIDIA",
+};
+const vibranceCache: Slot<VibranceStatus> = { value: null };
+
+export const peekVibrance = () => vibranceCache.value;
+
+/**
+ * `available: false` não é um erro: em AMD e Intel o painel simplesmente continua usando a
+ * curva de cor. Por isso a leitura nunca vira aviso na tela.
+ */
+export function readVibrance(): Promise<VibranceStatus> {
+  if (!nativeAvailable) return Promise.resolve(NO_VIBRANCE);
+  return invoke<VibranceStatus>("vibrance_status")
+    .then(value => {
+      vibranceCache.value = value;
+      return value;
+    })
+    .catch(() => vibranceCache.value ?? NO_VIBRANCE);
+}
+
+export function applyVibrance(percent: number): Promise<VibranceStatus> {
+  if (!nativeAvailable) return Promise.reject(new Error(WEB_ONLY));
+  return invoke<VibranceStatus>("set_vibrance", {
+    percent: Math.round(percent),
+  }).then(value => {
+    vibranceCache.value = value;
+    return value;
+  });
+}
+
 export function readServices(): Promise<ServiceReport> {
   return remember(servicesCache, () => {
     if (!nativeAvailable)
@@ -323,9 +365,7 @@ export function openFiveM(connect?: string): Promise<void> {
   });
 }
 
-export function eraseFiveMCache(
-  id: string
-): Promise<{
+export function eraseFiveMCache(id: string): Promise<{
   freedBytes: number;
   groups: { name: string; removed: number; freedBytes: number }[];
 }> {

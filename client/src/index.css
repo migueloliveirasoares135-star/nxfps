@@ -3560,9 +3560,12 @@ button.action-card {
   display: flex;
   align-items: center;
   gap: 5px;
-  color: #666;
+  color: #fff;
   background: transparent;
   font-size: 9px;
+}
+.optimization-module-footer button:hover {
+  gap: 8px;
 }
 .optimization-module-footer button:disabled {
   cursor: not-allowed;

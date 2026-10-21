@@ -12,10 +12,14 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { toast } from "sonner";
 import {
   applyDisplayCurve,
+  applyVibrance,
   nativeAvailable,
   peekDisplayInfo,
+  peekVibrance,
   readDisplayInfo,
+  readVibrance,
   restoreDisplayCurve,
+  type VibranceStatus,
 } from "@/lib/native";
 import type { DisplayCurve, DisplayInfo } from "@/lib/native";
 
@@ -36,7 +40,7 @@ const presets: { name: string; curve: DisplayCurve; hint: string }[] = [
       contrast: 26,
       temperature: 2,
       gamma: -8,
-      saturation: 38,
+      saturation: 76,
     },
     hint: "Cores mais vivas para ranqueada",
   },
@@ -47,7 +51,7 @@ const presets: { name: string; curve: DisplayCurve; hint: string }[] = [
       contrast: 40,
       temperature: -8,
       gamma: -16,
-      saturation: 22,
+      saturation: 100,
     },
     hint: "Enemigo visível em ambiente escuro",
   },
@@ -58,7 +62,7 @@ const presets: { name: string; curve: DisplayCurve; hint: string }[] = [
       contrast: 18,
       temperature: 26,
       gamma: 8,
-      saturation: 10,
+      saturation: 20,
     },
     hint: "Quente e confortável",
   },
@@ -69,7 +73,7 @@ const presets: { name: string; curve: DisplayCurve; hint: string }[] = [
       contrast: 24,
       temperature: -14,
       gamma: -6,
-      saturation: 30,
+      saturation: 60,
     },
     hint: "Ruas escuras de Los Santos",
   },
@@ -113,33 +117,67 @@ const saturationToPercent = (value: number) => 100 + value;
 const percentToSaturation = (percent: number) =>
   Math.min(200, Math.max(0, percent)) - 100;
 
+// O Digital Vibrance da NVIDIA — o ajuste que o VibranceGUI mexe — vai de 0 a 100, e 50 é a
+// entrega padrão do driver. A escala da tela cai em cima dela sem truque nenhum: 100 % vira 50,
+// 200 % vira o máximo da placa.
+const saturationToVibrance = (value: number) =>
+  Math.round(Math.min(100, Math.max(0, 50 + value / 2)));
+const vibranceToSaturation = (percent: number) =>
+  Math.round(Math.min(100, Math.max(-100, (percent - 50) * 2)));
+const VIBRANCE_NEUTRAL = 50;
+
 export default function DisplayPage({
   onNotify,
 }: {
   onNotify: (title: string, body: string) => void;
 }) {
   const [screen, setScreen] = useState<DisplayInfo | null>(peekDisplayInfo);
+  const [vibrance, setVibrance] = useState<VibranceStatus | null>(peekVibrance);
   const [curve, setCurve] = useState<DisplayCurve>(neutral);
   const [applied, setApplied] = useState<DisplayCurve>(neutral);
   const [preset, setPreset] = useState("Padrão");
   const [busy, setBusy] = useState(false);
   const timer = useRef<number | null>(null);
+  const touched = useRef(false);
 
   useEffect(() => {
     void readDisplayInfo()
       .then(setScreen)
       .catch(() => undefined);
+    // Mostrar 100 % com o VibranceGUI no máximo seria mentira na primeira tela: o slider começa
+    // no valor que o driver devolve, e só para de escutar o driver depois da primeira mexida.
+    void readVibrance().then(status => {
+      setVibrance(status);
+      if (!status.available || touched.current) return;
+      const value = vibranceToSaturation(status.percent);
+      setCurve(current => ({ ...current, saturation: value }));
+      setApplied(current => ({ ...current, saturation: value }));
+      setPreset(value === 0 ? "Padrão" : "Personalizado");
+    });
   }, []);
+
+  const usesVibrance = Boolean(vibrance?.available);
 
   // Aplica 450 ms depois da última mexida: mover o slider não pode disparar 60 chamadas GDI.
   const schedule = (next: DisplayCurve, name = "Personalizado") => {
+    touched.current = true;
     setCurve(next);
     setPreset(name);
     if (!nativeAvailable) return;
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
-      void applyDisplayCurve(next)
-        .then(() => setApplied(next))
+      // Com Digital Vibrance ligado, a curva de cor tem que deixar a saturação em paz: as duas
+      // camadas no mesmo valor estouram a cor e o slider passa a mentir sobre o que está ativo.
+      const apply = usesVibrance
+        ? applyDisplayCurve({ ...next, saturation: 0 }).then(() =>
+            applyVibrance(saturationToVibrance(next.saturation))
+          )
+        : applyDisplayCurve(next).then(() => undefined);
+      void apply
+        .then(status => {
+          if (status) setVibrance(status);
+          setApplied(next);
+        })
         .catch((error: unknown) =>
           toast.error("O driver não aceitou a curva", {
             description: error instanceof Error ? error.message : undefined,
@@ -150,15 +188,19 @@ export default function DisplayPage({
 
   const restore = async () => {
     setBusy(true);
+    touched.current = true;
     try {
-      if (nativeAvailable) await restoreDisplayCurve();
+      if (nativeAvailable) {
+        await restoreDisplayCurve();
+        if (usesVibrance) setVibrance(await applyVibrance(VIBRANCE_NEUTRAL));
+      }
       setCurve(neutral);
       setApplied(neutral);
       setPreset("Padrão");
       toast.success("Imagem restaurada");
       onNotify(
         "Display restaurado",
-        "A curva de cor voltou ao padrão do Windows."
+        "A curva de cor e o Digital Vibrance voltaram ao padrão."
       );
     } catch (error) {
       toast.error("Não deu para restaurar", {
@@ -208,6 +250,11 @@ export default function DisplayPage({
               <div className="display-saturate-top">
                 <span>
                   <Droplet size={14} /> Saturação
+                  {usesVibrance && (
+                    <em className="display-vibrance-tag">
+                      Digital Vibrance NVIDIA
+                    </em>
+                  )}
                 </span>
                 <span className="display-stepper">
                   <button
@@ -249,8 +296,9 @@ export default function DisplayPage({
                 />
               </div>
               <small>
-                100 % é a cor do Windows. Abaixo de 100 empalhece, 0 é preto e
-                branco.
+                {usesVibrance
+                  ? "Digital Vibrance da placa de vídeo, o mesmo ajuste do Painel de Controle NVIDIA e do VibranceGUI. 100 % é o padrão do driver, 200 % é o máximo."
+                  : "100 % é a cor do Windows. Abaixo de 100 empalhece, 0 é preto e branco."}
               </small>
             </div>
             {controls.map(control => {
@@ -357,10 +405,9 @@ export default function DisplayPage({
           <div className="module-tip">
             <Eye size={15} />
             <span>
-              Ajuste feito pela tabela gamma do Windows: funciona em NVIDIA, AMD
-              e Intel, vale para todos os jogos e é 100% reversível no botão
-              Restaurar. Se você não notar diferença ao mexer na Saturação, é o
-              driver de vídeo quem está recusando a curva — avise o suporte.
+              {usesVibrance
+                ? "A Saturação grava direto no Digital Vibrance do driver NVIDIA — o mesmo caminho do VibranceGUI, só que dentro do painel, sem instalar mais nada. Brilho, contraste, temperatura e gama passam pela tabela gamma do Windows. Tudo volta ao padrão no botão Restaurar."
+                : "Ajuste feito pela tabela gamma do Windows: funciona em NVIDIA, AMD e Intel, vale para todos os jogos e é 100% reversível no botão Restaurar. Esta placa não expõe Digital Vibrance, então a Saturação usa a curva de cor. Se você não notar diferença ao mexer nela, é o driver de vídeo quem está recusando a curva — avise o suporte."}
             </span>
           </div>
         </div>

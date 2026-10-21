@@ -45,6 +45,8 @@ import {
   prepareOptimization,
 } from "@/lib/desktopExecutor";
 import {
+  closeMinimizes,
+  setCloseMinimizes,
   setWindowMode,
   startDragging,
   windowAction,
@@ -158,6 +160,7 @@ export default function ClientPanel() {
   const [autoUpdate, setAutoUpdate] = useState(
     () => window.localStorage.getItem(AUTO_UPDATE_KEY) !== "off"
   );
+  const [closeToTray, setCloseToTray] = useState(() => closeMinimizes());
   const [menuOpen, setMenuOpen] = useState(false);
   const [inventoryOpen, setInventoryOpen] = useState(false);
   const [inventoryQuery, setInventoryQuery] = useState("");
@@ -1039,6 +1042,27 @@ export default function ClientPanel() {
         </div>
         <div className="settings-row">
           <div>
+            <strong>Ao fechar, minimizar em vez de sair</strong>
+            <small>
+              O X esconde o painel e ele continua na barra do Windows. Desligue
+              para o X encerrar o aplicativo de verdade.
+            </small>
+          </div>
+          <button
+            className={`toggle-control${closeToTray ? " on" : ""}`}
+            onClick={() => {
+              const next = !closeToTray;
+              setCloseToTray(next);
+              setCloseMinimizes(next);
+            }}
+            aria-pressed={closeToTray}
+            aria-label="Ao fechar, minimizar em vez de sair"
+          >
+            <span />
+          </button>
+        </div>
+        <div className="settings-row">
+          <div>
             <strong>Ponto de restauração</strong>
             <small>
               Guarde o estado do Windows antes de mexer em ajustes avançados.
@@ -1317,12 +1341,20 @@ export default function ClientPanel() {
 
   return (
     <div className="client-shell">
-      <aside className={`client-sidebar ${menuOpen ? "open" : ""}`}>
-        <div className="client-brand">
+      <aside
+        className={`client-sidebar ${menuOpen ? "open" : ""}`}
+        onMouseDown={startDragging}
+      >
+        <div
+          className="client-brand"
+          data-tauri-drag-region
+          onMouseDown={startDragging}
+        >
           <img
             className="client-brand-logo"
             src="/logo-square.png"
             alt="Logo NXFPS"
+            draggable={false}
           />
         </div>
         <nav className="client-nav">
@@ -1350,11 +1382,7 @@ export default function ClientPanel() {
       </aside>
 
       <main className="client-main">
-        <header
-          className="client-topbar"
-          data-tauri-drag-region
-          onMouseDown={startDragging}
-        >
+        <header className="client-topbar" onMouseDown={startDragging}>
           <button
             className="client-mobile-menu"
             onClick={() => setMenuOpen(current => !current)}

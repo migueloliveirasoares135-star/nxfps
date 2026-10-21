@@ -9,6 +9,7 @@ mod services;
 mod settings;
 mod support;
 mod system;
+mod vibrance;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -30,6 +31,8 @@ pub fn run() {
             display::get_display_info,
             display::set_display_curve,
             display::reset_display_curve,
+            vibrance::vibrance_status,
+            vibrance::set_vibrance,
             games::get_fivem_info,
             games::launch_fivem,
             games::clear_fivem_cache,

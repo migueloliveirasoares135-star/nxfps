@@ -9,7 +9,12 @@ import { TRPC_URL } from "./lib/api";
 import { isDesktopApp } from "./lib/desktopExecutor";
 
 // Janela do Tauri é transparente: o CSS arredonda o frame (html.tauri-app).
-if (isDesktopApp()) document.documentElement.classList.add("tauri-app");
+if (isDesktopApp()) {
+  document.documentElement.classList.add("tauri-app");
+  // O menu nativo do WebView2 (Voltar, Atualizar, Salvar como, Imprimir) é do navegador,
+  // não do aplicativo, e confusem quem usa o painel como programa.
+  document.addEventListener("contextmenu", event => event.preventDefault());
+}
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
@@ -22,7 +27,10 @@ const trpcClient = trpc.createClient({
       transformer: superjson,
       fetch(input, init) {
         // O app do cliente só usa a rota pública de ativação: não envia cookies.
-        return globalThis.fetch(input, { ...(init ?? {}), credentials: "omit" });
+        return globalThis.fetch(input, {
+          ...(init ?? {}),
+          credentials: "omit",
+        });
       },
     }),
   ],
