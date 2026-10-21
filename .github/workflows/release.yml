@@ -41,6 +41,11 @@ jobs:
           pnpm check
           pnpm test
 
+      - name: Compilar o painel para o teste do Rust
+        # build:static antes: generate_context! le o frontendDist (../dist/public) e o teste do
+        # crate inteiro panica se a pasta do painel ainda nao foi compilada.
+        run: pnpm build:static
+
       - name: Testes do Rust (manifesto, allowlist, hash)
         working-directory: src-tauri
         run: cargo test --lib

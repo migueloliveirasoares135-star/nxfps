@@ -223,7 +223,7 @@ fn export_key(key: &str, dest: &Path) -> bool {
     }
     command
         .spawn()
-        .and_then(|child| child.wait())
+        .and_then(|mut child| child.wait())
         .map(|status| status.success() && dest.exists())
         .unwrap_or(false)
 }
@@ -300,8 +300,10 @@ fn runner_script(paths: &[PathBuf]) -> String {
     for (index, path) in paths.iter().enumerate() {
         // O id é a posição na lista, não o nome do arquivo: dois recursos podem ter o mesmo nome
         // em pastas diferentes e o resultado precisa voltar para a linha certa da tela.
+        // As chaves do hashtable PowerShell precisam dobrar: `format!` lê `{ kind = ...` como
+        // placeholder e o build inteiro morre ali se esquecer disso.
         jobs.push_str(&format!(
-            "$jobs += @{ kind = '{}'; path = {}; id = '{}' }\n",
+            "$jobs += @{{ kind = '{}'; path = {}; id = '{}' }}\n",
             kind_of(path),
             ps_quote(&path.to_string_lossy()),
             index
