@@ -1,4 +1,11 @@
-import { AlertTriangle, Check, ChevronRight, Loader, Zap } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  ChevronRight,
+  Loader,
+  Undo2,
+  Zap,
+} from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -13,32 +20,88 @@ import {
   readSystemInfo,
   repairServices,
 } from "@/lib/native";
+import {
+  applyOptimizations,
+  undoOptimizations,
+  type OptimizationRun,
+} from "@/lib/desktopExecutor";
+import { optimizationManifest } from "@/data/optimizationManifest";
 
 // A passada automática só toca no que é descartável por definição: temporários do próprio
-// usuário. Lixeira e C:\\Windows\\Temp ficam de fora, assim como os 154 scripts bloqueados.
-const AUTO_CLEAN = ["temp-user", "temp-local", "inet-cache", "thumbs", "crash-dumps", "error-reports"];
+// usuário. Lixeira e C:\\Windows\\Temp ficam de fora.
+const AUTO_CLEAN = [
+  "temp-user",
+  "temp-local",
+  "inet-cache",
+  "thumbs",
+  "crash-dumps",
+  "error-reports",
+];
+
+// Os arquivos que passaram um por um na revisão de allowlist (tools/build-optimization-manifest.mjs).
+// O executor do Rust confere a mesma lista no binário; aqui é só a ordem de entrada.
+const APPROVED_IDS = optimizationManifest
+  .filter(item => item.approved)
+  .map(item => item.id);
+
+const BACKUP_KEY = "nxfps.lastOptimizeBackup";
 
 type StepState = "wait" | "run" | "done" | "skip";
 
 const blueprint = [
-  { key: "scan", label: "Ler o PC", detail: "Processador, vídeo, memória e disco" },
-  { key: "clean", label: "Limpar temporários", detail: "Só o que é descartável do seu usuário" },
-  { key: "services", label: "Acender serviços parados", detail: "O Windows pede administração" },
-  { key: "fivem", label: "Medir cache do FiveM", detail: "Mostra o tamanho, não apaga" },
+  {
+    key: "scan",
+    label: "Ler o PC",
+    detail: "Processador, vídeo, memória e disco",
+  },
+  {
+    key: "clean",
+    label: "Limpar temporários",
+    detail: "Só o que é descartável do seu usuário",
+  },
+  {
+    key: "services",
+    label: "Acender serviços parados",
+    detail: "O Windows pede administração",
+  },
+  {
+    key: "optimize",
+    label: `Aplicar ${APPROVED_IDS.length} ajustes aprovados`,
+    detail: "Registro e scripts revisados, com backup antes",
+  },
+  {
+    key: "fivem",
+    label: "Medir cache do FiveM",
+    detail: "Mostra o tamanho, não apaga",
+  },
 ];
 
-export default function OptimizeAll({ onNotify }: { onNotify: (title: string, body: string) => void }) {
+export default function OptimizeAll({
+  onNotify,
+}: {
+  onNotify: (title: string, body: string) => void;
+}) {
   const [state, setState] = useState<Record<string, StepState>>({});
   const [lines, setLines] = useState<string[]>([]);
   const [running, setRunning] = useState(false);
   const [done, setDone] = useState(false);
+  const [backupDir, setBackupDir] = useState(
+    () => window.localStorage.getItem(BACKUP_KEY) ?? ""
+  );
+  const [undoBusy, setUndoBusy] = useState(false);
 
-  const mark = (key: string, value: StepState) => setState((current) => ({ ...current, [key]: value }));
-  const say = (text: string) => setLines((current) => [...current, text]);
+  const mark = (key: string, value: StepState) =>
+    setState(current => ({ ...current, [key]: value }));
+  const say = (text: string) => setLines(current => [...current, text]);
+  const saveBackup = (dir: string) => {
+    if (!dir) return;
+    window.localStorage.setItem(BACKUP_KEY, dir);
+    setBackupDir(dir);
+  };
 
   const run = async () => {
     const proceed = window.confirm(
-      "Otimiza tudo vai: medir o PC, apagar os temporários do seu usuário, reativar serviços parados (o Windows vai pedir administração) e medir o cache do FiveM.\n\nNenhum arquivo de registro ou script .bat é executado. Continuar?",
+      `Otimiza tudo vai: medir o PC, apagar os temporários do seu usuário, reativar serviços parados, aplicar os ${APPROVED_IDS.length} ajustes aprovados (o Windows vai pedir administração) e medir o cache do FiveM.\n\nAntes de aplicar, cada chave de registro que esses arquivos escrevem é exportada para uma pasta de backup — é ela que o botão desfazer reimporta.\n\nContinuar?`
     );
     if (!proceed) return;
     setRunning(true);
@@ -50,57 +113,126 @@ export default function OptimizeAll({ onNotify }: { onNotify: (title: string, bo
     try {
       const info = await readSystemInfo();
       const usage = await readLiveUsage();
-      say(`${info.cpuName} · ${Math.round(info.ramTotalMb / 1024)} GB em uso de ${usage.ramPercent.toFixed(0)}% · ${formatBytes(info.diskFreeMb * 1024 * 1024)} livres no C:.`);
+      say(
+        `${info.cpuName} · ${Math.round(info.ramTotalMb / 1024)} GB de RAM, ${usage.ramPercent.toFixed(0)}% em uso · ${formatBytes(info.diskFreeMb * 1024 * 1024)} livres no C:.`
+      );
       mark("scan", "done");
     } catch (error) {
-      say(`Não deu para ler o sistema: ${error instanceof Error ? error.message : "erro do Windows"}.`);
+      say(
+        `Não deu para ler o sistema: ${error instanceof Error ? error.message : "erro do Windows"}.`
+      );
       mark("scan", "skip");
     }
 
     mark("clean", "run");
     try {
       const measure = await measureTempFiles(AUTO_CLEAN);
-      const freedBefore = measure.totalBytes;
-      if (freedBefore < 1024 * 1024) {
+      if (measure.totalBytes < 1024 * 1024) {
         say("Temporários já estavam limpos — nada para apagar.");
         mark("clean", "skip");
       } else {
         const report = await eraseTempFiles(AUTO_CLEAN);
-        const freed = report.groups.reduce((sum, group) => sum + group.freedBytes, 0);
-        const files = report.groups.reduce((sum, group) => sum + group.files, 0);
-        say(`${formatBytes(freed)} liberados em ${files} arquivos. O que estava em uso ficou onde está.`);
+        const freed = report.groups.reduce(
+          (sum, group) => sum + group.freedBytes,
+          0
+        );
+        const files = report.groups.reduce(
+          (sum, group) => sum + group.files,
+          0
+        );
+        say(
+          `${formatBytes(freed)} liberados em ${files} arquivos. O que estava em uso ficou onde está.`
+        );
         mark("clean", "done");
       }
     } catch (error) {
-      say(`Limpeza parada: ${error instanceof Error ? error.message : "erro do Windows"}.`);
+      say(
+        `Limpeza parada: ${error instanceof Error ? error.message : "erro do Windows"}.`
+      );
       mark("clean", "skip");
     }
 
     mark("services", "run");
     try {
       const before = await readServices();
-      const stopped = before.services.filter((row) => row.before !== "Running" && row.before !== "Absent");
+      const stopped = before.services.filter(
+        row => row.before !== "Running" && row.before !== "Absent"
+      );
       if (!stopped.length) {
         say("Todos os serviços do jogo já estavam rodando.");
         mark("services", "skip");
       } else if (!nativeAvailable) {
-        say(`${stopped.length} serviço(s) parado(s): reative na aba Serviços do aplicativo Windows.`);
+        say(
+          `${stopped.length} serviço(s) parado(s): reative na aba Serviços do aplicativo Windows.`
+        );
         mark("services", "skip");
       } else {
         const report = await repairServices();
         if (report.canceled) {
-          say("Você cancelou a janela de administração, então nenhum serviço foi mexido.");
+          say(
+            "Você cancelou a janela de administração, então nenhum serviço foi mexido."
+          );
           mark("services", "skip");
         } else {
-          const fixed = report.services.filter((row) => row.result === "started").length;
-          const stuck = report.services.filter((row) => row.result === "failed" || row.result === "absent").length;
-          say(`${fixed} serviço(s) aceso(s)${stuck ? ` e ${stuck} sem solução pelo Windows` : ""}.`);
+          const fixed = report.services.filter(
+            row => row.result === "started"
+          ).length;
+          const stuck = report.services.filter(
+            row => row.result === "failed" || row.result === "absent"
+          ).length;
+          say(
+            `${fixed} serviço(s) aceso(s)${stuck ? ` e ${stuck} sem solução pelo Windows` : ""}.`
+          );
           mark("services", "done");
         }
       }
     } catch (error) {
-      say(`Serviços não conferidos: ${error instanceof Error ? error.message : "erro do Windows"}.`);
+      say(
+        `Serviços não conferidos: ${error instanceof Error ? error.message : "erro do Windows"}.`
+      );
       mark("services", "skip");
+    }
+
+    mark("optimize", "run");
+    if (!nativeAvailable) {
+      say(
+        `${APPROVED_IDS.length} ajustes aprovados ficam para o aplicativo Windows — no Preview nada é aplicado.`
+      );
+      mark("optimize", "skip");
+    } else {
+      try {
+        const result: OptimizationRun = await applyOptimizations(APPROVED_IDS);
+        if (result.canceled) {
+          say(
+            "Você fechou a janela de administração, então nenhum ajuste foi aplicado."
+          );
+          mark("optimize", "skip");
+        } else {
+          const failed = result.results.filter(row => !row.ok);
+          say(
+            `${result.applied} de ${APPROVED_IDS.length} ajustes aplicados${
+              result.backedUp
+                ? `, com ${result.backedUp} chave(s) de registro salvas antes`
+                : ""
+            }.`
+          );
+          for (const row of failed.slice(0, 4)) {
+            say(`${row.name}: ${row.detail}`);
+          }
+          if (failed.length > 4) {
+            say(
+              `Outros ${failed.length - 4} ajustes na ficha de cada arquivo.`
+            );
+          }
+          if (result.backupDir) saveBackup(result.backupDir);
+          mark("optimize", result.applied ? "done" : "skip");
+        }
+      } catch (error) {
+        say(
+          `Executor recusou a rodada: ${error instanceof Error ? error.message : "erro do Windows"}.`
+        );
+        mark("optimize", "skip");
+      }
     }
 
     mark("fivem", "run");
@@ -110,7 +242,9 @@ export default function OptimizeAll({ onNotify }: { onNotify: (title: string, bo
         say("FiveM não está instalado neste PC.");
         mark("fivem", "skip");
       } else {
-        say(`Cache do FiveM com ${formatBytes(fiveM.cacheBytes)}. Limpe na aba Jogos quando quiser.`);
+        say(
+          `Cache do FiveM com ${formatBytes(fiveM.cacheBytes)}. Limpe na aba Jogos quando quiser.`
+        );
         mark("fivem", "done");
       }
     } catch {
@@ -121,30 +255,92 @@ export default function OptimizeAll({ onNotify }: { onNotify: (title: string, bo
     setRunning(false);
     setDone(true);
     onNotify("Otimiza tudo concluído", "Veja o relatório na aba Otimização.");
-    toast.success("Passada concluída", { description: "O relatório ficou salvo nesta tela." });
+    toast.success("Passada concluída", {
+      description: "O relatório ficou salvo nesta tela.",
+    });
+  };
+
+  const undo = async () => {
+    if (!backupDir || undoBusy) return;
+    if (
+      !window.confirm(
+        `Desfazer a última rodada reimporta o backup de ${backupDir}.\n\nAs chaves de registro voltam ao que eram antes da passada. Ajustes que não escrevem registro (limpeza de DNS, por exemplo) não voltam sozinhos.\n\nContinuar?`
+      )
+    )
+      return;
+    setUndoBusy(true);
+    try {
+      const restored = await undoOptimizations(backupDir);
+      if (restored > 0) {
+        toast.success("Backup reimportado", {
+          description: `${restored} chave(s) de registro voltaram ao estado anterior.`,
+        });
+        say(`Desfazer: ${restored} chave(s) reimportadas de ${backupDir}.`);
+        onNotify("Otimizações desfeitas", `${restored} chave(s) restauradas.`);
+      } else {
+        toast.info("Nada foi reimportado", {
+          description:
+            "Você cancelou a janela de administração ou o backup já tinha sido usado.",
+        });
+      }
+    } catch (error) {
+      toast.error("Não deu para desfazer", {
+        description:
+          error instanceof Error
+            ? error.message
+            : "A pasta de backup não existe mais neste PC.",
+      });
+    } finally {
+      setUndoBusy(false);
+    }
   };
 
   return (
     <section className="client-card optimize-all">
       <div className="optimize-all-top">
-        <div className="optimization-module-icon"><Zap size={21} /></div>
+        <div className="optimization-module-icon">
+          <Zap size={21} />
+        </div>
         <div>
           <div className="client-kicker">UMA PASSADA SÓ</div>
           <h2>Otimiza tudo</h2>
-          <p>Diagnóstico, temporários e serviços em sequência. Registro e scripts continuam bloqueados.</p>
+          <p>
+            Diagnóstico, temporários, serviços e os {APPROVED_IDS.length}{" "}
+            ajustes revisados em sequência.
+          </p>
         </div>
-        <button className="optimize-all-run" onClick={() => void run()} disabled={running}>
-          {running ? <Loader className="spin" size={16} /> : <ChevronRight size={17} />} {running ? "Rodando" : "Rodar agora"}
+        <button
+          className="optimize-all-run"
+          onClick={() => void run()}
+          disabled={running}
+        >
+          {running ? (
+            <Loader className="spin" size={16} />
+          ) : (
+            <ChevronRight size={17} />
+          )}{" "}
+          {running ? "Rodando" : "Rodar agora"}
         </button>
       </div>
 
       <div className="optimize-all-steps">
-        {blueprint.map((step) => {
+        {blueprint.map(step => {
           const current = state[step.key] ?? "wait";
           return (
             <div className={`optimize-step ${current}`} key={step.key}>
-              <span className="optimize-step-mark">{current === "done" ? <Check size={13} /> : current === "skip" ? <AlertTriangle size={13} /> : current === "run" ? <Loader className="spin" size={13} /> : null}</span>
-              <span className="optimize-step-text"><strong>{step.label}</strong><small>{step.detail}</small></span>
+              <span className="optimize-step-mark">
+                {current === "done" ? (
+                  <Check size={13} />
+                ) : current === "skip" ? (
+                  <AlertTriangle size={13} />
+                ) : current === "run" ? (
+                  <Loader className="spin" size={13} />
+                ) : null}
+              </span>
+              <span className="optimize-step-text">
+                <strong>{step.label}</strong>
+                <small>{step.detail}</small>
+              </span>
             </div>
           );
         })}
@@ -152,10 +348,36 @@ export default function OptimizeAll({ onNotify }: { onNotify: (title: string, bo
 
       {lines.length > 0 && (
         <ul className="optimize-all-report">
-          {lines.map((line) => <li key={line}>{line}</li>)}
+          {lines.map((line, index) => (
+            <li key={`${index}-${line}`}>{line}</li>
+          ))}
         </ul>
       )}
-      {done && <p className="optimize-all-note">{CLEANUP_GROUPS.length} grupos existem; esta passada usou {AUTO_CLEAN.length} deles e deixou lixeira e C:\Windows\Temp para você decidir na página de limpeza.</p>}
+      {backupDir && (
+        <div className="optimize-all-undo">
+          <div>
+            <strong>Última rodada guardada</strong>
+            <small>{backupDir}</small>
+          </div>
+          <button onClick={() => void undo()} disabled={undoBusy}>
+            {undoBusy ? (
+              <Loader className="spin" size={13} />
+            ) : (
+              <Undo2 size={13} />
+            )}{" "}
+            {undoBusy ? "Desfazendo" : "Desfazer registro"}
+          </button>
+        </div>
+      )}
+      {done && (
+        <p className="optimize-all-note">
+          {CLEANUP_GROUPS.length} grupos de limpeza existem; esta passada usou{" "}
+          {AUTO_CLEAN.length} deles e deixou lixeira e C:\Windows\Temp para você
+          decidir na página de limpeza. Os outros{" "}
+          {optimizationManifest.length - APPROVED_IDS.length} arquivos do
+          inventário seguem bloqueados.
+        </p>
+      )}
     </section>
   );
 }

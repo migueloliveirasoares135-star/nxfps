@@ -35,6 +35,19 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # Nada disso é opcional: o executavel roda na maquina do cliente e o Rust so compila aqui.
+      - name: Typecheck e testes do painel
+        run: |
+          pnpm check
+          pnpm test
+
+      - name: Testes do Rust (manifesto, allowlist, hash)
+        working-directory: src-tauri
+        run: cargo test --lib
+
+      - name: Sintaxe dos scripts PowerShell embutidos
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/check-pwsh.ps1
+
       - uses: tauri-apps/tauri-action@v0
         env:
           # O codigo fica privado; os instaladores vao para nxfps-updates (publico),

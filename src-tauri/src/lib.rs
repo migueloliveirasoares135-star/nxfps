@@ -18,7 +18,9 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             executor::prepare_optimization,
-            executor::apply_optimization,
+            executor::apply_optimizations,
+            executor::undo_optimizations,
+            executor::count_approved_optimizations,
             hwid::get_hwid,
             system::get_system_info,
             system::get_live_usage,

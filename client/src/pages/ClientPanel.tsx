@@ -1,5 +1,6 @@
 import {
   Activity,
+  AlertTriangle,
   ArrowRight,
   BarChart3,
   Bell,
@@ -38,7 +39,8 @@ import { toast } from "sonner";
 import "../panel-pages.css";
 import { optimizationManifest } from "@/data/optimizationManifest";
 import {
-  applyOptimization,
+  applyOptimizations,
+  countApprovedOptimizations,
   isDesktopApp,
   prepareOptimization,
 } from "@/lib/desktopExecutor";
@@ -160,9 +162,20 @@ export default function ClientPanel() {
   const [inventoryOpen, setInventoryOpen] = useState(false);
   const [inventoryQuery, setInventoryQuery] = useState("");
   const [inventoryCategory, setInventoryCategory] = useState("Todas");
+  const [inventoryStatus, setInventoryStatus] = useState("Todas");
   const [selectedOptimization, setSelectedOptimization] = useState<
     (typeof optimizationManifest)[number] | null
   >(null);
+  const [applyBusy, setApplyBusy] = useState(false);
+  const [applyResult, setApplyResult] = useState<{
+    name: string;
+    ok: boolean;
+    detail: string;
+  } | null>(null);
+  // Quantos módulos o binário instalado liberou. Divergir da lista da tela significa manifesto
+  // velho no instalador, então os dois números aparecem juntos quando não batem.
+  const [approvedInBinary, setApprovedInBinary] = useState<number | null>(null);
+  const liveCount = optimizationManifest.filter(item => item.approved).length;
   const batCount = optimizationManifest.filter(
     item => item.type === "bat"
   ).length;
@@ -176,14 +189,26 @@ export default function ClientPanel() {
     "Todas",
     ...Array.from(new Set(optimizationManifest.map(item => item.category))),
   ];
-  const filteredInventory = optimizationManifest.filter(item => {
-    const matchesCategory =
-      inventoryCategory === "Todas" || item.category === inventoryCategory;
-    const matchesQuery =
-      item.name.toLowerCase().includes(inventoryQuery.toLowerCase()) ||
-      item.type.includes(inventoryQuery.toLowerCase());
-    return matchesCategory && matchesQuery;
-  });
+  const filteredInventory = optimizationManifest
+    .filter(item => {
+      const matchesCategory =
+        inventoryCategory === "Todas" || item.category === inventoryCategory;
+      const matchesStatus =
+        inventoryStatus === "Todas" ||
+        (inventoryStatus === "Ligados") === item.approved;
+      const matchesQuery =
+        item.name.toLowerCase().includes(inventoryQuery.toLowerCase()) ||
+        item.type.includes(inventoryQuery.toLowerCase());
+      return matchesCategory && matchesStatus && matchesQuery;
+    })
+    // O que dá para aplicar vem primeiro: ninguém quer rolar 84 bloqueados para achar um ligado.
+    .sort((left, right) =>
+      left.approved === right.approved
+        ? left.name.localeCompare(right.name)
+        : left.approved
+          ? -1
+          : 1
+    );
 
   const pushNote = (title: string, body: string) => {
     const at = new Intl.DateTimeFormat("pt-BR", {
@@ -212,6 +237,9 @@ export default function ClientPanel() {
       .then(setUsage)
       .catch(() => undefined);
     void readGpuStatus().then(setGpu);
+    void countApprovedOptimizations()
+      .then(setApprovedInBinary)
+      .catch(() => undefined);
     const timer = window.setInterval(() => {
       if (document.hidden) return;
       void readLiveUsage()
@@ -282,7 +310,12 @@ export default function ClientPanel() {
     if (!selectedOptimization) return;
     try {
       const plan = await prepareOptimization(selectedOptimization.id);
-      toast.info("Executor seguro", { description: plan.message });
+      toast.info(
+        plan.executionAllowed ? "Arquivo conferido" : "Ajuste bloqueado",
+        {
+          description: `${plan.message} (hash ${plan.sha256.slice(0, 12)}…)`,
+        }
+      );
     } catch (error) {
       toast.info("Disponível no aplicativo Windows", {
         description:
@@ -294,30 +327,46 @@ export default function ClientPanel() {
   };
 
   const applySelectedOptimization = async () => {
-    if (!selectedOptimization) return;
+    const selected = selectedOptimization;
+    if (!selected || applyBusy) return;
     if (
       !window.confirm(
-        `Confirmar análise de ${selectedOptimization.name}? O executor só continuará se o arquivo estiver aprovado e com backup configurado.`
+        `Aplicar "${selected.name}"?\n\nAs chaves de registro que este arquivo escreve são exportadas para uma pasta de backup antes de mudar qualquer coisa, e o Windows vai pedir administração uma vez. Continuar?`
       )
     )
       return;
+    setApplyBusy(true);
+    setApplyResult(null);
     try {
-      await applyOptimization(selectedOptimization.id);
-      toast.success("Otimização enviada", {
-        description: "O executor validou o plano.",
-      });
+      const run = await applyOptimizations([selected.id]);
+      const row = run.results.find(item => item.id === selected.id);
+      const detail =
+        row?.detail ?? "O Windows não respondeu nada desta otimização.";
+      setApplyResult({ name: selected.name, ok: Boolean(row?.ok), detail });
+      if (row?.ok) {
+        toast.success("Ajuste aplicado", {
+          description: run.backupDir
+            ? `${run.backedUp} chave(s) salvas em ${run.backupDir}`
+            : "Este arquivo não escreve chaves de registro.",
+        });
+        pushNote("Otimização aplicada", `${selected.name}: ${detail}`);
+      } else {
+        toast.error("Não deu para aplicar", { description: detail });
+      }
     } catch (error) {
-      toast.info(
+      const detail =
+        error instanceof Error
+          ? error.message
+          : "O executor recusou o arquivo antes de rodar.";
+      setApplyResult({ name: selected.name, ok: false, detail });
+      toast.error(
         isDesktopApp()
-          ? "Aplicação bloqueada por segurança"
+          ? "Executor recusou"
           : "Disponível no aplicativo Windows",
-        {
-          description:
-            error instanceof Error
-              ? error.message
-              : "O ajuste permanece bloqueado até a aprovação.",
-        }
+        { description: detail }
       );
+    } finally {
+      setApplyBusy(false);
     }
   };
 
@@ -604,7 +653,7 @@ export default function ClientPanel() {
           </p>
         </div>
         <div className="optimization-ready">
-          <span className="white-dot" /> Módulos ligados
+          <span className="white-dot" /> {liveCount} módulos ligados
         </div>
       </section>
       <OptimizeAll onNotify={pushNote} />
@@ -612,13 +661,17 @@ export default function ClientPanel() {
         <ShieldCheck size={17} />
         <div>
           <strong>
-            {optimizationManifest.length} arquivos recebidos e separados para
-            revisão
+            {optimizationManifest.length} arquivos recebidos; {liveCount}{" "}
+            aprovados para rodar
           </strong>
           <span>
             {batCount} scripts .bat/.cmd, {regCount} arquivos .reg e {ps1Count}{" "}
-            scripts PowerShell foram catalogados. Nenhum é executado sem
-            aprovação.
+            scripts PowerShell foram catalogados. Cada comando dos {liveCount}{" "}
+            liberados foi conferido um por um; os{" "}
+            {optimizationManifest.length - liveCount} restantes{" "}
+            {approvedInBinary === null || approvedInBinary === liveCount
+              ? "continuam bloqueados."
+              : `estão bloqueados — o instalador tem ${approvedInBinary} liberados, a lista da tela está velha.`}
           </span>
         </div>
         <button
@@ -627,7 +680,9 @@ export default function ClientPanel() {
         >
           Ver inventário <ArrowRight size={13} />
         </button>
-        <span className="optimization-pending">Em revisão</span>
+        <span className="optimization-pending">
+          {optimizationManifest.length - liveCount} em revisão
+        </span>
       </div>
       <section className="optimization-grid">
         {[
@@ -666,8 +721,8 @@ export default function ClientPanel() {
           {
             icon: SlidersHorizontal,
             title: "Ajustes avançados",
-            description: "Os 154 arquivos .bat/.reg/.ps1 continuam bloqueados.",
-            level: "Bloqueado",
+            description: `${liveCount} arquivos .bat/.reg/.ps1 aprovados, aplicados com backup do registro.`,
+            level: `${liveCount} ligados`,
             kind: "Avançado",
             go: "",
           },
@@ -685,18 +740,11 @@ export default function ClientPanel() {
               <span className="optimization-level">
                 <i /> {level}
               </span>
-              {go ? (
-                <button onClick={() => setActive(go)}>
-                  Abrir <ArrowRight size={14} />
-                </button>
-              ) : (
-                <button
-                  disabled
-                  title="Envie os arquivos .bat/.reg para liberar este módulo"
-                >
-                  Em breve <ArrowRight size={14} />
-                </button>
-              )}
+              <button
+                onClick={() => (go ? setActive(go) : setInventoryOpen(true))}
+              >
+                Abrir <ArrowRight size={14} />
+              </button>
             </div>
           </article>
         ))}
@@ -704,11 +752,13 @@ export default function ClientPanel() {
       <section className="optimization-safety">
         <Info size={15} />
         <div>
-          <strong>Como vai funcionar</strong>
+          <strong>Como cada ajuste entra</strong>
           <span>
-            Tudo que apaga ou altera o Windows tem confirmação, precisa dos seus
-            privilégios e mostra o resultado. Ajustes de registro só entram
-            depois de revisados um por um.
+            O painel confere o SHA-256 do arquivo dentro do instalador, exporta
+            para uma pasta de backup todas as chaves de registro que aquele
+            ajuste escreve, e só então roda o script. O Windows pede
+            administração uma vez por rodada, o resultado aparece linha por
+            linha e o "desfazer" reimporta o backup.
           </span>
         </div>
       </section>
@@ -748,6 +798,14 @@ export default function ClientPanel() {
                   <option key={category}>{category}</option>
                 ))}
               </select>
+              <select
+                value={inventoryStatus}
+                onChange={event => setInventoryStatus(event.target.value)}
+              >
+                {["Todas", "Ligados", "Bloqueados"].map(status => (
+                  <option key={status}>{status}</option>
+                ))}
+              </select>
             </div>
             <div className="inventory-list">
               {filteredInventory.map(item => (
@@ -757,8 +815,10 @@ export default function ClientPanel() {
                     <strong>{item.name}</strong>
                     <small>{item.category}</small>
                   </div>
-                  <span className={`inventory-risk ${item.risk}`}>
-                    {item.risk === "alto" ? "Ajuste avançado" : "Em análise"}
+                  <span
+                    className={`inventory-risk ${item.approved ? "live" : ""}`}
+                  >
+                    {item.approved ? "Ligado" : "Bloqueado"}
                   </span>
                   <button
                     className="inventory-detail"
@@ -770,9 +830,8 @@ export default function ClientPanel() {
               ))}
             </div>
             <footer className="inventory-footer">
-              <Info size={14} /> A classificação indica impacto nas
-              configurações do Windows, não risco de dano físico ao hardware.
-              Nenhum comando é executado nesta tela.
+              <Info size={14} /> Esta lista apenas cataloga. Nada roda aqui:
+              para aplicar um ajuste ligado, abra a ficha dele e confirme.
             </footer>
           </div>
         </div>
@@ -782,12 +841,18 @@ export default function ClientPanel() {
           <div className="optimization-detail-modal">
             <header className="inventory-header">
               <div>
-                <div className="client-kicker">FICHA TÉCNICA / EM REVISÃO</div>
+                <div className="client-kicker">
+                  FICHA TÉCNICA /{" "}
+                  {selectedOptimization.approved ? "LIGADO" : "BLOQUEADO"}
+                </div>
                 <h2>{selectedOptimization.name}</h2>
               </div>
               <button
                 className="inventory-close"
-                onClick={() => setSelectedOptimization(null)}
+                onClick={() => {
+                  setSelectedOptimization(null);
+                  setApplyResult(null);
+                }}
                 aria-label="Fechar detalhes"
               >
                 <X size={18} />
@@ -798,9 +863,9 @@ export default function ClientPanel() {
                 <span>.{selectedOptimization.type}</span>
                 <span>{selectedOptimization.category}</span>
                 <span>
-                  {selectedOptimization.risk === "alto"
-                    ? "Ajuste avançado"
-                    : "Em análise"}
+                  {selectedOptimization.approved
+                    ? "Comandos revisados"
+                    : "Comando fora da lista"}
                 </span>
               </div>
               <p className="detail-summary">{selectedOptimization.summary}</p>
@@ -819,25 +884,51 @@ export default function ClientPanel() {
                 </div>
                 <div>
                   <small>Status</small>
-                  <strong>Bloqueado até revisão</strong>
+                  <strong>
+                    {selectedOptimization.approved
+                      ? "Pode ser aplicado"
+                      : "Bloqueado pelo painel"}
+                  </strong>
                 </div>
               </div>
               <div className="detail-notes">
                 <strong>Observações</strong>
-                {selectedOptimization.notes.map(note => (
-                  <span key={note}>
+                {selectedOptimization.notes.map((note, index) => (
+                  <span key={`${note}-${index}`}>
                     <Info size={13} /> {note}
                   </span>
                 ))}
               </div>
               <div className="detail-actions">
-                <button onClick={applySelectedOptimization}>
-                  Aplicar ajuste
-                </button>
-                <button onClick={prepareSelectedOptimization}>
-                  Preparar restauração
+                {selectedOptimization.approved ? (
+                  <button
+                    className="primary"
+                    disabled={applyBusy}
+                    onClick={() => void applySelectedOptimization()}
+                  >
+                    {applyBusy ? "Aplicando…" : "Aplicar neste PC"}
+                  </button>
+                ) : (
+                  <button onClick={() => void prepareSelectedOptimization()}>
+                    Por que está bloqueado?
+                  </button>
+                )}
+                <button onClick={() => void prepareSelectedOptimization()}>
+                  Conferir arquivo
                 </button>
               </div>
+              {applyResult && (
+                <p
+                  className={`detail-result ${applyResult.ok ? "ok" : "fail"}`}
+                >
+                  {applyResult.ok ? (
+                    <Check size={13} />
+                  ) : (
+                    <AlertTriangle size={13} />
+                  )}{" "}
+                  {applyResult.detail}
+                </p>
+              )}
               <small className="detail-hash">
                 Arquivo verificado por hash SHA-256:{" "}
                 {selectedOptimization.sha256.slice(0, 18)}…

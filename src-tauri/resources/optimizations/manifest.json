@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "executionPolicy": "deny-until-approved",
+  "version": 4,
+  "executionPolicy": "allow-approved",
   "items": [
     {
       "id": "01-limpar-residuos-bat",
@@ -10,7 +10,7 @@
       "requiresAdmin": true,
       "approved": false,
       "sourcePath": "bat-cmd/01 - %limpar residuos% .bat",
-      "sha256": "9812d96b16b82d44060f4da72a1ef6d49b0d7b25361c57ff9ff251c43027832c"
+      "sha256": "8d9178dd1c173324b909c2f79f1b2d90c8dd791c4f24b5d551ccc621678eec42"
     },
     {
       "id": "02-fps-bat",
@@ -110,7 +110,7 @@
       "requiresAdmin": true,
       "approved": false,
       "sourcePath": "bat-cmd/11 - Cache.Leave.bat",
-      "sha256": "e0d757843483dadf7e2f51a526f8dbdfa2091e3a32133833535c0622ea082f84"
+      "sha256": "3afb5d331e8ae5366ffe32021c346656d7fcf4c32318ad46aeed91f651f75390"
     },
     {
       "id": "12-clean-bat",
@@ -120,7 +120,7 @@
       "requiresAdmin": true,
       "approved": false,
       "sourcePath": "bat-cmd/12 - CLEAN.bat",
-      "sha256": "e5a234036ba73861e237aa23c9865b8443a3a15f6bb552cad81810818b8d3196"
+      "sha256": "80af4b3ef9995c6efcd32513d815a7dd0ee3bdbbed15e5e78ef894255fd643e7"
     },
     {
       "id": "13-cleaner-pc-bat",
@@ -140,7 +140,7 @@
       "requiresAdmin": true,
       "approved": false,
       "sourcePath": "bat-cmd/14 - CleanPCandEmulador.bat",
-      "sha256": "f16286562935a0bbccbe54b0cbc4c8f16455a9d727bb34348ff6754e0c11bb95"
+      "sha256": "5987fe726938aaa23e364fbb907f2bbf205fa54eaddab085610b1a08a03cb8df"
     },
     {
       "id": "15-clear-dns-cache-ping-improve-cmd",
@@ -148,7 +148,7 @@
       "type": "bat",
       "category": "Limpeza",
       "requiresAdmin": false,
-      "approved": false,
+      "approved": true,
       "sourcePath": "bat-cmd/15 - Clear DNS Cache (Ping Improve).cmd",
       "sha256": "ceea282669ffa42045c575cb3eaf84ac18265d13d12752222f7f48e25403feda"
     },
@@ -160,7 +160,7 @@
       "requiresAdmin": true,
       "approved": false,
       "sourcePath": "bat-cmd/16 - Clear Temp.bat",
-      "sha256": "e0d757843483dadf7e2f51a526f8dbdfa2091e3a32133833535c0622ea082f84"
+      "sha256": "3afb5d331e8ae5366ffe32021c346656d7fcf4c32318ad46aeed91f651f75390"
     },
     {
       "id": "17-clear-bat",
@@ -258,7 +258,7 @@
       "type": "bat",
       "category": "Rede",
       "requiresAdmin": false,
-      "approved": false,
+      "approved": true,
       "sourcePath": "bat-cmd/26 - Internet boost 1.cmd",
       "sha256": "3c3918fd171b7e617b06d4974f6f9108205bb5c9cf231b119b695f7e3db931ef"
     },
@@ -280,7 +280,7 @@
       "requiresAdmin": true,
       "approved": false,
       "sourcePath": "bat-cmd/28 - Limpador de Cache.bat",
-      "sha256": "9812d96b16b82d44060f4da72a1ef6d49b0d7b25361c57ff9ff251c43027832c"
+      "sha256": "8d9178dd1c173324b909c2f79f1b2d90c8dd791c4f24b5d551ccc621678eec42"
     },
     {
       "id": "29-limpar-a-pasta-temp-bat",
@@ -290,7 +290,7 @@
       "requiresAdmin": true,
       "approved": false,
       "sourcePath": "bat-cmd/29 - Limpar a pasta temp.bat",
-      "sha256": "9812d96b16b82d44060f4da72a1ef6d49b0d7b25361c57ff9ff251c43027832c"
+      "sha256": "8d9178dd1c173324b909c2f79f1b2d90c8dd791c4f24b5d551ccc621678eec42"
     },
     {
       "id": "30-limpar-arquivos-do-navegador-bat",
@@ -348,7 +348,7 @@
       "type": "bat",
       "category": "Rede",
       "requiresAdmin": false,
-      "approved": false,
+      "approved": true,
       "sourcePath": "bat-cmd/35 - Melhorar Internet.cmd",
       "sha256": "309f9a11817cc5b0bfd1565e528493154c58c4c1743ae7b64c05c0dbaa8f28c4"
     },
@@ -370,7 +370,7 @@
       "requiresAdmin": true,
       "approved": false,
       "sourcePath": "bat-cmd/37 - Shader Cache Temp DNS GPU.bat",
-      "sha256": "c8772f411e9f285e6d8a1430053d1a68d472a5609ac834557e4c40f2e342841e"
+      "sha256": "f1036bb561404440ce6853a4e375caa8e15772103e73df853a451c2f88290f58"
     },
     {
       "id": "38-arquivos-tempororios-2-bat",
@@ -380,7 +380,7 @@
       "requiresAdmin": true,
       "approved": false,
       "sourcePath": "bat-cmd/38 - Arquivos tempororios 2.bat",
-      "sha256": "702f59dd90233c3fad511451270a0a9957d471b10ce336614e84f2a32285a0b3"
+      "sha256": "7bbfe0bce0d7cc08e96b5802b5ef38220c24c784056fec347f4a3ffea18a6303"
     },
     {
       "id": "39-latencia-bcd-tweaks-cmd",
@@ -430,7 +430,7 @@
       "requiresAdmin": true,
       "approved": false,
       "sourcePath": "bat-cmd/43 - Limpar Arquivos Temporarios 2.bat",
-      "sha256": "37e4920fffa18b71e1dbd1abf6a0667ad02c5357ae24ca2ad7ce588d075151d7"
+      "sha256": "fc04ca915549ddda4194ad27694abe5b6dc471f08d5a5b6c377ebe1f5d5b21fe"
     },
     {
       "id": "01-14-screen-save-active-reg",
@@ -438,7 +438,7 @@
       "type": "reg",
       "category": "Avançado",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/01 - 14. Screen Save Active.reg",
       "sha256": "4705a1e9c004931c66b106ac23c178fc41b89dc45ef9f7750c5f5976c9976555"
     },
@@ -448,7 +448,7 @@
       "type": "reg",
       "category": "Limpeza",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/02 - 15. Cache do sistema.reg",
       "sha256": "7cd6128da4a9dcc5b67897a0d420522bcb19002a5fa8938a5065de8b99135f70"
     },
@@ -458,7 +458,7 @@
       "type": "reg",
       "category": "Limpeza",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/03 - 3. Diminuir Tempo de Resposta.reg",
       "sha256": "355a0efcd3362e0bb4783adbba57c22f7b86314a7ce17de3d2ed543333662f07"
     },
@@ -468,7 +468,7 @@
       "type": "reg",
       "category": "Avançado",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/04 - 5. Ajustes de Registro.reg",
       "sha256": "523786d8d27829b28a76157c76cf8dd00daf9ffcd74d136c1c4d3ea62bb77fa4"
     },
@@ -478,7 +478,7 @@
       "type": "reg",
       "category": "Avançado",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/05 - Acelerar Interface e Menu Iniciar.reg",
       "sha256": "a20885cac7486bbad667e7c1fc2bdf3e3b8cb1159a20825390bc10937788a6e3"
     },
@@ -488,7 +488,7 @@
       "type": "reg",
       "category": "Avançado",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/06 - Ajustes Diversos para Jogos.reg",
       "sha256": "21bf8e3db28858a4d6000753f4ac674b71a77fb5a6454fd45ae34aba77ad3d5c"
     },
@@ -498,7 +498,7 @@
       "type": "reg",
       "category": "Windows",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/07 - Ajustes Gerais do Windows.reg",
       "sha256": "5b1a2f772e1217cc68f259866f0a2e5c2ffb6fe60342737d299335bf338cbac6"
     },
@@ -508,7 +508,7 @@
       "type": "reg",
       "category": "Limpeza",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/08 - Ajustes de Rede do SystemProfile.reg",
       "sha256": "a9b894ddbeb40b726a4824184911f8a1fce26a17ab0b92d987716cb62333c89a"
     },
@@ -518,7 +518,7 @@
       "type": "reg",
       "category": "Avançado",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/09 - Ajustes de energia.reg",
       "sha256": "f7e83b0f271072e229097025e8657c71c1fa1a358fc6ea2dd9a0f1252bb04a03"
     },
@@ -528,7 +528,7 @@
       "type": "reg",
       "category": "Memória",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/10 - Ajustes para PC com Pouca RAM.reg",
       "sha256": "f32cb946428428d5e58e4722ebd4282d9f93c0b737d3b0f91e0a2de7b6f966ce"
     },
@@ -538,7 +538,7 @@
       "type": "reg",
       "category": "Avançado",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/11 - Aumentar Capacidade de Resposta.reg",
       "sha256": "2fccb9dfe39e8c8658b015c077c702f2de5b2ebd89886b6d0ea2b9efde0e486c"
     },
@@ -548,7 +548,7 @@
       "type": "reg",
       "category": "Jogos e latência",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/12 - Aumentar Prioridade da GPU e Renderizacao.reg",
       "sha256": "6f3e74d3080bd82f8cad8db3a0823f428594be74da0af127587ea26b9b13b26e"
     },
@@ -558,7 +558,7 @@
       "type": "reg",
       "category": "Avançado",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/13 - Aumente a capacidade de resposta.reg",
       "sha256": "8271239151eb099fe94adae7de2072df32ebdb9838bbf667b83244e015501e63"
     },
@@ -568,7 +568,7 @@
       "type": "reg",
       "category": "Jogos e latência",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/14 - Configurar Escalonamento de Baixa Latencia.reg",
       "sha256": "3dc3347487ecb2ec7febb2cf2907e6069abcc6ac6db2463a1c656727e827184b"
     },
@@ -578,7 +578,7 @@
       "type": "reg",
       "category": "Avançado",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/15 - Desativar Central de Notificacoes.reg",
       "sha256": "99de8b560e246e069dd29f5d12f99cadf6a67d7b1efa9731f0ea306f492ed69c"
     },
@@ -588,7 +588,7 @@
       "type": "reg",
       "category": "Jogos e latência",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/16 - Desativar Game DVR.reg",
       "sha256": "7b076097207b00ba3eb39a2bf6d00506f1302b992926d7a991c38b5056d4e505"
     },
@@ -598,7 +598,7 @@
       "type": "reg",
       "category": "Avançado",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/17 - Desativar Page Combining.reg",
       "sha256": "4d886b1cc37e7830c1c85ab34020bb63781d459e759225f12ba38ef24ce96862"
     },
@@ -608,7 +608,7 @@
       "type": "reg",
       "category": "Avançado",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/18 - Desativar Power Throttling.reg",
       "sha256": "e37848e938cb7bb4b9a4fb0037eb74d0dec9d673c8791c7c1a55b863da3e600f"
     },
@@ -618,7 +618,7 @@
       "type": "reg",
       "category": "Jogos e latência",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/19 - Desativar_GameDVR_AppCapture.reg",
       "sha256": "db53d2dc3511affc2140c85b17c61d19f7cbcc6e0383f77bbb5c80bab9448377"
     },
@@ -628,7 +628,7 @@
       "type": "reg",
       "category": "Avançado",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/20 - Desativar_Sugestoes_Pesquisa.reg",
       "sha256": "5e86458df1272c3b77f3324759f0fa482b052124df3f10c3c144100ae8380bde"
     },
@@ -638,7 +638,7 @@
       "type": "reg",
       "category": "Jogos e latência",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/21 - Destravar FPS.reg",
       "sha256": "37abb6167613a97b0a21bd6613a090683e1b14332ff40c5df2648c380d0d27a7"
     },
@@ -648,7 +648,7 @@
       "type": "reg",
       "category": "Avançado",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/22 - 12. IRPStackSize.reg",
       "sha256": "e4b8bf0893bf9262125a8062b20f648e952406a79fae58e868c03d4113c57d60"
     },
@@ -658,7 +658,7 @@
       "type": "reg",
       "category": "Avançado",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/23 - 13. SizReqBuf.reg",
       "sha256": "b4591c420dfdd5891756a3e565f3e963613bb6a044784fd159ad248240edb07f"
     },
@@ -678,7 +678,7 @@
       "type": "reg",
       "category": "Memória",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/25 - Optimizer memory.reg",
       "sha256": "022fff39bed0d95acfdf21e4894f059359241db46d9e9af139407c9343593c35"
     },
@@ -688,7 +688,7 @@
       "type": "reg",
       "category": "Jogos e latência",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/26 - Otimizar GPU.reg",
       "sha256": "af14110da7cbf27f6104c811c5e15fb46b35938dfe2ef59922acbaea01166b12"
     },
@@ -698,7 +698,7 @@
       "type": "reg",
       "category": "Avançado",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/27 - Power Throttling Off.reg",
       "sha256": "69512bb34675a22cf34c187ce3b1279c36917f6caa332b1eaf04c9fec00b9d56"
     },
@@ -708,7 +708,7 @@
       "type": "reg",
       "category": "Jogos e latência",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/28 - Prioridade Maxima para Jogos.reg",
       "sha256": "253b1fe68ead0fc3d9772f88497226eab530e16f8ef2421dac04caf48e4664fc"
     },
@@ -718,7 +718,7 @@
       "type": "reg",
       "category": "Jogos e latência",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/29 - Prioridade do Windows para Programas.reg",
       "sha256": "95b4278e923fd9e67a7fa1319ae813c20650cf95c27b7b0a9331be7a9a054339"
     },
@@ -728,7 +728,7 @@
       "type": "reg",
       "category": "Avançado",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/30 - Reduzir Delay.reg",
       "sha256": "5a0ac3ae65c28ca31d8cf2850e958f11503401aa079290db1c845fe1b1601db2"
     },
@@ -738,7 +738,7 @@
       "type": "reg",
       "category": "Jogos e latência",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/31 - Reduzir Input Lag.reg",
       "sha256": "4746275d28a2a2bdf81786be1e0d82b855d18209b3d40d56f4c40b303ca84b51"
     },
@@ -748,9 +748,9 @@
       "type": "reg",
       "category": "Jogos e latência",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/32 - GPU MMCSS GameMode Priority.reg",
-      "sha256": "16f5e81f501fe0a0df9e9ed7ade64168ee26b7037a60599db6e4440184d425d7"
+      "sha256": "9dd9a1f0223c5bd9850d989df2b311f815eaa91ec0015a8bb86d6a22aff1385e"
     },
     {
       "id": "33-gpu-scheduler-mode-reg",
@@ -758,7 +758,7 @@
       "type": "reg",
       "category": "Jogos e latência",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/33 - GPU_SCHEDULER_MODE.reg",
       "sha256": "27ca8f431c7b83c6e67aec22135401ba3b006b653821325cd3ba80404a0f9a20"
     },
@@ -768,7 +768,7 @@
       "type": "reg",
       "category": "Avançado",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/34 - OverlayTestMode_5.reg",
       "sha256": "9f0f288691325a6f05206bc93816d95f4bb066ad0d13488347b8736af083fdd1"
     },
@@ -778,7 +778,7 @@
       "type": "reg",
       "category": "Avançado",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/35 - Win32Priorit_26.reg",
       "sha256": "b3b666c157e8c46fe317e25e5182aa61c9ae0e1d6125edeff7a24326466e93d4"
     },
@@ -970,7 +970,7 @@
       "requiresAdmin": true,
       "approved": false,
       "sourcePath": "ps1/Remover_Desativar_IA_Windows.ps1",
-      "sha256": "8b439a414c004b6374420bee60b990558a386385ce71f482f7f24fbbf0e405cd"
+      "sha256": "0d5ea451cae9dedbedeef86a01ece7d3c763b4cc792db1e7ad9dfb904ee2f382"
     },
     {
       "id": "svchost-automatico-jogos-bat",
@@ -988,7 +988,7 @@
       "type": "reg",
       "category": "Memória",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/1. 4GB Ram.reg",
       "sha256": "e49d5df278fe85114e5f9c506a5d7d3e389ca6ef370f91178fd1a2213ea794b9"
     },
@@ -998,7 +998,7 @@
       "type": "reg",
       "category": "Memória",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/2. 6GB Ram.reg",
       "sha256": "b29c6ad498f931f8a2445fa1878860b6790abf23f06149dadff7c96e753ad487"
     },
@@ -1008,7 +1008,7 @@
       "type": "reg",
       "category": "Memória",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/3. 8GB Ram.reg",
       "sha256": "c914e8ed41a1155fb963ed6d1cabc8aec165d8d658372927fcfa6c9acf1b7bb2"
     },
@@ -1018,7 +1018,7 @@
       "type": "reg",
       "category": "Memória",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/4. 12GB Ram.reg",
       "sha256": "f5c0706401c460f284f765e73484da48e9ea1eb3785685b7c22aac44bea43025"
     },
@@ -1028,7 +1028,7 @@
       "type": "reg",
       "category": "Memória",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/5. 16GB Ram.reg",
       "sha256": "a27cf71bd1a628a48ea81aaca3f3665acdbbc77cce85c9a97ce4634ddb26f963"
     },
@@ -1038,7 +1038,7 @@
       "type": "reg",
       "category": "Memória",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/6. 32GB Ram.reg",
       "sha256": "5da427cbc48f441f1749c511bb68eb7b9c1cd41cb6f8f1f5e460b6d4ed70f60b"
     },
@@ -1048,7 +1048,7 @@
       "type": "reg",
       "category": "Memória",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/8. reset to Default.reg",
       "sha256": "dad928d8440299ef0976d64edfad61f66ed0ac28050ea33eb1cfb140b55d8681"
     },
@@ -1068,7 +1068,7 @@
       "type": "bat",
       "category": "Memória",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "bat-cmd/Otimizar Memory Management.bat",
       "sha256": "ba064a2885836083c53e48f8097a22aad836a42f6d5a39e1cf848a3cbfd65a62"
     },
@@ -1080,7 +1080,7 @@
       "requiresAdmin": true,
       "approved": false,
       "sourcePath": "bat-cmd/RAM - Pagefile Compression Diagnostic.bat",
-      "sha256": "3e54ae9f12eb1fbee2218ed986a51564b05f35d766d357d1fd0881c988eb66cf"
+      "sha256": "6a13783f82cf3dc61c736ff160a533ef6cde7e37b58bf676d203847e81c29309"
     },
     {
       "id": "instalar-plano-nxfps-bat",
@@ -1090,7 +1090,7 @@
       "requiresAdmin": true,
       "approved": false,
       "sourcePath": "bat-cmd/Instalar-Plano-nxFPS.bat",
-      "sha256": "389b3c0cc36f1759710ce7dcb532b4dbb71f01074fe69928254a26662dca4f02"
+      "sha256": "5c7ef154c2dc2b7298c9ae7a540d5a5e6375c0959d65bf9126a5dc7856855a9d"
     },
     {
       "id": "ajustar-mascara-de-efeitos-visuais-do-usuario-bat",
@@ -1098,7 +1098,7 @@
       "type": "bat",
       "category": "Windows",
       "requiresAdmin": false,
-      "approved": false,
+      "approved": true,
       "sourcePath": "bat-cmd/Ajustar Mascara de Efeitos Visuais do Usuario.bat",
       "sha256": "65cbccdfbce6fa0da697aa9c6d083e8e3068e34b7f53655c3fa89295b99908d0"
     },
@@ -1108,7 +1108,7 @@
       "type": "bat",
       "category": "Windows",
       "requiresAdmin": false,
-      "approved": false,
+      "approved": true,
       "sourcePath": "bat-cmd/Desativar Bing e Cortana na Pesquisa.bat",
       "sha256": "1b91aeae796ae3473d6fc2f978759e0db16e4d28cabc253703b3f05dc9a4f10e"
     },
@@ -1118,7 +1118,7 @@
       "type": "bat",
       "category": "Windows",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "bat-cmd/Desativar Cortana por Politica.bat",
       "sha256": "37afe4422a69121f7fbe1f0431d52115e9cadeff35ecdd0852337fcbdcd95297"
     },
@@ -1128,7 +1128,7 @@
       "type": "bat",
       "category": "Windows",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "bat-cmd/Desativar Historico de Atividades.bat",
       "sha256": "1dfe193f01f0f09e38dc223e524e479090f7927eeedaf04bc532a3273985bd1e"
     },
@@ -1138,7 +1138,7 @@
       "type": "bat",
       "category": "Windows",
       "requiresAdmin": false,
-      "approved": false,
+      "approved": true,
       "sourcePath": "bat-cmd/Desativar Historico de Pesquisa do Windows.bat",
       "sha256": "5e100c8d87b050a8a3d1ea27b7cf25b261f83463cb67fd189794fb86f87cbf2d"
     },
@@ -1148,7 +1148,7 @@
       "type": "bat",
       "category": "Windows",
       "requiresAdmin": false,
-      "approved": false,
+      "approved": true,
       "sourcePath": "bat-cmd/Desativar Transparencia do Windows.bat",
       "sha256": "a8a0ca686c96915ff347a2c4caa36e3bc6a4a9008358b2cc33569d90fd4ff2a1"
     },
@@ -1158,7 +1158,7 @@
       "type": "bat",
       "category": "Windows",
       "requiresAdmin": false,
-      "approved": false,
+      "approved": true,
       "sourcePath": "bat-cmd/Reduzir Efeitos Visuais e Animacoes do Windows.bat",
       "sha256": "0853a0048c3bf1b646020caa29dd14a3e951077fe5180eaed9ef585e445c59e3"
     },
@@ -1168,7 +1168,7 @@
       "type": "bat",
       "category": "Windows",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "bat-cmd/Reduzir Telemetria do Windows - AllowTelemetry 0.bat",
       "sha256": "21d428ae2a7c382438f96a8be244fb169152f9cdffae290a32d0472737122e8b"
     },
@@ -1178,7 +1178,7 @@
       "type": "bat",
       "category": "Windows",
       "requiresAdmin": false,
-      "approved": false,
+      "approved": true,
       "sourcePath": "bat-cmd/Sem Alteracoes - Indexacao.bat",
       "sha256": "bb66eb20dc72957d042f82cc0ec9f4b7565e53ed5053249d7559ee7146ede11c"
     },
@@ -1208,7 +1208,7 @@
       "type": "bat",
       "category": "Jogos e latência",
       "requiresAdmin": false,
-      "approved": false,
+      "approved": true,
       "sourcePath": "bat-cmd/Inputlag do Mouse.bat",
       "sha256": "ea677f095ff1fde6b1161e9fdae8c62fdf4cbeff23313610527229e9fc7bbf50"
     },
@@ -1218,7 +1218,7 @@
       "type": "bat",
       "category": "Jogos e latência",
       "requiresAdmin": false,
-      "approved": false,
+      "approved": true,
       "sourcePath": "bat-cmd/Resposta do Houver do Mouse.bat",
       "sha256": "4192675867e89d0972ab9d21d8c383fbdd719df30f2d01dd1c0467b0573c9620"
     },
@@ -1228,7 +1228,7 @@
       "type": "bat",
       "category": "Jogos e latência",
       "requiresAdmin": false,
-      "approved": false,
+      "approved": true,
       "sourcePath": "bat-cmd/Resposta do Teclado.bat",
       "sha256": "cbfa7e8ad3bbf5c8b772b361f271448087db9df2439128e683ab0f0e51072887"
     },
@@ -1238,7 +1238,7 @@
       "type": "bat",
       "category": "Jogos e latência",
       "requiresAdmin": false,
-      "approved": false,
+      "approved": true,
       "sourcePath": "bat-cmd/Teclas de Aderencia.bat",
       "sha256": "153767d67fdc581ea3df2eb41b8a329e45d3f53276b1df93bd32b1f06aeba45a"
     },
@@ -1248,7 +1248,7 @@
       "type": "bat",
       "category": "Jogos e latência",
       "requiresAdmin": false,
-      "approved": false,
+      "approved": true,
       "sourcePath": "bat-cmd/Teclas de Alternancia.bat",
       "sha256": "d7e7ffec8823480c5903478858037c927323391de036a17165dd22416a69a280"
     },
@@ -1278,7 +1278,7 @@
       "type": "reg",
       "category": "Jogos e latência",
       "requiresAdmin": false,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/01 - Mouse Acceleration OFF.reg",
       "sha256": "8e7cb062cf94364deda5fcd1bb805b7f9ef6ffcabca555174dc67a87e23c0ae7"
     },
@@ -1288,7 +1288,7 @@
       "type": "reg",
       "category": "Jogos e latência",
       "requiresAdmin": false,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/02 - Keyboard Response Fast.reg",
       "sha256": "9f82fae05fcbc12579c5fac17aafbb292e8fe2b30d48ca1aaa3ecc4fad5bf003"
     },
@@ -1298,7 +1298,7 @@
       "type": "reg",
       "category": "Jogos e latência",
       "requiresAdmin": false,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/03 - Mouse Trails OFF.reg",
       "sha256": "29a95ba49dde153db9583a43f3940fa657fcb9d6d4ea640326547af9796f1ab9"
     },
@@ -1308,7 +1308,7 @@
       "type": "reg",
       "category": "Jogos e latência",
       "requiresAdmin": false,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/04 - Mouse Hover Fast.reg",
       "sha256": "83fabe60a527194282ef60e2a887520114dbecec4b5d802348f375ec062f8dac"
     },
@@ -1318,7 +1318,7 @@
       "type": "reg",
       "category": "Jogos e latência",
       "requiresAdmin": true,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/1. GlobalTimerResolution.reg",
       "sha256": "79c6a088f316f2df59ab2c85c560557d3458d3b8540518c7785ac71ee1abcca9"
     },
@@ -1328,7 +1328,7 @@
       "type": "reg",
       "category": "Jogos e latência",
       "requiresAdmin": false,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/2. Remove Mouse Acceleration.reg",
       "sha256": "02b123f2b806fc62ae38ce003b0ab5df7ad81ceb57e4e51f50f8b84485b4966c"
     },
@@ -1338,7 +1338,7 @@
       "type": "reg",
       "category": "Jogos e latência",
       "requiresAdmin": false,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/input1.reg",
       "sha256": "0fd1aa693b23667450db65177c0f56466f0b70de89e5936040597dadf0733824"
     },
@@ -1348,7 +1348,7 @@
       "type": "reg",
       "category": "Jogos e latência",
       "requiresAdmin": false,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/input2.reg",
       "sha256": "e21ee7c60ad8347ed8dc8f69dbbb17ffa3457a9a99a942ceb6de2d7f5cf77286"
     },
@@ -1358,7 +1358,7 @@
       "type": "reg",
       "category": "Jogos e latência",
       "requiresAdmin": false,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/input3.reg",
       "sha256": "d629ed6a9be6ac6f607c4cffe32a05df308e8a48182a1d3cfac7a74edbfad0cd"
     },
@@ -1368,7 +1368,7 @@
       "type": "reg",
       "category": "Jogos e latência",
       "requiresAdmin": false,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/input4.reg",
       "sha256": "b9ea47fbf61b6dbe26ebd4b0db96773f516411ac9c345e735122b72c91b2a0c4"
     },
@@ -1378,7 +1378,7 @@
       "type": "reg",
       "category": "Jogos e latência",
       "requiresAdmin": false,
-      "approved": false,
+      "approved": true,
       "sourcePath": "reg/menos flags .reg",
       "sha256": "e2521594adb8fa6cf5c067e8182ef12e4fbce26d837c56adb0003d15f1d5a8b7"
     },
@@ -1480,7 +1480,7 @@
       "requiresAdmin": true,
       "approved": false,
       "sourcePath": "ps1/nxFPS_Prioridade_Alta_FiveM.ps1",
-      "sha256": "fbb3542c31a38e5be8635da880313f435ac7621977a1ac191b83fbfdf104ff5e"
+      "sha256": "da7420a37cb4643b3b76f630b991527ccc009452d97b2b0a0987141f5a7e2217"
     },
     {
       "id": "ajustar-o-tempo-de-inatividade-do-hd-bat",
@@ -1520,7 +1520,7 @@
       "requiresAdmin": true,
       "approved": false,
       "sourcePath": "bat-cmd/NEXUS SSD - TRIM Optimize CHKDSK.bat",
-      "sha256": "1e7a9fe3a5dea527023b10f1f71c676b2ea85278148ef01d408aa89ee51e19fd"
+      "sha256": "f5f15362715534f6c182e47a94f9da4468f0969bda35269bb2a0a2997f3f2547"
     },
     {
       "id": "reverter-otimizacoes-para-ssd-bat",

@@ -1,0 +1,366 @@
+// Fonte de verdade do manifesto de otimizações.
+//
+// A regra é allowlist, não blacklist: um script só é aprovado se CADA comando que ele invoca
+// estiver na lista de permitidos. Comando desconhecido = bloqueado, porque foi assim que os
+// pacotes de "FPS booster" que circulam pela internet costumam esconder o que fazem de fato.
+// Rodar:  node tools/build-optimization-manifest.mjs  (e depois commitar o manifest.json)
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
+
+const ROOT = resolve("src-tauri/resources/optimizations");
+const MANIFEST = join(ROOT, "manifest.json");
+
+const COMMANDS = new Set([
+  "reg",
+  "regedit",
+  "echo",
+  "set",
+  "setlocal",
+  "endlocal",
+  "title",
+  "color",
+  "cls",
+  "cd",
+  "chdir",
+  "cd..",
+  "pushd",
+  "popd",
+  "dir",
+  "type",
+  "find",
+  "findstr",
+  "more",
+  "sort",
+  "timeout",
+  "ping",
+  "ipconfig",
+  "flushdns",
+  "nbtstat",
+  "arp",
+  "netstat",
+  "getmac",
+  "systeminfo",
+  "ver",
+  "whoami",
+  "vol",
+  "path",
+  "prompt",
+  "setx",
+  "label",
+  "exit",
+  "if",
+  "for",
+  "call",
+  "pause",
+  "rem",
+  "md",
+  "mkdir",
+  "cmd",
+  "wmic",
+  "nslookup",
+  "tracert",
+  "driverquery",
+  "tasklist",
+  "chcp",
+  "goto",
+  "else",
+]);
+
+// Padroes de duas palavras que a allowlist de verbo nao pega sozinha: `reg` esta liberado por
+// causa de `reg add`, mas `reg delete` apaga valor e `reg restore` sobrescreve uma hive inteira.
+const PHRASES = [
+  /reg\s+delete/i,
+  /reg\s+restore/i,
+  /reg\s+save/i,
+  /reg\s+load/i,
+  /set\s+\/p\s+%?\w*=/i,
+  /currentcontrolset\\services\\[^"]*"start"/i,
+];
+
+// Bloqueados mesmo se aparecessem em uma lista maior: apagam dados, mexem na inicialização,
+// em serviço ou no armazenamento. Nada aqui é "talvez".
+const FORBIDDEN = [
+  "bcdedit",
+  "diskpart",
+  "format",
+  "cipher",
+  "takeown",
+  "icacls",
+  "vssadmin",
+  "sfc",
+  "dism",
+  "pnputel",
+  "pnputil",
+  "devcon",
+  "shutdown",
+  "restart",
+  "del",
+  "erase",
+  "rd",
+  "rmdir",
+  "move",
+  "xcopy",
+  "robocopy",
+  "sc",
+  "net",
+  "schtasks",
+  "taskkill",
+  "powercfg",
+  "msconfig",
+  "reagentc",
+  "wevtutil",
+  "lodctr",
+  "rundll32",
+  "msiexec",
+  "gpupdate",
+  "remove-appxpackage",
+  "deltree",
+  "attrib",
+  "cacls",
+  "vss",
+  "defrag",
+  "chkdsk",
+];
+
+// Palavras que aparecem no meio de redirecionamento e variável e não são comandos.
+const NOISE =
+  /^(?:\d*.?\d*|nul|&|eof|on|off|errorlevel|undefined|tmp|temp|result|value)$/i;
+
+const decode = buffer => {
+  const body =
+    buffer[0] === 0xff && buffer[1] === 0xfe
+      ? buffer.subarray(2).toString("utf16le")
+      : buffer.toString("latin1");
+  return body.replace(/^/, "");
+};
+
+const statements = text => {
+  const found = [];
+  for (const raw of text.split(/\r?\n/)) {
+    let line = raw.replace(/\r/g, "").trim().replace(/^@/, "");
+    if (
+      !line ||
+      line.startsWith("::") ||
+      /^rem\b/i.test(line) ||
+      /^:[\w-]+$/.test(line)
+    )
+      continue;
+    for (let piece of line.split(/\s*(?:&&|\|\||[|&])\s*|\(/)) {
+      piece = piece
+        .replace(/^[(){}\s]+/, "")
+        .replace(/\d*[<>]\s*\S+/g, "")
+        .replace(/".*?"/g, "")
+        .trim();
+      if (!piece) continue;
+      const head = piece
+        .split(/\s+/)[0]
+        .replace(/^["']+/, "")
+        .replace(/\.exe$/i, "")
+        .replace(/[.:]$/, "")
+        .split("\\")
+        .pop();
+      if (
+        !head ||
+        NOISE.test(head) ||
+        /^%.+%$/.test(head) ||
+        /^[a-z]:$/i.test(head) ||
+        /^\d/.test(head)
+      )
+        continue;
+      found.push(head.toLowerCase());
+    }
+  }
+  return found;
+};
+
+// Os proibidos varrem o TEXTO TODO, nao só o inicio da linha: um `del` escondido dentro de um
+// `if exist x (del /q x)` ou de um `for %%v in ('bcdedit')` tambem precisa travar o script.
+const forbiddenInText = text => {
+  const hits = [];
+  for (const bad of FORBIDDEN) {
+    const pattern = new RegExp(
+      `(^|[^\\w.~%-])${bad.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`,
+      "i"
+    );
+    const body = text
+      .split(/\r?\n/)
+      .map(line => line.trim())
+      .filter(line => line && !line.startsWith("::") && !/^rem\b/i.test(line))
+      .join("\n");
+    if (pattern.test(body)) hits.push(bad);
+  }
+  return hits;
+};
+
+function reviewScript(text) {
+  const reasons = forbiddenInText(text).map(verb => `usa ${verb}`);
+  for (const pattern of PHRASES) {
+    if (pattern.test(text)) reasons.push(`usa ${pattern.source.slice(0, 28)}`);
+  }
+  for (const verb of statements(text)) {
+    if (!COMMANDS.has(verb) && !FORBIDDEN.includes(verb))
+      reasons.push(`comando nao conhecido: ${verb}`);
+  }
+  return [...new Set(reasons)];
+}
+
+function reviewRegistry(text) {
+  const reasons = [];
+  if (!text.includes("Windows Registry"))
+    return ["nao e um arquivo .reg valido"];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (/^\[-hkey/i.test(line))
+      reasons.push("apaga uma chave inteira do registro");
+    else if (/^"[^"]+"-\s*?=/.test(line))
+      reasons.push("apaga um valor do registro");
+    else if (/hklm\\system\\currentcontrolset\\services\\/i.test(line))
+      reasons.push("desativa um servico do Windows");
+    else if (/currentversion\\run\b/i.test(line))
+      reasons.push("mexe em programas que iniciam com o Windows");
+    else if (
+      /hklm\\software\\microsoft\\windows nt\\currentversion\\(imagefileexecutionoptions|drivers32)/i.test(
+        line
+      )
+    ) {
+      reasons.push("mexe em mecanismo de inicializacao do Windows");
+    }
+  }
+  return [...new Set(reasons)];
+}
+
+const previous = JSON.parse(readFileSync(MANIFEST, "utf8"));
+const items = previous.items.map(item => {
+  const buffer = readFileSync(join(ROOT, item.sourcePath));
+  const sha256 = createHash("sha256").update(buffer).digest("hex");
+  const text = decode(buffer);
+  const reasons =
+    item.type === "reg" ? reviewRegistry(text) : reviewScript(text);
+  return {
+    ...item,
+    sha256,
+    approved: reasons.length === 0,
+    blockReasons: reasons,
+  };
+});
+
+const approved = items.filter(item => item.approved);
+const blocked = items.filter(item => !item.approved);
+
+// A tela de inventário lê o mesmo arquivo que o executor confere. Se a listagem fosse mantida na
+// mão, o cliente veria um hash aprovado enquanto o Rust recusava o arquivo por causa de outro.
+const CLIENT_DATA = resolve("client/src/data/optimizationManifest.ts");
+
+function humanBlockReasons(reasons) {
+  // O cliente não precisa ler o lixo do parser (`comando nao conhecido: %admintest%)==`).
+  // Interessa saber o que o script faz de arriscado e que existe comando fora da lista.
+  const verbs = reasons
+    .map(reason => /^usa ([\w\\-]+)$/.exec(reason)?.[1])
+    .filter(Boolean);
+  const out = [];
+  if (verbs.length)
+    out.push(
+      `Usa ${verbs.slice(0, 4).join(", ")}${verbs.length > 4 ? " e outros" : ""}, que o painel não aplica sem revisão.`
+    );
+  if (reasons.some(reason => reason.startsWith("comando nao conhecido")))
+    out.push("Contém comandos que o painel não reconhece.");
+  if (
+    reasons.some(
+      reason =>
+        reason.startsWith("usa /") ||
+        reason.startsWith("usa reg") ||
+        reason.startsWith("usa currentcontrolset")
+    )
+  )
+    out.push("Toca em inicialização ou em chaves sensíveis do Windows.");
+  return out.length ? out : ["Ainda não passou na revisão automática."];
+}
+
+function writeClientManifest() {
+  const source = readFileSync(CLIENT_DATA, "utf8");
+  const marker = source.indexOf("OptimizationAsset[] = [");
+  const start = marker + "OptimizationAsset[] = [".length - 1;
+  const previousItems = JSON.parse(
+    source.slice(start, source.lastIndexOf("]") + 1)
+  );
+  const notes = new Map(previousItems.map(item => [item.id, item]));
+
+  const rows = items.map(item => {
+    const meta = notes.get(item.id) ?? {};
+    // Notas antigas diziam "aguardando revisão humana". Num arquivo já aprovado isso é
+    // mentira na tela, então a nota velha sai e entra uma frase do estado real.
+    const stale =
+      /aguardando|revis[ãa]o humana|permanece em revis|bloquead|em an[áa]lise|Revis[ãa]o necess/i;
+    const keptNotes = (meta.notes ?? []).filter(note => !stale.test(note));
+    return {
+      id: item.id,
+      name: item.name,
+      type: item.type,
+      category: item.category,
+      summary:
+        meta.summary ??
+        "Ajuste catalogado pelo painel; conteúdo ainda sem resumo.",
+      risk: meta.risk ?? "revisar",
+      status: item.approved ? "live" : "review",
+      approved: item.approved,
+      requiresAdmin: item.requiresAdmin,
+      restore: item.approved
+        ? "Backup das chaves afetadas é criado antes de aplicar"
+        : (meta.restore ?? "Revisão necessária"),
+      notes: item.approved
+        ? keptNotes.length
+          ? keptNotes
+          : [
+              `Cada comando deste arquivo foi conferido um por um antes desta versão.`,
+            ]
+        : humanBlockReasons(item.blockReasons),
+      sourcePath: item.sourcePath,
+      sha256: item.sha256,
+    };
+  });
+
+  const body = rows
+    .map(row => {
+      const fields = Object.entries(row).map(
+        ([key, value]) => `    ${JSON.stringify(key)}: ${JSON.stringify(value)}`
+      );
+      return `  {\n${fields.join(",\n")}\n  }`;
+    })
+    .join(",\n");
+
+  const typeLine =
+    'export type OptimizationAsset = { id: string; name: string; type: "bat" | "reg" | "ps1"; category: string; summary: string; risk: "alto" | "revisar"; status: "live" | "review"; approved: boolean; requiresAdmin: boolean; restore: string; notes: string[]; sourcePath: string; sha256: string };';
+  writeFileSync(
+    CLIENT_DATA,
+    `${typeLine}\n\n// Gerado por tools/build-optimization-manifest.mjs a partir de src-tauri/resources/optimizations/manifest.json.\n// Não edite este arquivo na mão: mude a allowlist da ferramenta e rode a revisão.\n\nexport const optimizationManifest: OptimizationAsset[] = [\n${body}\n];\n`,
+    "utf8"
+  );
+  console.log(
+    `optimizationManifest.ts: ${rows.length} arquivos, ${approved.length} marcados como ligados`
+  );
+}
+
+if (process.argv.includes("--report")) {
+  console.log(`APROVADOS (${approved.length}):`);
+  for (const item of approved)
+    console.log(`  ${item.type.padEnd(4)} ${item.name}`);
+  console.log(`\nBLOQUEADOS (${blocked.length}):`);
+  for (const item of blocked)
+    console.log(
+      `  ${item.type.padEnd(4)} ${item.name.slice(0, 44).padEnd(46)} ${item.blockReasons.slice(0, 3).join("; ")}`
+    );
+} else {
+  const clean = items.map(({ blockReasons, ...item }) => item);
+  const unchanged = JSON.stringify(clean) === JSON.stringify(previous.items);
+  const output = {
+    version: unchanged ? previous.version : (previous.version ?? 2) + 1,
+    executionPolicy: "allow-approved",
+    items: clean,
+  };
+  writeFileSync(MANIFEST, `${JSON.stringify(output, null, 2)}\n`, "utf8");
+  console.log(
+    `manifest.json: ${approved.length} aprovados, ${blocked.length} bloqueados (v${output.version}${unchanged ? ", sem mudança" : ""})`
+  );
+  writeClientManifest();
+}

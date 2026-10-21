@@ -36,6 +36,37 @@ foreach ($file in Get-ChildItem -LiteralPath $src -Filter *.rs) {
   }
 }
 
+# O script do executor nasce montado em tempo de execução: cabeça + uma linha por arquivo +
+# cauda. Parsear as metades soltas não prova que o arquivo inteiro fecha, então montamos aqui
+# uma rodada fictícia e avaliamos o texto completo, do jeito que o PowerShell elevado vai ler.
+$executorPath = Join-Path $src 'executor.rs'
+if (Test-Path -LiteralPath $executorPath) {
+  $text = Get-Content -LiteralPath $executorPath -Raw
+  $head = [regex]::Match($text, 'const RUNNER_HEAD: &str = r#"(.*?)"#', 'Singleline')
+  $tail = [regex]::Match($text, 'const RUNNER_TAIL: &str = r#"(.*?)"#', 'Singleline')
+  if ($head.Success -and $tail.Success) {
+    $jobs = "`$jobs += @{ kind = 'reg'; path = 'C:\rec\01.reg'; id = '0' }`n"
+    $jobs += "`$jobs += @{ kind = 'bat'; path = 'C:\rec\02.bat'; id = '1' }`n"
+    $body = $head.Groups[1].Value + $jobs + $tail.Groups[1].Value
+    # O arquivo é escrito com BOM UTF-8, mas corpo ASCII continua sendo o seguro: o PowerShell 5.1
+    # lê .ps1 sem BOM como ANSI e um acento viraria outro caractere no meio do comando.
+    if ($body -match '[^\x00-\x7F]') {
+      $failures++
+      Write-Host 'executor.rs (rodada montada) tem caractere fora do ASCII.' -ForegroundColor Red
+    }
+    $checked++
+    $errors = $null
+    [void][System.Management.Automation.Language.Parser]::ParseInput($body, [ref]$null, [ref]$errors)
+    foreach ($seen in ($errors | Select-Object -Unique Message)) {
+      $failures++
+      Write-Host "executor.rs (rodada montada) -> $($seen.Message.Trim())" -ForegroundColor Red
+    }
+  } else {
+    $failures++
+    Write-Host 'executor.rs não expõe RUNNER_HEAD/RUNNER_TAIL como constantes cruas.' -ForegroundColor Red
+  }
+}
+
 if ($failures -gt 0) {
   Write-Host "ERRO: $failures problema(s) de sintaxe em $checked script(s)." -ForegroundColor Red
   exit 1
