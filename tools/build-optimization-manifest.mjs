@@ -261,9 +261,13 @@ const previous = JSON.parse(readFileSync(MANIFEST, "utf8"));
 // Liberação nominal assinada pelo dono em 2026-10-21 ("libera os 33 scripts aprovados"): o lote
 // APROVAR da auditoria dos 84 bloqueados. Ela mora em tools/, ao lado desta ferramenta, e não na
 // pasta de recursos, porque é decisão de revisão e não arquivo que o instalador leva para o PC do
-// cliente. A trava é o SHA-256 de cada arquivo conferido, então isto libera 33 arquivos byte a
-// byte, não um comando: `del`, `rd`, `powercfg` e `Remove-AppxPackage` seguem proibidos para os
-// outros 51 scripts do catálogo. Faltou o arquivo, a revisão para em erro em vez de liberar branco.
+// cliente. A trava é o SHA-256 de cada arquivo conferido, então isto é decisão por arquivo, nunca
+// por comando: `del`, `rd`, `powercfg` e `Remove-AppxPackage` seguem proibidos para todo o resto do
+// catálogo. Faltou o arquivo, a revisão para em erro em vez de liberar branco.
+//
+// Desta tabela, 32 nomes têm pino e só 9 liberam: os outros 23 apagam arquivo ou desinstalam app, e
+// a lista VETOS acima segura eles exatamente como o teste em Rust faz. Reler o hash como "o dono
+// aprovou, então passa" foi o erro que derrubou o v1.0.3-rc14.
 const REVIEWED = new Map(
   Object.entries(
     JSON.parse(
