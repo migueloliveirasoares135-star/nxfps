@@ -126,7 +126,6 @@ const FORBIDDEN = [
 // Palavras que aparecem no meio de redirecionamento e variável e não são comandos.
 const NOISE =
   /^(?:\d*.?\d*|nul|&|eof|on|off|errorlevel|undefined|tmp|temp|result|value)$/i;
-
 const decode = buffer => {
   const body =
     buffer[0] === 0xff && buffer[1] === 0xfe
@@ -231,17 +230,56 @@ function reviewRegistry(text) {
 }
 
 const previous = JSON.parse(readFileSync(MANIFEST, "utf8"));
+
+// Liberação nominal assinada pelo dono em 2026-10-21 ("libera os 33 scripts aprovados"): o lote
+// APROVAR da auditoria dos 84 bloqueados. Ela mora em tools/, ao lado desta ferramenta, e não na
+// pasta de recursos, porque é decisão de revisão e não arquivo que o instalador leva para o PC do
+// cliente. A trava é o SHA-256 de cada arquivo conferido, então isto libera 33 arquivos byte a
+// byte, não um comando: `del`, `rd`, `powercfg` e `Remove-AppxPackage` seguem proibidos para os
+// outros 51 scripts do catálogo. Faltou o arquivo, a revisão para em erro em vez de liberar branco.
+const REVIEWED = new Map(
+  Object.entries(
+    JSON.parse(
+      readFileSync(resolve("tools/reviewed-optimizations.json"), "utf8")
+    ).items
+  )
+);
+
+// Id fora do catálogo é id digitado errado, e hash que não bate é arquivo mudado depois da
+// auditoria: nos dois casos a revisão para, com o motivo na tela, nunca um aval silencioso.
+const catalogIds = new Set(previous.items.map(item => item.id));
+for (const id of REVIEWED.keys()) {
+  if (!catalogIds.has(id))
+    throw new Error(`reviewed-optimizations.json: id fora do catálogo: ${id}`);
+}
+
+const registryBacked = new Set();
+
 const items = previous.items.map(item => {
   const buffer = readFileSync(join(ROOT, item.sourcePath));
   const sha256 = createHash("sha256").update(buffer).digest("hex");
   const text = decode(buffer);
   const reasons =
     item.type === "reg" ? reviewRegistry(text) : reviewScript(text);
+  const pin = REVIEWED.get(item.id);
+  const nominal = pin !== undefined && pin.sha256 === sha256;
+  if (pin !== undefined && !nominal)
+    reasons.push(
+      "liberacao nominal nao bate: o arquivo mudou depois da auditoria"
+    );
+  // Só existe backup onde há chave de registro: o executor exporta antes de aplicar, e um .bat que
+  // roda powercfg ou apaga temp não tem chave nenhuma para exportar.
+  if (
+    item.type === "reg" ||
+    /reg\s+add|regedit\s/i.test(text)
+  )
+    registryBacked.add(item.id);
   return {
     ...item,
     sha256,
-    approved: reasons.length === 0,
+    approved: nominal || reasons.length === 0,
     blockReasons: reasons,
+    nominal,
   };
 });
 
@@ -289,10 +327,22 @@ function writeClientManifest() {
   const rows = items.map(item => {
     const meta = notes.get(item.id) ?? {};
     // Notas antigas diziam "aguardando revisão humana". Num arquivo já aprovado isso é
-    // mentira na tela, então a nota velha sai e entra uma frase do estado real.
+    // mentira na tela, então a nota velha sai e entra uma frase do estado real. As frases que esta
+    // própria ferramenta escreve para bloqueado entram no corte: elas não podem sobreviver ao
+    // arquivo quando ele passa para aprovado.
     const stale =
-      /aguardando|revis[ãa]o humana|permanece em revis|bloquead|em an[áa]lise|Revis[ãa]o necess/i;
+      /aguardando|revis[ãa]o humana|permanece em revis|bloquead|em an[áa]lise|Revis[ãa]o necess|n[ãa]o aplica sem revis|que o painel n[ãa]o reconhece|Toca em inicializa|Ainda n[ãa]o passou/i;
     const keptNotes = (meta.notes ?? []).filter(note => !stale.test(note));
+    // Ressalva da auditoria (crash dump, câmera, cache do Windows Update) vai na frente: o cliente
+    // lê o efeito colateral antes de clicar, não depois.
+    const pin = REVIEWED.get(item.id);
+    // A tela mostra esta frase em negrito, então ela tem de valer para o arquivo: backup só existe
+    // onde há chave de registro. reviewed-optimizations.json pode detalhar o que de fato volta.
+    const restoreLine =
+      pin?.restore ??
+      (registryBacked.has(item.id)
+        ? "Backup das chaves afetadas é criado antes de aplicar"
+        : "Ajuste de configuração: não escreve chave de registro, então não há backup para desfazer.");
     return {
       id: item.id,
       name: item.name,
@@ -306,14 +356,17 @@ function writeClientManifest() {
       approved: item.approved,
       requiresAdmin: item.requiresAdmin,
       restore: item.approved
-        ? "Backup das chaves afetadas é criado antes de aplicar"
+        ? restoreLine
         : (meta.restore ?? "Revisão necessária"),
       notes: item.approved
-        ? keptNotes.length
-          ? keptNotes
-          : [
-              `Cada comando deste arquivo foi conferido um por um antes desta versão.`,
-            ]
+        ? [
+            ...(pin?.note ? [pin.note] : []),
+            ...(keptNotes.length
+              ? keptNotes
+              : [
+                  "Cada comando deste arquivo foi conferido um por um antes desta versão.",
+                ]),
+          ]
         : humanBlockReasons(item.blockReasons),
       sourcePath: item.sourcePath,
       sha256: item.sha256,
@@ -344,14 +397,25 @@ function writeClientManifest() {
 if (process.argv.includes("--report")) {
   console.log(`APROVADOS (${approved.length}):`);
   for (const item of approved)
-    console.log(`  ${item.type.padEnd(4)} ${item.name}`);
+    console.log(
+      `  ${item.type.padEnd(4)} ${item.name}${item.nominal ? "  [liberacao nominal]" : ""}`
+    );
   console.log(`\nBLOQUEADOS (${blocked.length}):`);
   for (const item of blocked)
     console.log(
       `  ${item.type.padEnd(4)} ${item.name.slice(0, 44).padEnd(46)} ${item.blockReasons.slice(0, 3).join("; ")}`
     );
+  // Um id na tabela que não chegou a aprovado = arquivo mudou desde a auditoria. Gritar aqui,
+  // porque o contrário é o cliente achar que a otimização está ligada.
+  const semValor = [...REVIEWED.keys()].filter(
+    id => !items.find(item => item.id === id)?.nominal
+  );
+  if (semValor.length)
+    console.log(
+      `\nLIBERACAO NOMINAL SEM VALOR (${semValor.length}): ${semValor.join(", ")}`
+    );
 } else {
-  const clean = items.map(({ blockReasons, ...item }) => item);
+  const clean = items.map(({ blockReasons, nominal, ...item }) => item);
   const unchanged = JSON.stringify(clean) === JSON.stringify(previous.items);
   const output = {
     version: unchanged ? previous.version : (previous.version ?? 2) + 1,
@@ -359,8 +423,9 @@ if (process.argv.includes("--report")) {
     items: clean,
   };
   writeFileSync(MANIFEST, `${JSON.stringify(output, null, 2)}\n`, "utf8");
+  const nominalCount = items.filter(item => item.nominal).length;
   console.log(
-    `manifest.json: ${approved.length} aprovados, ${blocked.length} bloqueados (v${output.version}${unchanged ? ", sem mudança" : ""})`
+    `manifest.json: ${approved.length} aprovados (${nominalCount} por liberacao nominal), ${blocked.length} bloqueados (v${output.version}${unchanged ? ", sem mudança" : ""})`
   );
   writeClientManifest();
 }

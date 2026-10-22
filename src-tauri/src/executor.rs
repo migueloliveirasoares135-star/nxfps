@@ -461,7 +461,14 @@ fn run_ids(app: tauri::AppHandle, ids: Vec<String>) -> Result<OptimizationRun, S
         results.push(outcome(id, name, ok, detail));
     }
 
-    let kept = if applied > 0 { backup_dir.to_string_lossy().to_string() } else { String::new() };
+    // Uma rodada que não escreveu chave de registro nenhuma não tem o que reimportar: muitos dos
+    // scripts liberados são limpeza de arquivo e prioridade de processo. Sem backup de verdade, o
+    // botão "Desfazer" só existiria para devolver um erro.
+    let kept = if applied > 0 && backed_up > 0 {
+        backup_dir.to_string_lossy().to_string()
+    } else {
+        String::new()
+    };
     let run = OptimizationRun {
         results,
         applied,
