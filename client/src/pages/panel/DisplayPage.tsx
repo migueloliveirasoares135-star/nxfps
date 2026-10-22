@@ -76,15 +76,15 @@ export default function DisplayPage({
 
   const run = async (
     action: () => Promise<ProfileStatus>,
-    ok: string,
-    body: string
+    describe: (status: ProfileStatus) => { title: string; body: string }
   ) => {
     setBusy(true);
     try {
       const status = await action();
       setProfile(status);
-      toast.success(ok);
-      onNotify(ok, body);
+      const { title, body } = describe(status);
+      toast.success(title, { description: body });
+      onNotify(title, body);
     } catch (error) {
       toast.error("O driver não deixou aplicar", {
         description: error instanceof Error ? error.message : undefined,
@@ -186,11 +186,17 @@ export default function DisplayPage({
                 <button
                   className="display-apply"
                   onClick={() =>
-                    void run(
-                      applyProfile,
-                      "Perfil 3D aplicado",
-                      "As chaves do painel NVIDIA estão em máximo desempenho."
-                    )
+                    void run(applyProfile, status => {
+                      const some = status.appliedCount === status.items.length;
+                      return {
+                        title: some
+                          ? "Painel 3D no máximo"
+                          : "Perfil 3D aplicado em parte",
+                        body: some
+                          ? `Todas as ${status.items.length} chaves estão em máximo desempenho.`
+                          : `${status.appliedCount} de ${status.items.length} chaves entraram no máximo. As outras ficaram como estavam — o driver não aceita escrita nelas.`,
+                      };
+                    })
                   }
                   disabled={busy}
                 >
@@ -201,11 +207,10 @@ export default function DisplayPage({
                 <button
                   className="display-restore"
                   onClick={() =>
-                    void run(
-                      undoProfile,
-                      "Perfil 3D desfeito",
-                      "Cada chave voltou ao valor que estava antes do clique."
-                    )
+                    void run(undoProfile, status => ({
+                      title: "Perfil 3D desfeito",
+                      body: `Cada chave voltou ao valor que estava antes do clique. Continuam no máximo ${status.appliedCount} de ${status.items.length}.`,
+                    }))
                   }
                   disabled={busy}
                 >
