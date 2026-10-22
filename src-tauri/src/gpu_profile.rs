@@ -312,7 +312,7 @@ fn value_label(target: &Target, value: u32) -> String {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Item {
+pub struct Item {
     label: String,
     note: String,
     current: String,
@@ -322,7 +322,7 @@ struct Item {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct ProfileStatus {
+pub struct ProfileStatus {
     vendor: String,
     gpu_name: String,
     available: bool,
