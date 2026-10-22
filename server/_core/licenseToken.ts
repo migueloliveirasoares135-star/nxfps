@@ -1,3 +1,4 @@
+import { createHash, createPrivateKey, createPublicKey } from "node:crypto";
 import { SignJWT, importPKCS8 } from "jose";
 import { ENV } from "./env";
 
@@ -15,6 +16,31 @@ function getPrivateKey(): Promise<PrivateKey> {
 
 export function licenseSigningConfigured() {
   return Boolean(ENV.licensePrivateKey);
+}
+
+/**
+ * Fingerprint (16 hex do SHA-256 do corpo base64 da SPKI) da pública que corresponde à privada
+ * configurada. Não revela segredo: a pública já vai embutida dentro do instalador. É a única forma
+ * de conferir de fora se o servidor assina com o par que o app aceita, porque um valor velho colado
+ * no painel não dá erro nenhum — o cliente ativa e perde a licença na segunda abertura.
+ * "invalid" = tem valor no environment mas ele não parseia como chave privada.
+ */
+export function licensePublicKeyFingerprint(): string | null {
+  const pem = ENV.licensePrivateKey;
+  if (!pem) return null;
+  try {
+    const spki = createPublicKey(createPrivateKey(pem))
+      .export({ type: "spki", format: "pem" })
+      .toString();
+    const corpo = spki
+      .split("\n")
+      .map(l => l.trim())
+      .filter(l => l && !l.startsWith("-----"))
+      .join("");
+    return createHash("sha256").update(corpo).digest("hex").slice(0, 16);
+  } catch {
+    return "invalid";
+  }
 }
 
 /** Token ES256 que o app confere com a chave pública embutida. Retorna null se o servidor não tem chave. */

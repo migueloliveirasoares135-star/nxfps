@@ -11,7 +11,7 @@ import {
 } from "./_core/adminAuth";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { ENV } from "./_core/env";
-import { signLicenseToken } from "./_core/licenseToken";
+import { licensePublicKeyFingerprint, licenseSigningConfigured, signLicenseToken } from "./_core/licenseToken";
 import { rateLimit } from "./_core/rateLimit";
 import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, publicProcedure, router } from "./_core/trpc";
@@ -120,6 +120,13 @@ export const appRouter = router({
         });
         return license;
       }),
+    // Sonda pública: qual par o servidor está usando para assinar. A pública já vai embutida no
+    // instalador, então isto não revela segredo — e é o único jeito de conferir de fora sem
+    // ativar uma key de teste na produção.
+    status: publicProcedure.query(() => ({
+      signingConfigured: licenseSigningConfigured(),
+      publicKeyFingerprint: licensePublicKeyFingerprint(),
+    })),
     // Chamado pelo app do cliente (ativação e revalidação ao abrir).
     activate: publicProcedure
       .input(z.object({
@@ -130,6 +137,14 @@ export const appRouter = router({
         const ip = clientIp(ctx.req);
         if (!rateLimit(`activate:${ip}`, 20, 60 * 1000)) {
           throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Muitas tentativas. Aguarde um minuto." });
+        }
+        // Sem a privada o servidor vincularia o HWID e devolveria token null: o cliente veria a
+        // ativação funcionar e perderia a licença na segunda abertura, sem erro em lugar nenhum.
+        if (!licenseSigningConfigured()) {
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: "Servidor sem chave de assinatura de licença.",
+          });
         }
         const result = await activateLicense(input.key, input.hwid);
         if (result.ok) {
