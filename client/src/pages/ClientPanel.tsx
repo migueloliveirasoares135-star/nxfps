@@ -983,7 +983,7 @@ export default function ClientPanel() {
           <div>
             <strong>Display, Jogos e Serviços</strong>
             <small>
-              Curva de cor, FiveM e serviços parados com página própria.
+              Painel 3D da placa, FiveM e serviços parados com página própria.
             </small>
           </div>
         </div>
@@ -1306,7 +1306,7 @@ export default function ClientPanel() {
           </span>
           <span>
             <strong>Display</strong>
-            <small>Cor, temperatura e gama com presets.</small>
+            <small>Painel 3D em máximo desempenho e Digital Vibrance.</small>
           </span>
           <ArrowRight size={18} />
         </button>
