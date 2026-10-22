@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "executionPolicy": "allow-approved",
   "items": [
     {
@@ -848,7 +848,7 @@
       "type": "bat",
       "category": "Debloater",
       "requiresAdmin": true,
-      "approved": true,
+      "approved": false,
       "sourcePath": "bat-cmd/Windows Camera.bat",
       "sha256": "cd29ce382ffa45721df7bbb4de18627ba5fbf71df67809cf8a54f3ec57a72a6a"
     },

@@ -14,7 +14,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa bcdedit, del, rd, wevtutil e outros, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
     "sourcePath": "bat-cmd/01 - %limpar residuos% .bat",
     "sha256": "8d9178dd1c173324b909c2f79f1b2d90c8dd791c4f24b5d551ccc621678eec42"
@@ -29,7 +29,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa bcdedit, del, rd, rmdir e outros, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
     "sourcePath": "bat-cmd/02 - +FPS.bat",
     "sha256": "38246a758fa8562431f400092dd8507d11a2482c0e39cd58e3c91499e9edde2d"
@@ -44,7 +44,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa takeown, icacls, del, rmdir e outros, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
     "sourcePath": "bat-cmd/03 - 4 Limpar Cache de Navegador.bat",
     "sha256": "a62aa8843d3abb7308ac89cf1d109bf47073949a8e6fa77f12fe4c98e4d08d6a"
@@ -59,7 +59,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa bcdedit, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
     "sourcePath": "bat-cmd/04 - Ajustes de BCD.cmd",
     "sha256": "472c10e6edde52f0ec5f3bcff9293cc71753dbc9314f5424957243827d69f43e"
@@ -74,7 +74,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa bcdedit, restart, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
     "sourcePath": "bat-cmd/05 - Ajustes uteis do Windows - CORRIGIDO.bat",
     "sha256": "4ef46b2cd515e5a22f594baec2379f361bd85d6ce75cdb34549fbd8d91322b59"
@@ -89,7 +89,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa takeown, rd, que o painel não aplica sem revisão."],
     "sourcePath": "bat-cmd/06 - ARQUIVOS TEMPORARIOS.bat",
     "sha256": "aff91a4ea10ed45c89fd9f3a458750b6e8ef20fc1f183badc9f8146db96aa097"
@@ -104,7 +104,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa dism, que o painel não aplica sem revisão."],
     "sourcePath": "bat-cmd/07 - ativarotimizadorwindows.bat",
     "sha256": "af0afd392d0fbb74f3ad502655e8ca2ba3693409883fd2678d2fc1ba5157cfad"
@@ -119,7 +119,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Contém comandos que o painel não reconhece."],
     "sourcePath": "bat-cmd/08 - Better connection.bat",
     "sha256": "3cd9e3d07ea7f8e76866851e7b203f2218394795a42049fe05a1f2e7d0cc253f"
@@ -134,7 +134,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa bcdedit, que o painel não aplica sem revisão."],
     "sourcePath": "bat-cmd/09 - BOOST FPS.bat",
     "sha256": "9e94ccb828a7ff79439004f79a5815e50ea64edb74bbb58899a6988ab6d2739c"
@@ -149,7 +149,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa del, rd, net, que o painel não aplica sem revisão."],
     "sourcePath": "bat-cmd/10 - Cache windows update.cmd",
     "sha256": "6a0a6162d55b5d7bf0fcd0c277a9676723abad514835e15435afd83df1f1a53c"
@@ -164,7 +164,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa bcdedit, del, rd, wevtutil e outros, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
     "sourcePath": "bat-cmd/11 - Cache.Leave.bat",
     "sha256": "3afb5d331e8ae5366ffe32021c346656d7fcf4c32318ad46aeed91f651f75390"
@@ -179,7 +179,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa bcdedit, del, rd, wevtutil e outros, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
     "sourcePath": "bat-cmd/12 - CLEAN.bat",
     "sha256": "80af4b3ef9995c6efcd32513d815a7dd0ee3bdbbed15e5e78ef894255fd643e7"
@@ -209,7 +209,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa bcdedit, del, rd, wevtutil e outros, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
     "sourcePath": "bat-cmd/14 - CleanPCandEmulador.bat",
     "sha256": "5987fe726938aaa23e364fbb907f2bbf205fa54eaddab085610b1a08a03cb8df"
@@ -239,7 +239,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa bcdedit, del, rd, wevtutil e outros, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
     "sourcePath": "bat-cmd/16 - Clear Temp.bat",
     "sha256": "3afb5d331e8ae5366ffe32021c346656d7fcf4c32318ad46aeed91f651f75390"
@@ -269,7 +269,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa takeown, rd, que o painel não aplica sem revisão."],
     "sourcePath": "bat-cmd/18 - Deletar Arquivos Temporarios.bat",
     "sha256": "aff91a4ea10ed45c89fd9f3a458750b6e8ef20fc1f183badc9f8146db96aa097"
@@ -284,7 +284,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa rd, net, taskkill, gpupdate, que o painel não aplica sem revisão."],
     "sourcePath": "bat-cmd/19 - Desativar Windows Update.bat",
     "sha256": "7020365fbf65de916f6e23ae57548eb146d3bff4ea479ef56cb6429c615ec9d0"
@@ -299,7 +299,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa sc, net, taskkill, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
     "sourcePath": "bat-cmd/20 - Desativar_Servicos.bat",
     "sha256": "686c3525d4564c5735ca0e1599b3771956f93dae557eeac371a508905455e879"
@@ -314,7 +314,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa sfc, del, rd, rundll32 e outros, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
     "sourcePath": "bat-cmd/21 - Eliminador De Sujeira do pc .bat",
     "sha256": "1ecd324e43bd89042897191bc74926b45c26aea6f7b2df4e1bf4bbb8a356f49e"
@@ -329,7 +329,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Contém comandos que o painel não reconhece."],
     "sourcePath": "bat-cmd/22 - Ethernet.bat",
     "sha256": "981000b333d61b4cba5333ad73ed892b5b2d1b76171f7339a9b8d2e0918617b3"
@@ -344,7 +344,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa bcdedit, takeown, icacls, del e outros, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
     "sourcePath": "bat-cmd/23 - FPS BOOST.bat",
     "sha256": "5be5639f496f16b8c076c79dfbf4f1e09615fd028928d06ec6cf1ec10856fb0b"
@@ -374,7 +374,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa dism, que o painel não aplica sem revisão."],
     "sourcePath": "bat-cmd/25 - gpeditfuncionando Setup.bat",
     "sha256": "af0afd392d0fbb74f3ad502655e8ca2ba3693409883fd2678d2fc1ba5157cfad"
@@ -419,7 +419,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa bcdedit, del, rd, wevtutil e outros, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
     "sourcePath": "bat-cmd/28 - Limpador de Cache.bat",
     "sha256": "8d9178dd1c173324b909c2f79f1b2d90c8dd791c4f24b5d551ccc621678eec42"
@@ -434,7 +434,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa bcdedit, del, rd, wevtutil e outros, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
     "sourcePath": "bat-cmd/29 - Limpar a pasta temp.bat",
     "sha256": "8d9178dd1c173324b909c2f79f1b2d90c8dd791c4f24b5d551ccc621678eec42"
@@ -449,7 +449,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa takeown, icacls, del, rmdir e outros, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
     "sourcePath": "bat-cmd/30 - LIMPAR ARQUIVOS DO NAVEGADOR.bat",
     "sha256": "1850b9514a92187839faed1db17264bb24a13c4f391c890a9c3069ae9172d521"
@@ -465,7 +465,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "approved": true,
     "requiresAdmin": true,
     "restore": "Sem desfazer: os arquivos apagados não voltam. O Windows rebaixa o cache que ele precisa.",
-    "notes": ["Apaga o cache de download do Windows Update: no meio de uma instalação em andamento, os arquivos são baixados de novo.","Apaga o cache de download do Windows Update: no meio de uma instalação em andamento, os arquivos são baixados de novo.","Apaga o cache de download do Windows Update: no meio de uma instalação em andamento, os arquivos são baixados de novo.","Cada comando deste arquivo foi conferido um por um antes desta versão."],
+    "notes": ["Apaga o cache de download do Windows Update: no meio de uma instalação em andamento, os arquivos são baixados de novo.","Apaga o cache de download do Windows Update: no meio de uma instalação em andamento, os arquivos são baixados de novo.","Apaga o cache de download do Windows Update: no meio de uma instalação em andamento, os arquivos são baixados de novo.","Apaga o cache de download do Windows Update: no meio de uma instalação em andamento, os arquivos são baixados de novo.","Apaga o cache de download do Windows Update: no meio de uma instalação em andamento, os arquivos são baixados de novo.","Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "bat-cmd/31 - Limpar arquivos temporarios do pc.bat",
     "sha256": "03aacfc5afbf1229dc3387e12bd4f27792e6316911270c479f387a2d2920e083"
   },
@@ -494,7 +494,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa bcdedit, del, rd, deltree, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
     "sourcePath": "bat-cmd/33 - Limpeza de Cache.bat",
     "sha256": "7260015b844352cddcab94b3383cc5e30a594cb22bf5d575097297280f3bd7c5"
@@ -539,7 +539,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa format, que o painel não aplica sem revisão."],
     "sourcePath": "bat-cmd/36 - Memory Optmizer.bat",
     "sha256": "3b18acb93fccfd90972b7743a6eb7049d0a4c8a4babdfb4a3cb6223e499f490d"
@@ -554,7 +554,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa del, rd, net, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
     "sourcePath": "bat-cmd/37 - Shader Cache Temp DNS GPU.bat",
     "sha256": "f1036bb561404440ce6853a4e375caa8e15772103e73df853a451c2f88290f58"
@@ -569,7 +569,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa bcdedit, del, rd, wevtutil e outros, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
     "sourcePath": "bat-cmd/38 - Arquivos tempororios 2.bat",
     "sha256": "7bbfe0bce0d7cc08e96b5802b5ef38220c24c784056fec347f4a3ffea18a6303"
@@ -584,7 +584,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa bcdedit, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
     "sourcePath": "bat-cmd/39 - Latencia BCD Tweaks.cmd",
     "sha256": "fb86894d253a11de0ffb86ff2895e15cd302923c05f9769b53bca0075e28b1bb"
@@ -614,7 +614,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa format, que o painel não aplica sem revisão."],
     "sourcePath": "bat-cmd/41 - Otimizar a memoria.bat",
     "sha256": "3b18acb93fccfd90972b7743a6eb7049d0a4c8a4babdfb4a3cb6223e499f490d"
@@ -644,7 +644,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa bcdedit, del, rd, wevtutil e outros, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
     "sourcePath": "bat-cmd/43 - Limpar Arquivos Temporarios 2.bat",
     "sha256": "fc04ca915549ddda4194ad27694abe5b6dc471f08d5a5b6c377ebe1f5d5b21fe"
@@ -1271,11 +1271,11 @@ export const optimizationManifest: OptimizationAsset[] = [
     "category": "Debloater",
     "summary": "Remove ou desativa aplicativos pré-instalados e telemetria do Windows.",
     "risk": "alto",
-    "status": "live",
-    "approved": true,
+    "status": "review",
+    "approved": false,
     "requiresAdmin": true,
-    "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store.",
-    "notes": ["Remove só o app Câmera, mas é ele que abre a câmera em notebook com reconhecimento facial.","Remove só o app Câmera, mas é ele que abre a câmera em notebook com reconhecimento facial.","Remove só o app Câmera, mas é ele que abre a câmera em notebook com reconhecimento facial.","Cada comando deste arquivo foi conferido um por um antes desta versão."],
+    "restore": "Revisão necessária",
+    "notes": ["Usa remove-appxpackage, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
     "sourcePath": "bat-cmd/Windows Camera.bat",
     "sha256": "cd29ce382ffa45721df7bbb4de18627ba5fbf71df67809cf8a54f3ec57a72a6a"
   },
@@ -1424,7 +1424,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa remove-appxpackage, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece.","Toca em inicialização ou em chaves sensíveis do Windows."],
     "sourcePath": "bat-cmd/REMOVA TUDO DE UMA VEZ.bat",
     "sha256": "b4a493675be97afcb974a7c315656e041c2a36c22ee4f0b9f8dd698b8eae82ba"
@@ -1439,7 +1439,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Contém comandos que o painel não reconhece."],
     "sourcePath": "bat-cmd/REVERTA OS DEBLOATERS.bat",
     "sha256": "6e5edae23b046637035a588db1ac333db2d43eb3b9e6f200fd8a8712638eaee1"
@@ -1454,7 +1454,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa remove-appxpackage, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
     "sourcePath": "ps1/Remover_Desativar_IA_Windows.ps1",
     "sha256": "0d5ea451cae9dedbedeef86a01ece7d3c763b4cc792db1e7ad9dfb904ee2f382"
@@ -1469,7 +1469,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa net, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
     "sourcePath": "bat-cmd/SvcHost_Automatico_Jogos.bat",
     "sha256": "7b4c5933e777e51305b913f1536091cc31ec0434801199a76a5ddd5df9a8a429"
@@ -1619,7 +1619,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa format, net, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
     "sourcePath": "bat-cmd/RAM - Pagefile Compression Diagnostic.bat",
     "sha256": "6a13783f82cf3dc61c736ff160a533ef6cde7e37b58bf676d203847e81c29309"
@@ -2084,7 +2084,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa rd, sc, net, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
     "sourcePath": "bat-cmd/ativar serviçoes.bat",
     "sha256": "17d9ca2617aea5644939b5261dcac612d59e8ad9355c1eca6de1c370fb3c9fd8"
@@ -2190,7 +2190,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "approved": true,
     "requiresAdmin": false,
     "restore": "Sem desfazer: log e crash dump apagados não voltam.",
-    "notes": ["Apaga também os crash dumps: o histórico que um suporte de servidor pediria some junto.","Apaga também os crash dumps: o histórico que um suporte de servidor pediria some junto.","Apaga também os crash dumps: o histórico que um suporte de servidor pediria some junto.","Cada comando deste arquivo foi conferido um por um antes desta versão."],
+    "notes": ["Apaga também os crash dumps: o histórico que um suporte de servidor pediria some junto.","Apaga também os crash dumps: o histórico que um suporte de servidor pediria some junto.","Apaga também os crash dumps: o histórico que um suporte de servidor pediria some junto.","Apaga também os crash dumps: o histórico que um suporte de servidor pediria some junto.","Apaga também os crash dumps: o histórico que um suporte de servidor pediria some junto.","Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "bat-cmd/04 - Clean FiveM Logs and Crashes.bat",
     "sha256": "245ff36abe64e58564f89f7f71264efe41c61ced4c00086f9979e9a27ad61f13"
   },
@@ -2279,7 +2279,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa net, defrag, chkdsk, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
     "sourcePath": "bat-cmd/NEXUS SSD - TRIM Optimize CHKDSK.bat",
     "sha256": "f5f15362715534f6c182e47a94f9da4468f0969bda35269bb2a0a2997f3f2547"
@@ -2294,7 +2294,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "review",
     "approved": false,
     "requiresAdmin": true,
-    "restore": "Backup necessário antes de aplicar",
+    "restore": "Revisão necessária",
     "notes": ["Usa sc, net, schtasks, powercfg e outros, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
     "sourcePath": "bat-cmd/REVERTER otimizaçoes para SSD.bat",
     "sha256": "9a333aae114e5c6fbda7c33fcb012e2cc0193a7d0dd22a7acf04e16374849814"

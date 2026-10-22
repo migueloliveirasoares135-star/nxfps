@@ -118,12 +118,6 @@
       "file": "bat-cmd/Windows Calendar.bat",
       "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store."
     },
-    "windows-camera-bat": {
-      "sha256": "cd29ce382ffa45721df7bbb4de18627ba5fbf71df67809cf8a54f3ec57a72a6a",
-      "file": "bat-cmd/Windows Camera.bat",
-      "note": "Remove só o app Câmera, mas é ele que abre a câmera em notebook com reconhecimento facial.",
-      "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store."
-    },
     "windows-getstarted-bat": {
       "sha256": "a63084ba150c9a08b508de6362f1d01c0da266bd7f4dac9a11b968e2c9ea4034",
       "file": "bat-cmd/Windows Getstarted.bat",

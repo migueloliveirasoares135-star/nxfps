@@ -355,9 +355,7 @@ function writeClientManifest() {
       status: item.approved ? "live" : "review",
       approved: item.approved,
       requiresAdmin: item.requiresAdmin,
-      restore: item.approved
-        ? restoreLine
-        : (meta.restore ?? "Revisão necessária"),
+      restore: item.approved ? restoreLine : "Revisão necessária",
       notes: item.approved
         ? [
             ...(pin?.note ? [pin.note] : []),
