@@ -2,7 +2,7 @@
   "approvedAt": "2026-10-21",
   "approvedBy": "dono do NXFPS, nesta conversa: \"libera os 33 scripts aprovados\"",
   "source": "lote APROVAR de auditoria-scripts-bloqueados.md, conferido linha por linha",
-  "rule": "A trava é o SHA-256 do arquivo conferido. Isto libera 33 arquivos byte a byte, não um comando: trocou o arquivo, o hash deixa de bater e ele volta para bloqueado até uma revisão nova.",
+  "rule": "A trava é o SHA-256 do arquivo conferido: trocou o arquivo, o hash deixa de bater e ele volta para bloqueado até uma revisão nova. Esta tabela é uma decisão por arquivo, nunca por comando, e não passa por cima do veto do executor (aprovado_nao_pode_conter_comando_de_risco, src-tauri/src/executor.rs): dos 32 pins daqui, 23 apagam arquivos ou desinstalam app e seguem bloqueados até o dono decidir mexer nessa trava. Os 9 que liberam são os que só mudam configuração.",
   "items": {
     "42-cpu-maximo-desempenho-bat": {
       "sha256": "03a009403904493c6e5f4e07bb37bf3cced40abb568141f56b275cd68eb85fd5",

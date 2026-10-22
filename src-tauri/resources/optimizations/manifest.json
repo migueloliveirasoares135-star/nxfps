@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "executionPolicy": "allow-approved",
   "items": [
     {
@@ -128,7 +128,7 @@
       "type": "bat",
       "category": "Limpeza",
       "requiresAdmin": true,
-      "approved": true,
+      "approved": false,
       "sourcePath": "bat-cmd/13 - Cleaner PC.bat",
       "sha256": "f822980f05002b3702e694a1180ca4a3c8f6873831948be28200d1316e850140"
     },
@@ -168,7 +168,7 @@
       "type": "bat",
       "category": "Avançado",
       "requiresAdmin": true,
-      "approved": true,
+      "approved": false,
       "sourcePath": "bat-cmd/17 - Clear.bat",
       "sha256": "72b4a4ec88ee7be9fcb7da30af553821556db244b32df6907a9f6c0ea52bb2c5"
     },
@@ -238,7 +238,7 @@
       "type": "bat",
       "category": "Limpeza",
       "requiresAdmin": true,
-      "approved": true,
+      "approved": false,
       "sourcePath": "bat-cmd/24 - FPS Cleaner.bat",
       "sha256": "78b75517a623a9df098498351b3631de401abfcb12fc13fbf9b8f0e86ec24e79"
     },
@@ -308,7 +308,7 @@
       "type": "bat",
       "category": "Limpeza",
       "requiresAdmin": true,
-      "approved": true,
+      "approved": false,
       "sourcePath": "bat-cmd/31 - Limpar arquivos temporarios do pc.bat",
       "sha256": "03aacfc5afbf1229dc3387e12bd4f27792e6316911270c479f387a2d2920e083"
     },
@@ -338,7 +338,7 @@
       "type": "bat",
       "category": "Limpeza",
       "requiresAdmin": true,
-      "approved": true,
+      "approved": false,
       "sourcePath": "bat-cmd/34 - Limpeza.cmd",
       "sha256": "8ad2edc1aa6c9e52986e30a4bf344687a2b70c7b3ea623d4d8cd6503007b99a2"
     },
@@ -398,7 +398,7 @@
       "type": "bat",
       "category": "Limpeza",
       "requiresAdmin": true,
-      "approved": true,
+      "approved": false,
       "sourcePath": "bat-cmd/40 - Limpeza De Servioos.bat",
       "sha256": "13417a9f8069db2ef364fceb14ae8f7fe8677b33233d5a875ae279d50376fd89"
     },
@@ -798,7 +798,7 @@
       "type": "bat",
       "category": "Debloater",
       "requiresAdmin": true,
-      "approved": true,
+      "approved": false,
       "sourcePath": "bat-cmd/Desativar Copilot.bat",
       "sha256": "dc653f76418d9767127d038bce9f4473e5cf6442d4e7417e01844f97cc278435"
     },
@@ -808,7 +808,7 @@
       "type": "bat",
       "category": "Debloater",
       "requiresAdmin": true,
-      "approved": true,
+      "approved": false,
       "sourcePath": "bat-cmd/Desativar Cortana.bat",
       "sha256": "daa30a9e4b4a62ad6e7430b66db0c7af6a3df9934ad0639b61f42e9d0426c11f"
     },
@@ -818,7 +818,7 @@
       "type": "bat",
       "category": "Debloater",
       "requiresAdmin": true,
-      "approved": true,
+      "approved": false,
       "sourcePath": "bat-cmd/Windows 3Dbuilder.bat",
       "sha256": "7d5ec1e5dec5d84272e7c1cd9a897d470e0544eea5da05027badf29e7f68bc17"
     },
@@ -828,7 +828,7 @@
       "type": "bat",
       "category": "Debloater",
       "requiresAdmin": true,
-      "approved": true,
+      "approved": false,
       "sourcePath": "bat-cmd/Windows Alarms.bat",
       "sha256": "9f098bb76c5518845510d7343af41b322ce2e333f3a2383ae046a18e5a5e8706"
     },
@@ -838,7 +838,7 @@
       "type": "bat",
       "category": "Debloater",
       "requiresAdmin": true,
-      "approved": true,
+      "approved": false,
       "sourcePath": "bat-cmd/Windows Calendar.bat",
       "sha256": "9a7d207543a733acdbc14eb4a969d0a8fb137a6f17666d959f3247e9a8cc23ea"
     },
@@ -858,7 +858,7 @@
       "type": "bat",
       "category": "Debloater",
       "requiresAdmin": true,
-      "approved": true,
+      "approved": false,
       "sourcePath": "bat-cmd/Windows Getstarted.bat",
       "sha256": "a63084ba150c9a08b508de6362f1d01c0da266bd7f4dac9a11b968e2c9ea4034"
     },
@@ -868,7 +868,7 @@
       "type": "bat",
       "category": "Debloater",
       "requiresAdmin": true,
-      "approved": true,
+      "approved": false,
       "sourcePath": "bat-cmd/Windows Groove.bat",
       "sha256": "9dd1eafe9557eb91bc47e05717f2ca5604f951e976e28efb9ee315d18b004467"
     },
@@ -878,7 +878,7 @@
       "type": "bat",
       "category": "Debloater",
       "requiresAdmin": true,
-      "approved": true,
+      "approved": false,
       "sourcePath": "bat-cmd/Windows Messaging.bat",
       "sha256": "832f5b63e66b3093d0ff6a351531aca7d70598c18536fd58bed4a221c9399e51"
     },
@@ -888,7 +888,7 @@
       "type": "bat",
       "category": "Debloater",
       "requiresAdmin": true,
-      "approved": true,
+      "approved": false,
       "sourcePath": "bat-cmd/Windows Music.bat",
       "sha256": "f13b23a49fcd8c4506dd914cc98980d5fe4e40f1a7d8a8d850c873b40b3e9877"
     },
@@ -898,7 +898,7 @@
       "type": "bat",
       "category": "Debloater",
       "requiresAdmin": true,
-      "approved": true,
+      "approved": false,
       "sourcePath": "bat-cmd/Windows News.bat",
       "sha256": "67b742c50535b3ee6a5747b3bcf58ca26ed933de60deb4a0daf6f44fe416a148"
     },
@@ -908,7 +908,7 @@
       "type": "bat",
       "category": "Debloater",
       "requiresAdmin": true,
-      "approved": true,
+      "approved": false,
       "sourcePath": "bat-cmd/Windows Officehub.bat",
       "sha256": "88a2242a4e3572a27d4d413fc7dbf09164e502bd87b3abe756e22b93278097dd"
     },
@@ -918,7 +918,7 @@
       "type": "bat",
       "category": "Debloater",
       "requiresAdmin": true,
-      "approved": true,
+      "approved": false,
       "sourcePath": "bat-cmd/Windows People.bat",
       "sha256": "238a1f59d073ee01097ddfd907a33fd4f878b50a5a499b39008dd0e774969324"
     },
@@ -928,7 +928,7 @@
       "type": "bat",
       "category": "Debloater",
       "requiresAdmin": true,
-      "approved": true,
+      "approved": false,
       "sourcePath": "bat-cmd/Windows Phone.bat",
       "sha256": "65188832b32990dbedba03f8f69eb665a9d3ccdba96c37ac3406ca8d2ebe70a4"
     },
@@ -938,7 +938,7 @@
       "type": "bat",
       "category": "Debloater",
       "requiresAdmin": true,
-      "approved": true,
+      "approved": false,
       "sourcePath": "bat-cmd/Windows maps.bat",
       "sha256": "199daff9673b4f6abcd538fa6619a14622307fa3669508a50a826571601636bc"
     },
@@ -1438,7 +1438,7 @@
       "type": "bat",
       "category": "Jogos e latência",
       "requiresAdmin": false,
-      "approved": true,
+      "approved": false,
       "sourcePath": "bat-cmd/02 - Clean FiveM Main Cache.bat",
       "sha256": "03674b491547c6cdc377ab9c9887e4f5f9f5585509130f7d9aab1b23ca0929d4"
     },
@@ -1448,7 +1448,7 @@
       "type": "bat",
       "category": "Jogos e latência",
       "requiresAdmin": false,
-      "approved": true,
+      "approved": false,
       "sourcePath": "bat-cmd/03 - Clean FiveM Server Cache.bat",
       "sha256": "2245e4c378faad98e59b4e80a620459f1cc7d5caead300bc3724125872d3c9f7"
     },
@@ -1458,7 +1458,7 @@
       "type": "bat",
       "category": "Jogos e latência",
       "requiresAdmin": false,
-      "approved": true,
+      "approved": false,
       "sourcePath": "bat-cmd/04 - Clean FiveM Logs and Crashes.bat",
       "sha256": "245ff36abe64e58564f89f7f71264efe41c61ced4c00086f9979e9a27ad61f13"
     },

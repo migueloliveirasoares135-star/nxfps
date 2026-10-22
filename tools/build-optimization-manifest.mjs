@@ -123,6 +123,33 @@ const FORBIDDEN = [
   "chkdsk",
 ];
 
+// O executor tem uma rede de proteção escrita em Rust (aprovado_nao_pode_conter_comando_de_risco,
+// src-tauri/src/executor.rs): arquivo aprovado não pode apagar, desinstalar app, mexer em serviço
+// ou na inicialização. A liberação nominal é revisão arquivo por arquivo, não uma regra nova de
+// comando, então ela não passa por cima deste veto. A lista é a mesma do teste, com a mesma
+// fronteira de palavra, para as duas travas discordarem nunca.
+const VETOS = [
+  "bcdedit", "del /", "rd /", "rmdir", "takeown", "icacls", "reg delete", "netsh",
+  "dism", "diskpart", "shutdown", "taskkill", "sc config", "remove-appxpackage",
+];
+
+// `reg_dword /d` não é `rd /` e "ClearPageFileAtShutdown" não é `shutdown`: o verbo só conta no
+// início do texto ou depois de byte que não é letra, dígito, underscore ou ponto.
+const usaVeto = (text, comando) => {
+  const body = text.toLowerCase();
+  let index = body.indexOf(comando);
+  while (index !== -1) {
+    if (index === 0) return true;
+    const byte = body.charCodeAt(index - 1);
+    const dentroDePalavra =
+      (byte >= 97 && byte <= 122) || (byte >= 65 && byte <= 90) ||
+      (byte >= 48 && byte <= 57) || byte === 95 || byte === 46;
+    if (!dentroDePalavra) return true;
+    index = body.indexOf(comando, index + 1);
+  }
+  return false;
+};
+
 // Palavras que aparecem no meio de redirecionamento e variável e não são comandos.
 const NOISE =
   /^(?:\d*.?\d*|nul|&|eof|on|off|errorlevel|undefined|tmp|temp|result|value)$/i;
@@ -262,8 +289,15 @@ const items = previous.items.map(item => {
   const reasons =
     item.type === "reg" ? reviewRegistry(text) : reviewScript(text);
   const pin = REVIEWED.get(item.id);
-  const nominal = pin !== undefined && pin.sha256 === sha256;
-  if (pin !== undefined && !nominal)
+  // Varrido no texto inteiro, igual ao teste em Rust: um `del` dentro de um `if (del /q x)` também
+  // vetoa, e pino nenhum salva.
+  const vetos = VETOS.filter(bad => usaVeto(text, bad));
+  const nominal = pin !== undefined && pin.sha256 === sha256 && vetos.length === 0;
+  if (pin !== undefined && vetos.length)
+    reasons.push(
+      `veto do executor: usa ${vetos.join(", ")} (liberacao nominal nao cobre)`
+    );
+  if (pin !== undefined && pin.sha256 !== sha256 && !nominal)
     reasons.push(
       "liberacao nominal nao bate: o arquivo mudou depois da auditoria"
     );
@@ -403,14 +437,15 @@ if (process.argv.includes("--report")) {
     console.log(
       `  ${item.type.padEnd(4)} ${item.name.slice(0, 44).padEnd(46)} ${item.blockReasons.slice(0, 3).join("; ")}`
     );
-  // Um id na tabela que não chegou a aprovado = arquivo mudou desde a auditoria. Gritar aqui,
-  // porque o contrário é o cliente achar que a otimização está ligada.
+  // Um id na tabela que não chegou a aprovado tem dois motivos possíveis: o arquivo mudou desde a
+  // auditoria ou o veto do executor segurou ele. Gritar aqui, porque o contrário é o dono achar que
+  // liberou e o cliente ver a otimização bloqueada.
   const semValor = [...REVIEWED.keys()].filter(
     id => !items.find(item => item.id === id)?.nominal
   );
   if (semValor.length)
     console.log(
-      `\nLIBERACAO NOMINAL SEM VALOR (${semValor.length}): ${semValor.join(", ")}`
+      `\nLIBERACAO NOMINAL SEM VALOR (${semValor.length}, veto do executor ou arquivo mudou): ${semValor.join(", ")}`
     );
 } else {
   const clean = items.map(({ blockReasons, nominal, ...item }) => item);
