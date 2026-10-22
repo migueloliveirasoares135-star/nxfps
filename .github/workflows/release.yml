@@ -46,6 +46,12 @@ jobs:
         # crate inteiro panica se a pasta do painel ainda nao foi compilada.
         run: pnpm build:static
 
+      # A publica da licenca que embute no instalador tem de existir e ser a mesma do
+      # .env.production commitado. Release 1.0.1 saiu sem VITE_API_URL e matou o login de todo
+      # mundo; com a publica errada o cliente ativa, abre de novo e perde a licença (fail closed).
+      - name: Trava da chave de licença (bundle vs .env.production)
+        run: node tools/check-license-key.mjs
+
       - name: Testes do Rust (manifesto, allowlist, hash)
         working-directory: src-tauri
         run: cargo test --lib
@@ -61,7 +67,8 @@ jobs:
           # Chave privada do updater (gerada com `pnpm tauri signer generate`). NUNCA vai para o repositório.
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          # VITE_API_URL e a chave PUBLICA da licenca vao em client/.env.production (commitado).
+          # VITE_API_URL e a chave PUBLICA da licenca vao em .env.production, na RAIZ do repo
+          # (vite.config.ts define envDir para a raiz, nao para client/).
           # Ja houve release publicado com a chave errada porque o secret colado a mao estava velho.
         with:
           owner: migueloliveirasoares135-star
