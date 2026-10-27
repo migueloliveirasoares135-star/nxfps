@@ -251,13 +251,27 @@ export default function OptimizeAll({
           mark("optimize", "skip");
         } else {
           const failed = result.results.filter(row => !row.ok);
+          const considered = APPROVED_IDS.length - result.skipped.length;
           say(
-            `${result.applied} de ${APPROVED_IDS.length} ajustes aplicados${
+            `${result.applied} de ${considered} ajustes aplicados${
               result.backedUp
                 ? `, com ${result.backedUp} chave(s) de registro salvas antes`
                 : ""
             }.`
           );
+          if (result.skipped.length) {
+            say(
+              `${result.skipped.length} ajuste(s) pulados por não valerem para este PC:`
+            );
+            for (const row of result.skipped.slice(0, 6)) {
+              say(`Pulado — ${row.name}: ${row.detail}`);
+            }
+            if (result.skipped.length > 6) {
+              say(
+                `Outros ${result.skipped.length - 6} pulados pelo mesmo motivo.`
+              );
+            }
+          }
           for (const row of failed.slice(0, 4)) {
             say(`${row.name}: ${row.detail}`);
           }

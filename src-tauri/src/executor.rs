@@ -16,6 +16,28 @@ const MANIFEST_JSON: &str = include_str!("../resources/optimizations/manifest.js
 const SCRIPT_NAME: &str = "nxfps-optimize.ps1";
 const RESULT_NAME: &str = "nxfps-optimize.json";
 
+/// Os perfis de RAM escrevem a mesma chave; em fila, só o último valeria. Na rodada completa
+/// entra apenas o perfil que corresponde à memória instalada.
+const RAM_VARIANTS: [(&str, u64); 6] = [
+    ("1-4gb-ram-reg", 4),
+    ("2-6gb-ram-reg", 6),
+    ("3-8gb-ram-reg", 8),
+    ("4-12gb-ram-reg", 12),
+    ("5-16gb-ram-reg", 16),
+    ("6-32gb-ram-reg", 32),
+];
+const RAM_RESET_ID: &str = "8-reset-to-default-reg";
+const RAM_PLAN_ID: &str = "instalar-plano-nxfps-bat";
+/// Ajustes que só fazem sentido no tipo de disco certo; SSD e HDD juntos se anulam.
+const SSD_ONLY: [&str; 2] = ["ssd-bat", "habilitar-trim-bat"];
+const HDD_ONLY: [&str; 1] = ["hdd-bat"];
+
+#[derive(Clone, Copy)]
+enum RamPlan {
+    Chosen(&'static str, u64),
+    Unknown,
+}
+
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OptimizationAsset {
@@ -65,6 +87,7 @@ pub struct OptimizationOutcome {
 #[serde(rename_all = "camelCase")]
 pub struct OptimizationRun {
     pub results: Vec<OptimizationOutcome>,
+    pub skipped: Vec<OptimizationOutcome>,
     pub applied: usize,
     pub backed_up: usize,
     pub backup_dir: String,
@@ -278,18 +301,29 @@ if (-not $isAdmin) {
 $results = @()
 foreach ($job in $jobs) {
     $code = $null
+    $log = Join-Path $env:TEMP ('nxfps-log-' + $job.id + '.txt')
+    Remove-Item -Force -Path $log -ErrorAction SilentlyContinue
     if ($job.kind -eq 'reg') {
-        & reg.exe import $job.path *> $null
+        & reg.exe import $job.path *> $log
         $code = $LASTEXITCODE
     } elseif ($job.kind -eq 'ps1') {
-        & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $job.path *> $null
+        & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $job.path *> $log
         $code = $LASTEXITCODE
     } else {
-        $proc = Start-Process -FilePath $job.path -NoNewWindow -Wait -PassThru -RedirectStandardInput $nullFile `
-            -RedirectStandardOutput ($nullFile + '-' + $job.id + '.out') -RedirectStandardError ($nullFile + '-' + $job.id + '.err')
+        $err = $log + '.err'
+        $proc = Start-Process -FilePath $job.path -WorkingDirectory $job.cwd -NoNewWindow -Wait -PassThru `
+            -RedirectStandardInput $nullFile -RedirectStandardOutput $log -RedirectStandardError $err
         if ($proc) { $code = $proc.ExitCode } else { $code = -1 }
     }
-    $results += @{ id = $job.id; code = $code }
+    $note = ''
+    if (Test-Path -Path $log) {
+        $note = (@(Get-Content -Path $log -Tail 6 -ErrorAction SilentlyContinue) -join ' ').Trim()
+    }
+    if ($code -ne 0 -and (Test-Path -Path ($log + '.err'))) {
+        $note = (@(Get-Content -Path ($log + '.err') -Tail 6 -ErrorAction SilentlyContinue) -join ' ').Trim()
+    }
+    if ($note.Length -gt 260) { $note = $note.Substring($note.Length - 260) }
+    $results += @{ id = $job.id; code = $code; note = $note }
 }
 @{ canceled = $false; results = $results } | ConvertTo-Json -Compress -Depth 4 | Set-Content -Path $resultFile -Encoding UTF8
 Get-Content -Raw -Path $resultFile
@@ -302,10 +336,14 @@ fn runner_script(paths: &[PathBuf]) -> String {
         // em pastas diferentes e o resultado precisa voltar para a linha certa da tela.
         // As chaves do hashtable PowerShell precisam dobrar: `format!` lê `{ kind = ...` como
         // placeholder e o build inteiro morre ali se esquecer disso.
+        // O diretório do arquivo vira o diretório de trabalho: é o que o duplo clique faz e o que
+        // os .bat que chamam arquivos vizinhos esperam.
+        let parent = path.parent().map(|dir| dir.to_string_lossy().to_string()).unwrap_or_default();
         jobs.push_str(&format!(
-            "$jobs += @{{ kind = '{}'; path = {}; id = '{}' }}\n",
+            "$jobs += @{{ kind = '{}'; path = {}; cwd = {}; id = '{}' }}\n",
             kind_of(path),
             ps_quote(&path.to_string_lossy()),
+            ps_quote(&parent),
             index
         ));
     }
@@ -328,7 +366,14 @@ fn stamp() -> String {
 }
 
 /// Trilha do que foi rodado, para você conferir depois qual cliente aplicou o quê.
-fn audit(backup_dir: &str, applied: usize, backed_up: usize, canceled: bool, results: &[OptimizationOutcome]) {
+fn audit(
+    backup_dir: &str,
+    applied: usize,
+    backed_up: usize,
+    canceled: bool,
+    results: &[OptimizationOutcome],
+    skipped: &[OptimizationOutcome],
+) {
     let Ok(stamp_dir) = backup_root(&stamp()) else { return };
     let Some(parent) = stamp_dir.parent() else { return };
     if std::fs::create_dir_all(parent).is_err() {
@@ -339,6 +384,7 @@ fn audit(backup_dir: &str, applied: usize, backed_up: usize, canceled: bool, res
         "backupDir": backup_dir,
         "aplicados": applied,
         "chavesSalvas": backed_up,
+        "pulados": skipped,
         "cancelado": canceled,
         "resultados": results,
     });
@@ -376,6 +422,125 @@ fn outcome(id: &str, name: &str, ok: bool, detail: String) -> OptimizationOutcom
     OptimizationOutcome { id: id.to_string(), name: name.to_string(), ok, detail }
 }
 
+/// Menor perfil que ainda cobre a RAM instalada; acima de 32 GB fica o de 32 GB.
+fn pick_ram_id(ram_gb: u64) -> &'static str {
+    RAM_VARIANTS
+        .iter()
+        .find(|(_, capacity)| ram_gb <= *capacity)
+        .map(|(id, _)| *id)
+        .unwrap_or(RAM_VARIANTS[RAM_VARIANTS.len() - 1].0)
+}
+
+fn is_ram_asset(id: &str) -> bool {
+    id == RAM_RESET_ID || RAM_VARIANTS.iter().any(|(variant, _)| *variant == id)
+}
+
+fn is_disk_asset(id: &str) -> bool {
+    SSD_ONLY.contains(&id) || HDD_ONLY.contains(&id)
+}
+
+/// O que a rodada em lote pula — e o motivo mostrado na tela. Escolha individual nunca é
+/// filtrada: se você marcou aquele arquivo, ele roda.
+fn profile_skip(id: &str, bulk: bool, ram: Option<RamPlan>, disk: Option<bool>) -> Option<String> {
+    if !bulk {
+        return None;
+    }
+    if id == RAM_RESET_ID {
+        return Some("Script de restauração: não entra na rodada automática".to_string());
+    }
+    if is_ram_asset(id) {
+        match ram {
+            Some(RamPlan::Chosen(chosen, ram_gb)) => {
+                if id != chosen {
+                    let capacity = RAM_VARIANTS
+                        .iter()
+                        .find(|(variant, _)| *variant == id)
+                        .map(|(_, capacity)| *capacity)
+                        .unwrap_or(0);
+                    return Some(format!("Perfil para {capacity} GB; este PC tem {ram_gb} GB"));
+                }
+            }
+            Some(RamPlan::Unknown) => {
+                return Some("Não foi possível ler a RAM instalada; perfil pulado".to_string());
+            }
+            None => {}
+        }
+    }
+    match disk {
+        Some(true) if HDD_ONLY.contains(&id) => {
+            Some("Ajuste de HDD; o disco do sistema é SSD".to_string())
+        }
+        Some(false) if SSD_ONLY.contains(&id) => {
+            Some("Ajuste de SSD; o disco do sistema é HDD".to_string())
+        }
+        _ => None,
+    }
+}
+
+fn total_ram_gb() -> Option<u64> {
+    let value = pwsh::run_json(&pwsh::script(
+        "$c = Get-CimInstance Win32_ComputerSystem; if ($c) { @{ gb = [int][math]::Round($c.TotalPhysicalMemory / 1GB) } | ConvertTo-Json -Compress }",
+    ))
+    .ok()?;
+    value
+        .get("gb")
+        .and_then(serde_json::Value::as_i64)
+        .filter(|gb| *gb > 0)
+        .map(|gb| gb as u64)
+}
+
+fn system_disk_is_ssd() -> Option<bool> {
+    let value = pwsh::run_json(&pwsh::script(
+        "$d = Get-Partition -DriveLetter C -ErrorAction SilentlyContinue | Get-Disk -ErrorAction SilentlyContinue | Get-PhysicalDisk -ErrorAction SilentlyContinue | Select-Object -First 1; if ($d) { @{ media = [string]$d.MediaType; bus = [string]$d.BusType } | ConvertTo-Json -Compress }",
+    ))
+    .ok()?;
+    // A Storage module devolve o tipo como texto ("SSD"/"HDD") nas versões novas e como número
+    // em algumas instalações antigas; NVMe às vezes fica "Unspecified" e só o barramento denuncia.
+    let media = value
+        .get("media")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let bus = value
+        .get("bus")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    match media.as_str() {
+        "ssd" | "4" => Some(true),
+        "hdd" | "3" => Some(false),
+        _ if bus == "nvme" || bus == "17" => Some(true),
+        _ => None,
+    }
+}
+
+fn active_power_scheme() -> Option<String> {
+    let value = pwsh::run_json(&pwsh::script(
+        "$line = (powercfg.exe /getactivescheme) -join ' '; if ($line) { @{ scheme = $line.Trim() } | ConvertTo-Json -Compress }",
+    ))
+    .ok()?;
+    value.get("scheme").and_then(serde_json::Value::as_str).map(str::to_string)
+}
+
+fn svchost_threshold() -> Option<u64> {
+    let value = pwsh::run_json(&pwsh::script(
+        "$v = (Get-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Control' -Name 'SvcHostSplitThresholdInKB' -ErrorAction SilentlyContinue).SvcHostSplitThresholdInKB; if ($null -ne $v) { @{ value = [int64]$v } | ConvertTo-Json -Compress }",
+    ))
+    .ok()?;
+    value.get("value").and_then(serde_json::Value::as_i64).filter(|v| *v >= 0).map(|v| v as u64)
+}
+
+/// "Plano de energia ... (nxFPS MAXIMO)" vira "nxFPS MAXIMO"; sem parênteses devolve o texto.
+fn scheme_name(text: &str) -> String {
+    text.split('(')
+        .nth(1)
+        .and_then(|rest| rest.split(')').next())
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .unwrap_or(text)
+        .to_string()
+}
+
 fn run_ids(app: tauri::AppHandle, ids: Vec<String>) -> Result<OptimizationRun, String> {
     let data = manifest()?;
     let root = resource_root(&app)?;
@@ -384,10 +549,29 @@ fn run_ids(app: tauri::AppHandle, ids: Vec<String>) -> Result<OptimizationRun, S
     std::fs::create_dir_all(&backup_dir)
         .map_err(|_| "Não foi possível criar a pasta de backup".to_string())?;
 
+    // Rodada em lote: os perfis de RAM e o par SSD/HDD são mutuamente exclusivos. Rodar os seis
+    // perfis em fila deixaria só o último valendo, e o "reset" no fim desfazia o ajuste em silêncio.
+    let bulk = ids.len() > 1;
+    let ram_plan = if bulk && ids.iter().any(|id| is_ram_asset(id)) {
+        Some(match total_ram_gb() {
+            Some(gb) => RamPlan::Chosen(pick_ram_id(gb), gb),
+            None => RamPlan::Unknown,
+        })
+    } else {
+        None
+    };
+    let disk = if bulk && ids.iter().any(|id| is_disk_asset(id)) {
+        system_disk_is_ssd()
+    } else {
+        None
+    };
+
     let mut results: Vec<OptimizationOutcome> = Vec::new();
+    let mut skipped: Vec<OptimizationOutcome> = Vec::new();
     let mut paths: Vec<PathBuf> = Vec::new();
     let mut names: Vec<(String, String)> = Vec::new();
     let mut backed_up = 0usize;
+    let mut expected_memory: Option<(&'static str, u64)> = None;
 
     for (position, id) in ids.iter().enumerate() {
         let asset = match find_asset(&data, id) {
@@ -401,6 +585,10 @@ fn run_ids(app: tauri::AppHandle, ids: Vec<String>) -> Result<OptimizationRun, S
             results.push(outcome(&asset.id, &asset.name, false, reason));
             continue;
         }
+        if let Some(reason) = profile_skip(&asset.id, bulk, ram_plan, disk) {
+            skipped.push(outcome(&asset.id, &asset.name, false, reason));
+            continue;
+        }
         let path = match verified_file(&root, &asset) {
             Ok(path) => path,
             Err(error) => {
@@ -408,6 +596,12 @@ fn run_ids(app: tauri::AppHandle, ids: Vec<String>) -> Result<OptimizationRun, S
                 continue;
             }
         };
+
+        if let Some(RamPlan::Chosen(chosen, ram_gb)) = ram_plan {
+            if asset.id == chosen {
+                expected_memory = Some((chosen, ram_gb * 1024 * 1024));
+            }
+        }
 
         let bytes = std::fs::read(&path).unwrap_or_default();
         for (index, key) in keys_touched(&bytes, &asset.asset_type).into_iter().enumerate() {
@@ -423,7 +617,14 @@ fn run_ids(app: tauri::AppHandle, ids: Vec<String>) -> Result<OptimizationRun, S
     }
 
     if paths.is_empty() {
-        return Ok(OptimizationRun { results, applied: 0, backed_up, backup_dir: String::new(), canceled: false });
+        return Ok(OptimizationRun {
+            results,
+            skipped,
+            applied: 0,
+            backed_up,
+            backup_dir: String::new(),
+            canceled: false,
+        });
     }
 
     let script = std::env::temp_dir().join(SCRIPT_NAME);
@@ -435,30 +636,76 @@ fn run_ids(app: tauri::AppHandle, ids: Vec<String>) -> Result<OptimizationRun, S
     let canceled = output.get("canceled").and_then(serde_json::Value::as_bool).unwrap_or(true);
     let rows = output.get("results").and_then(serde_json::Value::as_array).cloned().unwrap_or_default();
 
+    // O plano de energia é o único ajuste que dá para conferir de fora: ou o Windows está com o
+    // nxFPS ativo, ou o script não chegou lá — não basta o .bat ter devolvido zero.
+    let plan_requested = names.iter().any(|(id, _)| id == RAM_PLAN_ID);
+    let scheme = if plan_requested && !canceled { active_power_scheme() } else { None };
+
     let mut applied = 0usize;
     for (index, (id, name)) in names.iter().enumerate() {
         let wanted = index.to_string();
-        let code = rows.iter().find_map(|row| {
-            if row.get("id").and_then(serde_json::Value::as_str) == Some(wanted.as_str()) {
-                row.get("code").and_then(serde_json::Value::as_i64)
-            } else {
-                None
-            }
-        });
-        let ok = !canceled && code == Some(0);
-        if ok {
-            applied += 1;
-        }
-        let detail = if canceled {
+        let row = rows
+            .iter()
+            .find(|row| row.get("id").and_then(serde_json::Value::as_str) == Some(wanted.as_str()));
+        let code = row.and_then(|row| row.get("code")).and_then(serde_json::Value::as_i64);
+        let note = row
+            .and_then(|row| row.get("note"))
+            .and_then(serde_json::Value::as_str)
+            .map(|text| text.split_whitespace().collect::<Vec<_>>().join(" "))
+            .unwrap_or_default();
+
+        let mut ok = !canceled && code == Some(0);
+        let mut detail = if canceled {
             "Você fechou a janela de administração, então nada foi aplicado.".to_string()
         } else if code.is_none() {
             "O Windows não confirmou esta otimização".to_string()
         } else if ok {
             "Aplicado".to_string()
-        } else {
+        } else if note.is_empty() {
             format!("O Windows devolveu o código {}", code.unwrap_or(-1))
+        } else {
+            format!("O Windows devolveu o código {}: {note}", code.unwrap_or(-1))
         };
+
+        if ok && id == RAM_PLAN_ID {
+            match scheme.as_deref() {
+                Some(text) if text.to_ascii_lowercase().contains("nxfps") => {
+                    detail = format!("Plano de energia ativo: {}", scheme_name(text));
+                }
+                Some(text) => {
+                    ok = false;
+                    detail = format!("O script terminou, mas o plano ativo continua {}", scheme_name(text));
+                }
+                None => detail = "Aplicado; não foi possível reler o plano ativo".to_string(),
+            }
+        }
+
+        if ok {
+            applied += 1;
+        }
         results.push(outcome(id, name, ok, detail));
+    }
+
+    // Prova de que o .reg entrou: relê a chave que o perfil de RAM acabou de escrever.
+    if let Some((ram_id, expected_kb)) = expected_memory {
+        if !canceled {
+            if let Some(row) = results.iter_mut().find(|row| row.id == ram_id && row.ok) {
+                match svchost_threshold() {
+                    Some(actual) if actual != expected_kb => {
+                        row.ok = false;
+                        row.detail =
+                            format!("O registro ficou em {actual} KB; o perfil pedia {expected_kb} KB.");
+                        applied = applied.saturating_sub(1);
+                    }
+                    Some(actual) => {
+                        row.detail = format!("Aplicado e conferido no registro ({actual} KB).");
+                    }
+                    None => {
+                        row.detail = "Aplicado; não foi possível reler a chave para conferir.".to_string();
+                    }
+                }
+            }
+        }
     }
 
     // Uma rodada que não escreveu chave de registro nenhuma não tem o que reimportar: o que o painel
@@ -472,12 +719,13 @@ fn run_ids(app: tauri::AppHandle, ids: Vec<String>) -> Result<OptimizationRun, S
     };
     let run = OptimizationRun {
         results,
+        skipped,
         applied,
         backed_up,
         backup_dir: kept.clone(),
         canceled,
     };
-    audit(&kept, applied, backed_up, canceled, &run.results);
+    audit(&kept, applied, backed_up, canceled, &run.results, &run.skipped);
     Ok(run)
 }
 
@@ -652,5 +900,55 @@ mod tests {
         assert!(body.is_ascii(), "o script gerado tem caractere fora do ASCII");
         assert!(body.contains("$jobs += @{ kind = 'reg';"));
         assert!(body.contains("-Verb RunAs"));
+        assert!(body.contains("cwd = 'C:\\Recursos'"));
+    }
+
+    #[test]
+    fn perfil_de_ram_segue_a_memoria_instalada() {
+        assert_eq!(pick_ram_id(2), "1-4gb-ram-reg");
+        assert_eq!(pick_ram_id(4), "1-4gb-ram-reg");
+        assert_eq!(pick_ram_id(7), "3-8gb-ram-reg");
+        assert_eq!(pick_ram_id(12), "4-12gb-ram-reg");
+        assert_eq!(pick_ram_id(16), "5-16gb-ram-reg");
+        assert_eq!(pick_ram_id(24), "6-32gb-ram-reg");
+        assert_eq!(pick_ram_id(64), "6-32gb-ram-reg");
+    }
+
+    #[test]
+    fn rodada_em_lote_pula_perfis_que_nao_sao_do_pc() {
+        let ram = Some(RamPlan::Chosen("5-16gb-ram-reg", 16));
+        assert!(profile_skip("1-4gb-ram-reg", true, ram, None).is_some());
+        assert!(profile_skip("6-32gb-ram-reg", true, ram, None).is_some());
+        assert!(profile_skip("5-16gb-ram-reg", true, ram, None).is_none());
+        assert!(profile_skip(RAM_RESET_ID, true, ram, None).is_some());
+        // Escolha individual não é filtrada: o reset continua disponível para quem marcar.
+        assert!(profile_skip(RAM_RESET_ID, false, ram, None).is_none());
+        assert!(profile_skip("1-4gb-ram-reg", false, ram, None).is_none());
+    }
+
+    #[test]
+    fn rodada_em_lote_respeita_o_disco_do_sistema() {
+        assert!(profile_skip("ssd-bat", true, None, Some(true)).is_none());
+        assert!(profile_skip("habilitar-trim-bat", true, None, Some(true)).is_none());
+        assert!(profile_skip("hdd-bat", true, None, Some(true)).is_some());
+        assert!(profile_skip("hdd-bat", true, None, Some(false)).is_none());
+        assert!(profile_skip("ssd-bat", true, None, Some(false)).is_some());
+        assert!(profile_skip("hdd-bat", false, None, Some(true)).is_none());
+    }
+
+    #[test]
+    fn ram_desconhecida_pula_so_os_perfis() {
+        let ram = Some(RamPlan::Unknown);
+        assert!(profile_skip("3-8gb-ram-reg", true, ram, None).is_some());
+        assert!(profile_skip("15-clear-dns-cache-ping-improve-cmd", true, ram, None).is_none());
+    }
+
+    #[test]
+    fn nome_do_plano_sai_dos_parenteses() {
+        assert_eq!(
+            scheme_name("Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (nxFPS MAXIMO)"),
+            "nxFPS MAXIMO"
+        );
+        assert_eq!(scheme_name("texto sem parenteses"), "texto sem parenteses");
     }
 }

@@ -20,6 +20,7 @@ export type OptimizationOutcome = {
 
 export type OptimizationRun = {
   results: OptimizationOutcome[];
+  skipped: OptimizationOutcome[];
   applied: number;
   backedUp: number;
   backupDir: string;
