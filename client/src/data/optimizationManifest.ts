@@ -905,21 +905,6 @@ export const optimizationManifest: OptimizationAsset[] = [
     "sha256": "4d886b1cc37e7830c1c85ab34020bb63781d459e759225f12ba38ef24ce96862"
   },
   {
-    "id": "18-desativar-power-throttling-reg",
-    "name": "18 - Desativar Power Throttling.reg",
-    "type": "reg",
-    "category": "Avançado",
-    "summary": "Pacote de ajustes avançados aguardando análise individual.",
-    "risk": "alto",
-    "status": "live",
-    "approved": true,
-    "requiresAdmin": true,
-    "restore": "Backup das chaves afetadas é criado antes de aplicar",
-    "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
-    "sourcePath": "reg/18 - Desativar Power Throttling.reg",
-    "sha256": "e37848e938cb7bb4b9a4fb0037eb74d0dec9d673c8791c7c1a55b863da3e600f"
-  },
-  {
     "id": "19-desativar-gamedvr-appcapture-reg",
     "name": "19 - Desativar_GameDVR_AppCapture.reg",
     "type": "reg",
