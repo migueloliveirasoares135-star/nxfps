@@ -148,6 +148,16 @@ export const appRouter = router({
         }
         const result = await activateLicense(input.key, input.hwid);
         if (result.ok) {
+          if (result.released.length > 0) {
+            await writeAudit({
+              actor: "cliente",
+              action: "license.replaced",
+              licenseId: result.license.id,
+              licenseKey: result.license.key,
+              detail: `mesmo HWID liberou: ${result.released.join(", ")}`,
+              ip,
+            });
+          }
           const token = await signLicenseToken({
             key: result.license.key,
             hwid: result.license.hwid ?? input.hwid,

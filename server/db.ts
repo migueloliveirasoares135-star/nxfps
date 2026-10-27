@@ -93,7 +93,7 @@ export async function getUserByOpenId(openId: string) {
 export type License = typeof licenses.$inferSelect;
 
 export type ActivationResult =
-  | { ok: true; license: License }
+  | { ok: true; license: License; released: string[] }
   | { ok: false; code: "DATABASE_UNAVAILABLE" | "NOT_FOUND" | "REVOKED" | "EXPIRED" | "HWID_MISMATCH" };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -144,7 +144,32 @@ export async function activateLicense(rawKey: string, hwid: string): Promise<Act
   if (!updated) return { ok: false, code: "NOT_FOUND" };
   if (updated.status === "Revogada") return { ok: false, code: "REVOKED" };
   if (updated.hwid !== normalizedHwid) return { ok: false, code: "HWID_MISMATCH" };
-  return { ok: true, license: updated };
+
+  // Um painel, uma key: qualquer outra key ativa nesse mesmo HWID volta a Pendente.
+  // expiresAt é preservado para não reiniciar o prazo de keys cobradas por tempo.
+  const others = await db.select({ key: licenses.key }).from(licenses).where(and(
+    eq(licenses.hwid, normalizedHwid),
+    ne(licenses.id, updated.id),
+    eq(licenses.status, "Ativa"),
+  ));
+  if (others.length > 0) {
+    await db.update(licenses).set({ status: "Pendente", hwid: null, lastSeenAt: now }).where(and(
+      eq(licenses.hwid, normalizedHwid),
+      ne(licenses.id, updated.id),
+      eq(licenses.status, "Ativa"),
+    ));
+  }
+
+  // Confere de novo: em ativações simultâneas de keys diferentes no mesmo HWID,
+  // a liberação de um lado pode ter desfeito o vínculo recém-criado do outro.
+  const [finalLicense] = await db.select().from(licenses).where(eq(licenses.id, updated.id)).limit(1);
+  if (!finalLicense) return { ok: false, code: "NOT_FOUND" };
+  if (finalLicense.status === "Revogada") return { ok: false, code: "REVOKED" };
+  if (finalLicense.status !== "Ativa" || finalLicense.hwid !== normalizedHwid) {
+    return { ok: false, code: "HWID_MISMATCH" };
+  }
+
+  return { ok: true, license: finalLicense, released: others.map((other) => other.key) };
 }
 
 export type DeactivationResult =
@@ -220,7 +245,14 @@ export async function createLicense(plan: "Essencial" | "Pro" | "Ultimate", dura
 export async function resetLicenseHwid(id: number) {
   const db = await getDb();
   if (!db) throw new Error("Database is not available");
-  await db.update(licenses).set({ hwid: null, lastSeenAt: null }).where(eq(licenses.id, id));
+  const [license] = await db.select().from(licenses).where(eq(licenses.id, id)).limit(1);
+  if (!license) return undefined;
+  const expired = Boolean(license.expiresAt && license.expiresAt.getTime() <= Date.now());
+  await db.update(licenses).set({
+    hwid: null,
+    lastSeenAt: null,
+    status: license.status === "Revogada" ? "Revogada" : expired ? "Expirada" : "Pendente",
+  }).where(eq(licenses.id, id));
   const [row] = await db.select().from(licenses).where(eq(licenses.id, id)).limit(1);
   return row;
 }
