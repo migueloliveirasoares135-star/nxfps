@@ -1119,6 +1119,83 @@
   font-size: 8px;
   line-height: 1.6;
 }
+/* Aviso animado de fim de rodada, exibido assim que "Otimiza tudo" termina. */
+.optimize-all-done {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-top: 18px;
+  padding: 15px 16px;
+  border: 1px solid #4a4a4a;
+  border-radius: 11px;
+  background:
+    linear-gradient(
+      120deg,
+      rgba(255, 255, 255, 0.07),
+      rgba(255, 255, 255, 0.015) 62%
+    );
+  animation: nxfps-done-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.optimize-all-done-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 50%;
+  color: #0d0d0d;
+  background: #f2f2f2;
+  box-shadow: 0 0 26px rgba(255, 255, 255, 0.16);
+}
+.optimize-all-done-mark::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  animation: nxfps-done-ring 2.2s 0.35s ease-out infinite;
+}
+.optimize-all-done strong {
+  display: block;
+  color: #f2f2f2;
+  font-size: 12px;
+  letter-spacing: -0.2px;
+}
+.optimize-all-done small {
+  display: block;
+  margin-top: 4px;
+  color: #8f8f8f;
+  font-size: 9px;
+  line-height: 1.55;
+}
+@keyframes nxfps-done-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes nxfps-done-ring {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.65;
+  }
+  70%,
+  100% {
+    transform: scale(1.32);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .optimize-all-done,
+  .optimize-all-done-mark::after {
+    animation: none;
+  }
+}
 
 @media (max-width: 900px) {
   .display-layout,

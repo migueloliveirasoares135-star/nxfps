@@ -99,6 +99,13 @@ export default function OptimizeAll({
   const [undoBusy, setUndoBusy] = useState(false);
   const [confirm, setConfirm] = useState<"run" | "undo" | null>(null);
 
+  const finishedCount = blueprint.filter(
+    step => state[step.key] === "done"
+  ).length;
+  const skippedCount = blueprint.filter(
+    step => state[step.key] === "skip"
+  ).length;
+
   const mark = (key: string, value: StepState) =>
     setState(current => ({ ...current, [key]: value }));
   const say = (text: string) => setLines(current => [...current, text]);
@@ -348,9 +355,27 @@ export default function OptimizeAll({
           ) : (
             <ChevronRight size={17} />
           )}{" "}
-          {running ? "Rodando" : "Rodar agora"}
+          {running ? "Rodando" : done ? "Rodar de novo" : "Rodar agora"}
         </button>
       </div>
+
+      {done && (
+        <div className="optimize-all-done" role="status" aria-live="polite">
+          <span className="optimize-all-done-mark">
+            <Check size={18} />
+          </span>
+          <div>
+            <strong>Otimização completa</strong>
+            <small>
+              {finishedCount} de {blueprint.length} etapas concluídas
+              {skippedCount
+                ? ` · ${skippedCount} sem ação neste PC`
+                : ""}
+              . O relatório da rodada está logo abaixo.
+            </small>
+          </div>
+        </div>
+      )}
 
       <div className="optimize-all-steps">
         {blueprint.map(step => {
