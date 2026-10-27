@@ -51,6 +51,7 @@ import {
   windowAction,
 } from "@/lib/desktopWindow";
 import UpdatePanel from "@/components/UpdatePanel";
+import UpdateChip from "@/components/UpdateChip";
 import PanelConfirm from "@/components/PanelConfirm";
 import { checkForUpdate, getAppVersion, installUpdate } from "@/lib/updater";
 import { clearLicense } from "@/lib/license";
@@ -1347,6 +1348,7 @@ export default function ClientPanel() {
             </button>
           ))}
         </nav>
+        <UpdateChip />
         <div className="client-status">
           <span className="white-dot" />
           <div>

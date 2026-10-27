@@ -1676,6 +1676,41 @@ h1 span {
   font-size: 10px;
   font-weight: 600;
 }
+.client-update {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 9px 0;
+  padding: 9px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 9px;
+  color: #0d0d0d;
+  background: #efefef;
+  font-size: 9px;
+  font-weight: 800;
+  text-align: left;
+  animation: nxfps-update-in 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.client-update:hover:not(:disabled) {
+  background: #fff;
+}
+.client-update:disabled {
+  opacity: 0.8;
+  cursor: progress;
+}
+.client-update svg {
+  flex: 0 0 auto;
+}
+@keyframes nxfps-update-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 .client-status {
   display: flex;
   align-items: center;
@@ -1761,6 +1796,7 @@ h1 span {
 /* Entrada de cada aba: leve zoom, subida e blocos em cascata. */
 .client-page {
   flex: 1;
+  min-height: 0;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -1815,7 +1851,8 @@ h1 span {
   .client-page,
   .client-page > .client-content > *,
   .client-nav button.active svg,
-  .client-nav button.active::after {
+  .client-nav button.active::after,
+  .client-update {
     animation: none;
   }
   .action-card,
