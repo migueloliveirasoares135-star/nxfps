@@ -31,7 +31,6 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
-  UserRound,
   Zap,
 } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
@@ -1413,9 +1412,6 @@ export default function ClientPanel() {
                 </div>
               )}
             </div>
-            <span className="client-user">
-              <UserRound size={15} /> Admin
-            </span>
             {isDesktopApp() && (
               <div className="window-controls">
                 <button
