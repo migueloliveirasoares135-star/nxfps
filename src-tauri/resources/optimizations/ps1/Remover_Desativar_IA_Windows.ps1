@@ -12,13 +12,7 @@ function Write-INFO($m) { Write-Host "[INFO] $m" -ForegroundColor Cyan }
 function Write-WARN($m) { Write-Host "[AVISO] $m" -ForegroundColor Yellow }
 function Write-FAIL($m) { Write-Host "[ERRO] $m" -ForegroundColor Red }
 
-# Elevar para Administrador
-$principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
-if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-    Write-INFO "Abrindo novamente como Administrador..."
-    Start-Process powershell.exe -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
-    exit
-}
+# O painel nxFPS ja abre a rodada elevada e sem janela: este arquivo nao pede elevacao de novo.
 
 Clear-Host
 Write-Host "============================================================"
@@ -378,4 +372,4 @@ Write-WARN "Observacao: alguns recursos de IA fazem parte de componentes"
 Write-WARN "compartilhados do Windows. O script nao apaga pacotes criticos"
 Write-WARN "do sistema; nesses casos ele desativa a funcao/politica."
 Write-Host ""
-Read-Host "Pressione ENTER para fechar"
+exit 0

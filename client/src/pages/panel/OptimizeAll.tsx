@@ -10,6 +10,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import PanelConfirm from "@/components/PanelConfirm";
 import {
+  applyProfile,
   CLEANUP_GROUPS,
   eraseTempFiles,
   formatBytes,
@@ -17,6 +18,7 @@ import {
   nativeAvailable,
   readFiveM,
   readLiveUsage,
+  readProfile,
   readServices,
   readSystemInfo,
   repairServices,
@@ -54,6 +56,11 @@ const blueprint = [
     key: "scan",
     label: "Ler o PC",
     detail: "Processador, vídeo, memória e disco",
+  },
+  {
+    key: "gpu",
+    label: "Ajustar o painel da placa",
+    detail: "NVIDIA aplica sozinho; AMD mostra o passo a passo",
   },
   {
     key: "clean",
@@ -120,6 +127,36 @@ export default function OptimizeAll({
         `Não deu para ler o sistema: ${error instanceof Error ? error.message : "erro do Windows"}.`
       );
       mark("scan", "skip");
+    }
+
+    mark("gpu", "run");
+    try {
+      const profile = await readProfile();
+      if (profile.vendor === "nvidia" && profile.available) {
+        const applied = await applyProfile();
+        say(
+          `Painel NVIDIA: ${applied.appliedCount} de ${applied.items.length} ajustes 3D ativos, com backup para desfazer.`
+        );
+        mark("gpu", "done");
+      } else if (profile.vendor === "amd") {
+        say(
+          "Placa AMD: o Adrenalin não aceita escrita segura pelo painel. O plano completo está na aba Placa de vídeo."
+        );
+        mark("gpu", "skip");
+      } else if (profile.vendor === "intel") {
+        say(
+          "Placa Intel: o ajuste fica no centro de controladores da Intel; o painel 3D automático não existe."
+        );
+        mark("gpu", "skip");
+      } else {
+        say("Nenhuma placa NVIDIA ou AMD detectada para ajustar automaticamente.");
+        mark("gpu", "skip");
+      }
+    } catch (error) {
+      say(
+        `Painel da placa não ajustado: ${error instanceof Error ? error.message : "erro do Windows"}.`
+      );
+      mark("gpu", "skip");
     }
 
     mark("clean", "run");
@@ -297,8 +334,8 @@ export default function OptimizeAll({
           <div className="client-kicker">UMA PASSADA SÓ</div>
           <h2>Otimiza tudo</h2>
           <p>
-            Diagnóstico, temporários, serviços e os {APPROVED_IDS.length}{" "}
-            ajustes revisados em sequência.
+            Diagnóstico, painel da placa, temporários, serviços e os{" "}
+            {APPROVED_IDS.length} ajustes revisados em sequência.
           </p>
         </div>
         <button
@@ -377,15 +414,18 @@ export default function OptimizeAll({
         title="Deixar o PC no máximo?"
         description={
           <>
-            Vou ler o PC, limpar os temporários do seu usuário, reativar os
-            serviços parados, aplicar os {APPROVED_IDS.length} ajustes revisados
+            Vou ler o PC, ajustar o painel da placa, limpar os temporários do seu
+            usuário, reativar os serviços parados, aplicar os{" "}
+            {APPROVED_IDS.length} ajustes revisados (aparência, input lag,
+            debloat, remoção de IA, svchost por RAM, SSD/HDD e plano de energia)
             e medir o cache do FiveM. O Windows vai pedir administração.
           </>
         }
         points={[
-          "Processador, vídeo, memória e disco são lidos primeiro.",
+          "O painel NVIDIA é aplicado sozinho; na AMD o passo a passo do Adrenalin fica na aba Placa de vídeo.",
           "Só os temporários do seu usuário são apagados.",
-          "Cada ajuste revisado passa pelo backup antes de escrever.",
+          "Cada chave de registro é exportada para backup antes de escrever.",
+          "Debloat e remoção de IA rodam uma vez; apps removidos voltam pela Microsoft Store.",
           "O cache do FiveM é medido, nunca apagado por esta passada.",
         ]}
         footnote={

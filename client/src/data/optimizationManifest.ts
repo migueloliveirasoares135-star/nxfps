@@ -1196,13 +1196,13 @@ export const optimizationManifest: OptimizationAsset[] = [
     "category": "Debloater",
     "summary": "Remove ou desativa aplicativos pré-instalados e telemetria do Windows.",
     "risk": "alto",
-    "status": "review",
-    "approved": false,
+    "status": "live",
+    "approved": true,
     "requiresAdmin": true,
-    "restore": "Revisão necessária",
-    "notes": ["Usa remove-appxpackage, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
+    "restore": "Backup das chaves afetadas é criado antes de aplicar",
+    "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "bat-cmd/Desativar Cortana.bat",
-    "sha256": "daa30a9e4b4a62ad6e7430b66db0c7af6a3df9934ad0639b61f42e9d0426c11f"
+    "sha256": "4609ffb26d7e8a8178f4320ff2274eb888e1195f6484dc3454c11487f57ba845"
   },
   {
     "id": "windows-3dbuilder-bat",
@@ -1211,13 +1211,13 @@ export const optimizationManifest: OptimizationAsset[] = [
     "category": "Debloater",
     "summary": "Remove ou desativa aplicativos pré-instalados e telemetria do Windows.",
     "risk": "alto",
-    "status": "review",
-    "approved": false,
+    "status": "live",
+    "approved": true,
     "requiresAdmin": true,
-    "restore": "Revisão necessária",
-    "notes": ["Usa remove-appxpackage, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
+    "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store.",
+    "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "bat-cmd/Windows 3Dbuilder.bat",
-    "sha256": "7d5ec1e5dec5d84272e7c1cd9a897d470e0544eea5da05027badf29e7f68bc17"
+    "sha256": "061d67088f6b04a193a4a412413ede362192f2b9bba0876fb2fe049a96d2a3b8"
   },
   {
     "id": "windows-alarms-bat",
@@ -1226,13 +1226,13 @@ export const optimizationManifest: OptimizationAsset[] = [
     "category": "Debloater",
     "summary": "Remove ou desativa aplicativos pré-instalados e telemetria do Windows.",
     "risk": "alto",
-    "status": "review",
-    "approved": false,
+    "status": "live",
+    "approved": true,
     "requiresAdmin": true,
-    "restore": "Revisão necessária",
-    "notes": ["Usa remove-appxpackage, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
+    "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store.",
+    "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "bat-cmd/Windows Alarms.bat",
-    "sha256": "9f098bb76c5518845510d7343af41b322ce2e333f3a2383ae046a18e5a5e8706"
+    "sha256": "f52c0967dd24d116d64b56cb07de2842b7faeaa745f4e06696940dd38fff5a3f"
   },
   {
     "id": "windows-calendar-bat",
@@ -1241,13 +1241,13 @@ export const optimizationManifest: OptimizationAsset[] = [
     "category": "Debloater",
     "summary": "Remove ou desativa aplicativos pré-instalados e telemetria do Windows.",
     "risk": "alto",
-    "status": "review",
-    "approved": false,
+    "status": "live",
+    "approved": true,
     "requiresAdmin": true,
-    "restore": "Revisão necessária",
-    "notes": ["Usa remove-appxpackage, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
+    "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store.",
+    "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "bat-cmd/Windows Calendar.bat",
-    "sha256": "9a7d207543a733acdbc14eb4a969d0a8fb137a6f17666d959f3247e9a8cc23ea"
+    "sha256": "1255bf3fe97d9e2fbed481010c132b8fe48cada4381f310d87f9cc739b428acb"
   },
   {
     "id": "windows-camera-bat",
@@ -1271,13 +1271,13 @@ export const optimizationManifest: OptimizationAsset[] = [
     "category": "Debloater",
     "summary": "Remove ou desativa aplicativos pré-instalados e telemetria do Windows.",
     "risk": "alto",
-    "status": "review",
-    "approved": false,
+    "status": "live",
+    "approved": true,
     "requiresAdmin": true,
-    "restore": "Revisão necessária",
-    "notes": ["Usa remove-appxpackage, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
+    "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store.",
+    "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "bat-cmd/Windows Getstarted.bat",
-    "sha256": "a63084ba150c9a08b508de6362f1d01c0da266bd7f4dac9a11b968e2c9ea4034"
+    "sha256": "e8e9a0a047e7f202acd24cf5d4a786a877a1888634ed32a8470b121502326cd6"
   },
   {
     "id": "windows-groove-bat",
@@ -1286,13 +1286,13 @@ export const optimizationManifest: OptimizationAsset[] = [
     "category": "Debloater",
     "summary": "Remove ou desativa aplicativos pré-instalados e telemetria do Windows.",
     "risk": "alto",
-    "status": "review",
-    "approved": false,
+    "status": "live",
+    "approved": true,
     "requiresAdmin": true,
-    "restore": "Revisão necessária",
-    "notes": ["Usa remove-appxpackage, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
+    "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store.",
+    "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "bat-cmd/Windows Groove.bat",
-    "sha256": "9dd1eafe9557eb91bc47e05717f2ca5604f951e976e28efb9ee315d18b004467"
+    "sha256": "afc9181fd26a38a2be80da9be7975b30e2bca68f04f41b22cdc4fcde19664b48"
   },
   {
     "id": "windows-messaging-bat",
@@ -1301,13 +1301,13 @@ export const optimizationManifest: OptimizationAsset[] = [
     "category": "Debloater",
     "summary": "Remove ou desativa aplicativos pré-instalados e telemetria do Windows.",
     "risk": "alto",
-    "status": "review",
-    "approved": false,
+    "status": "live",
+    "approved": true,
     "requiresAdmin": true,
-    "restore": "Revisão necessária",
-    "notes": ["Usa remove-appxpackage, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
+    "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store.",
+    "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "bat-cmd/Windows Messaging.bat",
-    "sha256": "832f5b63e66b3093d0ff6a351531aca7d70598c18536fd58bed4a221c9399e51"
+    "sha256": "b98c06ba70a8f42ce74bf2e7f95ac2c3552bd31a3991400bd469701a6cd64f03"
   },
   {
     "id": "windows-music-bat",
@@ -1316,13 +1316,13 @@ export const optimizationManifest: OptimizationAsset[] = [
     "category": "Debloater",
     "summary": "Remove ou desativa aplicativos pré-instalados e telemetria do Windows.",
     "risk": "alto",
-    "status": "review",
-    "approved": false,
+    "status": "live",
+    "approved": true,
     "requiresAdmin": true,
-    "restore": "Revisão necessária",
-    "notes": ["Usa remove-appxpackage, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
+    "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store.",
+    "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "bat-cmd/Windows Music.bat",
-    "sha256": "f13b23a49fcd8c4506dd914cc98980d5fe4e40f1a7d8a8d850c873b40b3e9877"
+    "sha256": "a4606e5ea35eab684288bae482c9cbbbdc7e19cf8346703bb999a3736cccaae9"
   },
   {
     "id": "windows-news-bat",
@@ -1331,13 +1331,13 @@ export const optimizationManifest: OptimizationAsset[] = [
     "category": "Debloater",
     "summary": "Remove ou desativa aplicativos pré-instalados e telemetria do Windows.",
     "risk": "alto",
-    "status": "review",
-    "approved": false,
+    "status": "live",
+    "approved": true,
     "requiresAdmin": true,
-    "restore": "Revisão necessária",
-    "notes": ["Usa remove-appxpackage, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
+    "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store.",
+    "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "bat-cmd/Windows News.bat",
-    "sha256": "67b742c50535b3ee6a5747b3bcf58ca26ed933de60deb4a0daf6f44fe416a148"
+    "sha256": "4ff044d3694bbf102ee92c26a50082a2c4626d1454cd4aabca7a0f26b19a064f"
   },
   {
     "id": "windows-officehub-bat",
@@ -1346,13 +1346,13 @@ export const optimizationManifest: OptimizationAsset[] = [
     "category": "Debloater",
     "summary": "Remove ou desativa aplicativos pré-instalados e telemetria do Windows.",
     "risk": "alto",
-    "status": "review",
-    "approved": false,
+    "status": "live",
+    "approved": true,
     "requiresAdmin": true,
-    "restore": "Revisão necessária",
-    "notes": ["Usa remove-appxpackage, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
+    "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store.",
+    "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "bat-cmd/Windows Officehub.bat",
-    "sha256": "88a2242a4e3572a27d4d413fc7dbf09164e502bd87b3abe756e22b93278097dd"
+    "sha256": "48317ec8862e128f1b4225b9f99a74ac52dd0d30ca38c8c85d3c5c35d577a855"
   },
   {
     "id": "windows-people-bat",
@@ -1361,13 +1361,13 @@ export const optimizationManifest: OptimizationAsset[] = [
     "category": "Debloater",
     "summary": "Remove ou desativa aplicativos pré-instalados e telemetria do Windows.",
     "risk": "alto",
-    "status": "review",
-    "approved": false,
+    "status": "live",
+    "approved": true,
     "requiresAdmin": true,
-    "restore": "Revisão necessária",
-    "notes": ["Usa remove-appxpackage, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
+    "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store.",
+    "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "bat-cmd/Windows People.bat",
-    "sha256": "238a1f59d073ee01097ddfd907a33fd4f878b50a5a499b39008dd0e774969324"
+    "sha256": "5fac26b5fad6039b00df72122bea351e0136fb8aa8082cd686e38f2a720b3428"
   },
   {
     "id": "windows-phone-bat",
@@ -1376,13 +1376,13 @@ export const optimizationManifest: OptimizationAsset[] = [
     "category": "Debloater",
     "summary": "Remove ou desativa aplicativos pré-instalados e telemetria do Windows.",
     "risk": "alto",
-    "status": "review",
-    "approved": false,
+    "status": "live",
+    "approved": true,
     "requiresAdmin": true,
-    "restore": "Revisão necessária",
-    "notes": ["Usa remove-appxpackage, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
+    "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store.",
+    "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "bat-cmd/Windows Phone.bat",
-    "sha256": "65188832b32990dbedba03f8f69eb665a9d3ccdba96c37ac3406ca8d2ebe70a4"
+    "sha256": "c48326cde7d3a09c62d8ec1ab1625c854b653b501ae2b723f6798dfffa6f69cd"
   },
   {
     "id": "windows-maps-bat",
@@ -1391,13 +1391,13 @@ export const optimizationManifest: OptimizationAsset[] = [
     "category": "Debloater",
     "summary": "Remove ou desativa aplicativos pré-instalados e telemetria do Windows.",
     "risk": "alto",
-    "status": "review",
-    "approved": false,
+    "status": "live",
+    "approved": true,
     "requiresAdmin": true,
-    "restore": "Revisão necessária",
-    "notes": ["Usa remove-appxpackage, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
+    "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store.",
+    "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "bat-cmd/Windows maps.bat",
-    "sha256": "199daff9673b4f6abcd538fa6619a14622307fa3669508a50a826571601636bc"
+    "sha256": "310ca717556db602fdc937ad5aa32a1655e5f27f4ded9144ae4eaf18846dc7c7"
   },
   {
     "id": "remova-tudo-de-uma-vez-bat",
@@ -1436,13 +1436,13 @@ export const optimizationManifest: OptimizationAsset[] = [
     "category": "Windows",
     "summary": "Altera componentes, serviços ou políticas do Windows.",
     "risk": "alto",
-    "status": "review",
-    "approved": false,
+    "status": "live",
+    "approved": true,
     "requiresAdmin": true,
-    "restore": "Revisão necessária",
-    "notes": ["Usa remove-appxpackage, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
+    "restore": "Sem desfazer pelo painel: as políticas de IA e os pacotes removidos não voltam com esta rodada.",
+    "notes": ["Remove os pacotes do Copilot e desativa políticas/serviços de IA. Apps removidos voltam pela Microsoft Store; as políticas de IA não são reimportadas pelo botão Desfazer.","Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "ps1/Remover_Desativar_IA_Windows.ps1",
-    "sha256": "0d5ea451cae9dedbedeef86a01ece7d3c763b4cc792db1e7ad9dfb904ee2f382"
+    "sha256": "2e1d22da04d0eca03a11e7bdc2cea2b1222524f543205b880e2575df689e11c7"
   },
   {
     "id": "svchost-automatico-jogos-bat",
@@ -1451,13 +1451,13 @@ export const optimizationManifest: OptimizationAsset[] = [
     "category": "Windows",
     "summary": "Altera componentes, serviços ou políticas do Windows.",
     "risk": "alto",
-    "status": "review",
-    "approved": false,
+    "status": "live",
+    "approved": true,
     "requiresAdmin": true,
-    "restore": "Revisão necessária",
-    "notes": ["Usa net, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
+    "restore": "Escreve SvcHostSplitThresholdInKB de acordo com a RAM. A chave é exportada para o backup antes de aplicar.",
+    "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "bat-cmd/SvcHost_Automatico_Jogos.bat",
-    "sha256": "7b4c5933e777e51305b913f1536091cc31ec0434801199a76a5ddd5df9a8a429"
+    "sha256": "ac80d4ccab46b4812c400690e859e7d806dbfde5c3e03e3a6752bb2534d1043e"
   },
   {
     "id": "1-4gb-ram-reg",
@@ -1616,13 +1616,13 @@ export const optimizationManifest: OptimizationAsset[] = [
     "category": "Energia",
     "summary": "Instala ou aplica um plano de energia do Windows.",
     "risk": "revisar",
-    "status": "review",
-    "approved": false,
+    "status": "live",
+    "approved": true,
     "requiresAdmin": true,
-    "restore": "Revisão necessária",
-    "notes": ["Usa powercfg, que o painel não aplica sem revisão.","Contém comandos que o painel não reconhece."],
+    "restore": "Cria e ativa o plano nxFPS MAXIMO. O painel não guarda o plano que estava ativo antes; o Windows mantém o plano antigo na lista para você voltar nele.",
+    "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "bat-cmd/Instalar-Plano-nxFPS.bat",
-    "sha256": "5c7ef154c2dc2b7298c9ae7a540d5a5e6375c0959d65bf9126a5dc7856855a9d"
+    "sha256": "70185de87e0a7baf23183cddd29110fb321dbcf597b5123538a680e23a03f5f8"
   },
   {
     "id": "ajustar-mascara-de-efeitos-visuais-do-usuario-bat",

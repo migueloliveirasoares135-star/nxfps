@@ -128,9 +128,15 @@ const FORBIDDEN = [
 // ou na inicialização. A liberação nominal é revisão arquivo por arquivo, não uma regra nova de
 // comando, então ela não passa por cima deste veto. A lista é a mesma do teste, com a mesma
 // fronteira de palavra, para as duas travas discordarem nunca.
+//
+// `remove-appxpackage` saiu daqui em 2026-10-27 por decisão do dono ("deblotar os app do win",
+// "tirar as ia"): os .bat de debloat e o .ps1 de IA já tinham pino de revisão e hash conferido,
+// e eram os únicos segurados por este veto. O que apaga arquivo (del /, rd /), mexe na inicialização
+// (bcdedit), troca permissão (takeown, icacls) ou desliga serviço à força (sc config) continua
+// barrado mesmo com pino.
 const VETOS = [
   "bcdedit", "del /", "rd /", "rmdir", "takeown", "icacls", "reg delete", "netsh",
-  "dism", "diskpart", "shutdown", "taskkill", "sc config", "remove-appxpackage",
+  "dism", "diskpart", "shutdown", "taskkill", "sc config",
 ];
 
 // `reg_dword /d` não é `rd /` e "ClearPageFileAtShutdown" não é `shutdown`: o verbo só conta no
@@ -259,15 +265,17 @@ function reviewRegistry(text) {
 const previous = JSON.parse(readFileSync(MANIFEST, "utf8"));
 
 // Liberação nominal assinada pelo dono em 2026-10-21 ("libera os 33 scripts aprovados"): o lote
-// APROVAR da auditoria dos 84 bloqueados. Ela mora em tools/, ao lado desta ferramenta, e não na
-// pasta de recursos, porque é decisão de revisão e não arquivo que o instalador leva para o PC do
-// cliente. A trava é o SHA-256 de cada arquivo conferido, então isto é decisão por arquivo, nunca
-// por comando: `del`, `rd`, `powercfg` e `Remove-AppxPackage` seguem proibidos para todo o resto do
+// APROVAR da auditoria dos 84 bloqueados. Em 2026-10-27 o dono pediu a rodada completa com debloat
+// e remoção de IA, e por isso `Remove-AppxPackage` deixou de ser veto: os 12 .bat de app e o .ps1
+// de IA que já tinham pino passaram a liberar. Ela mora em tools/, ao lado desta ferramenta, e não
+// na pasta de recursos, porque é decisão de revisão e não arquivo que o instalador leva para o PC
+// do cliente. A trava é o SHA-256 de cada arquivo conferido, então isto é decisão por arquivo,
+// nunca por comando: `del /`, `rd /`, `bcdedit` e `sc config` seguem proibidos para todo o resto do
 // catálogo. Faltou o arquivo, a revisão para em erro em vez de liberar branco.
 //
-// Desta tabela, 32 nomes têm pino e só 9 liberam: os outros 23 apagam arquivo ou desinstalam app, e
-// a lista VETOS acima segura eles exatamente como o teste em Rust faz. Reler o hash como "o dono
-// aprovou, então passa" foi o erro que derrubou o v1.0.3-rc14.
+// Nenhum pino passa por cima da lista VETOS acima: os que apagam arquivo continuam bloqueados
+// exatamente como o teste em Rust faz. Reler o hash como "o dono aprovou, então passa" foi o erro
+// que derrubou o v1.0.3-rc14.
 const REVIEWED = new Map(
   Object.entries(
     JSON.parse(
@@ -396,12 +404,14 @@ function writeClientManifest() {
       restore: item.approved ? restoreLine : "Revisão necessária",
       notes: item.approved
         ? [
-            ...(pin?.note ? [pin.note] : []),
-            ...(keptNotes.length
-              ? keptNotes
-              : [
-                  "Cada comando deste arquivo foi conferido um por um antes desta versão.",
-                ]),
+            ...new Set([
+              ...(pin?.note ? [pin.note] : []),
+              ...(keptNotes.length
+                ? keptNotes
+                : [
+                    "Cada comando deste arquivo foi conferido um por um antes desta versão.",
+                  ]),
+            ]),
           ]
         : humanBlockReasons(item.blockReasons),
       sourcePath: item.sourcePath,

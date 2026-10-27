@@ -1,9 +1,26 @@
 {
   "approvedAt": "2026-10-21",
-  "approvedBy": "dono do NXFPS, nesta conversa: \"libera os 33 scripts aprovados\"",
-  "source": "lote APROVAR de auditoria-scripts-bloqueados.md, conferido linha por linha",
-  "rule": "A trava é o SHA-256 do arquivo conferido: trocou o arquivo, o hash deixa de bater e ele volta para bloqueado até uma revisão nova. Esta tabela é uma decisão por arquivo, nunca por comando, e não passa por cima do veto do executor (aprovado_nao_pode_conter_comando_de_risco, src-tauri/src/executor.rs): dos 32 pins daqui, 23 apagam arquivos ou desinstalam app e seguem bloqueados até o dono decidir mexer nessa trava. Os 9 que liberam são os que só mudam configuração.",
+  "revisedAt": "2026-10-27",
+  "approvedBy": "dono do NXFPS, nesta conversa: \"libera os 33 scripts aprovados\" e, em 2026-10-27, \"deblotar os app do win\", \"tirar as ia\", \"colocar o svchost para jogos de acordo com sua ram\" e \"edita esse .bat para so executar o primeiro plano de energia\"",
+  "source": "lote APROVAR de auditoria-scripts-bloqueados.md, conferido linha por linha; os três scripts editados em 2026-10-27 foram relidos depois da edição",
+  "rule": "A trava é o SHA-256 do arquivo conferido: trocou o arquivo, o hash deixa de bater e ele volta para bloqueado até uma revisão nova. Esta tabela é uma decisão por arquivo, nunca por comando, e não passa por cima do veto do executor (aprovado_nao_pode_conter_comando_de_risco, src-tauri/src/executor.rs): scripts que apagam arquivo, mexem na inicialização, trocam permissão ou desligam serviço à força seguem bloqueados mesmo com pino. Em 2026-10-27 o dono pediu a rodada completa com debloat e remoção de IA; por isso `remove-appxpackage` saiu da lista de vetos e os 12 .bat de debloat que já tinham pino passaram a rodar. Os scripts de limpeza que apagam arquivo (del /) continuam barrados.",
   "items": {
+    "instalar-plano-nxfps-bat": {
+      "sha256": "70185de87e0a7baf23183cddd29110fb321dbcf597b5123538a680e23a03f5f8",
+      "file": "bat-cmd/Instalar-Plano-nxFPS.bat",
+      "restore": "Cria e ativa o plano nxFPS MAXIMO. O painel não guarda o plano que estava ativo antes; o Windows mantém o plano antigo na lista para você voltar nele."
+    },
+    "svchost-automatico-jogos-bat": {
+      "sha256": "ac80d4ccab46b4812c400690e859e7d806dbfde5c3e03e3a6752bb2534d1043e",
+      "file": "bat-cmd/SvcHost_Automatico_Jogos.bat",
+      "restore": "Escreve SvcHostSplitThresholdInKB de acordo com a RAM. A chave é exportada para o backup antes de aplicar."
+    },
+    "remover-desativar-ia-windows-ps1": {
+      "sha256": "2e1d22da04d0eca03a11e7bdc2cea2b1222524f543205b880e2575df689e11c7",
+      "file": "ps1/Remover_Desativar_IA_Windows.ps1",
+      "note": "Remove os pacotes do Copilot e desativa políticas/serviços de IA. Apps removidos voltam pela Microsoft Store; as políticas de IA não são reimportadas pelo botão Desfazer.",
+      "restore": "Sem desfazer pelo painel: as políticas de IA e os pacotes removidos não voltam com esta rodada."
+    },
     "42-cpu-maximo-desempenho-bat": {
       "sha256": "03a009403904493c6e5f4e07bb37bf3cced40abb568141f56b275cd68eb85fd5",
       "file": "bat-cmd/42 - cpu maximo desempenho.bat",
@@ -64,7 +81,7 @@
       "file": "bat-cmd/Desativar Copilot.bat"
     },
     "desativar-cortana-bat": {
-      "sha256": "daa30a9e4b4a62ad6e7430b66db0c7af6a3df9934ad0639b61f42e9d0426c11f",
+      "sha256": "4609ffb26d7e8a8178f4320ff2274eb888e1195f6484dc3454c11487f57ba845",
       "file": "bat-cmd/Desativar Cortana.bat"
     },
     "hdd-bat": {
@@ -104,62 +121,62 @@
       "restore": "Sem desfazer: os arquivos apagados de temp e Prefetch não voltam. O Windows recria o que ele usa."
     },
     "windows-3dbuilder-bat": {
-      "sha256": "7d5ec1e5dec5d84272e7c1cd9a897d470e0544eea5da05027badf29e7f68bc17",
+      "sha256": "061d67088f6b04a193a4a412413ede362192f2b9bba0876fb2fe049a96d2a3b8",
       "file": "bat-cmd/Windows 3Dbuilder.bat",
       "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store."
     },
     "windows-alarms-bat": {
-      "sha256": "9f098bb76c5518845510d7343af41b322ce2e333f3a2383ae046a18e5a5e8706",
+      "sha256": "f52c0967dd24d116d64b56cb07de2842b7faeaa745f4e06696940dd38fff5a3f",
       "file": "bat-cmd/Windows Alarms.bat",
       "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store."
     },
     "windows-calendar-bat": {
-      "sha256": "9a7d207543a733acdbc14eb4a969d0a8fb137a6f17666d959f3247e9a8cc23ea",
+      "sha256": "1255bf3fe97d9e2fbed481010c132b8fe48cada4381f310d87f9cc739b428acb",
       "file": "bat-cmd/Windows Calendar.bat",
       "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store."
     },
     "windows-getstarted-bat": {
-      "sha256": "a63084ba150c9a08b508de6362f1d01c0da266bd7f4dac9a11b968e2c9ea4034",
+      "sha256": "e8e9a0a047e7f202acd24cf5d4a786a877a1888634ed32a8470b121502326cd6",
       "file": "bat-cmd/Windows Getstarted.bat",
       "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store."
     },
     "windows-groove-bat": {
-      "sha256": "9dd1eafe9557eb91bc47e05717f2ca5604f951e976e28efb9ee315d18b004467",
+      "sha256": "afc9181fd26a38a2be80da9be7975b30e2bca68f04f41b22cdc4fcde19664b48",
       "file": "bat-cmd/Windows Groove.bat",
       "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store."
     },
     "windows-maps-bat": {
-      "sha256": "199daff9673b4f6abcd538fa6619a14622307fa3669508a50a826571601636bc",
+      "sha256": "310ca717556db602fdc937ad5aa32a1655e5f27f4ded9144ae4eaf18846dc7c7",
       "file": "bat-cmd/Windows maps.bat",
       "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store."
     },
     "windows-messaging-bat": {
-      "sha256": "832f5b63e66b3093d0ff6a351531aca7d70598c18536fd58bed4a221c9399e51",
+      "sha256": "b98c06ba70a8f42ce74bf2e7f95ac2c3552bd31a3991400bd469701a6cd64f03",
       "file": "bat-cmd/Windows Messaging.bat",
       "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store."
     },
     "windows-music-bat": {
-      "sha256": "f13b23a49fcd8c4506dd914cc98980d5fe4e40f1a7d8a8d850c873b40b3e9877",
+      "sha256": "a4606e5ea35eab684288bae482c9cbbbdc7e19cf8346703bb999a3736cccaae9",
       "file": "bat-cmd/Windows Music.bat",
       "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store."
     },
     "windows-news-bat": {
-      "sha256": "67b742c50535b3ee6a5747b3bcf58ca26ed933de60deb4a0daf6f44fe416a148",
+      "sha256": "4ff044d3694bbf102ee92c26a50082a2c4626d1454cd4aabca7a0f26b19a064f",
       "file": "bat-cmd/Windows News.bat",
       "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store."
     },
     "windows-officehub-bat": {
-      "sha256": "88a2242a4e3572a27d4d413fc7dbf09164e502bd87b3abe756e22b93278097dd",
+      "sha256": "48317ec8862e128f1b4225b9f99a74ac52dd0d30ca38c8c85d3c5c35d577a855",
       "file": "bat-cmd/Windows Officehub.bat",
       "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store."
     },
     "windows-people-bat": {
-      "sha256": "238a1f59d073ee01097ddfd907a33fd4f878b50a5a499b39008dd0e774969324",
+      "sha256": "5fac26b5fad6039b00df72122bea351e0136fb8aa8082cd686e38f2a720b3428",
       "file": "bat-cmd/Windows People.bat",
       "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store."
     },
     "windows-phone-bat": {
-      "sha256": "65188832b32990dbedba03f8f69eb665a9d3ccdba96c37ac3406ca8d2ebe70a4",
+      "sha256": "c48326cde7d3a09c62d8ec1ab1625c854b653b501ae2b723f6798dfffa6f69cd",
       "file": "bat-cmd/Windows Phone.bat",
       "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store."
     }

@@ -583,7 +583,7 @@ mod tests {
                 .to_ascii_lowercase();
             for bad in [
                 "bcdedit", "del /", "rd /", "rmdir", "takeown", "icacls", "reg delete", "netsh",
-                "dism", "diskpart", "shutdown", "taskkill", "sc config", "remove-appxpackage",
+                "dism", "diskpart", "shutdown", "taskkill", "sc config",
             ] {
                 assert!(!usa_comando(&text, bad), "{} deveria estar bloqueado por usar {}", item.name, bad);
             }
