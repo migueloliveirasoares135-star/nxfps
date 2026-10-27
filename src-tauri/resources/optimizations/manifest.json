@@ -1,5 +1,5 @@
 {
-  "version": 11,
+  "version": 12,
   "executionPolicy": "allow-approved",
   "items": [
     {
@@ -1540,7 +1540,7 @@
       "requiresAdmin": false,
       "approved": true,
       "sourcePath": "input-lag/01 - Redução de Latência.reg",
-      "sha256": "95a601fa77052aec4cb1b5ffac67827b33119c8b6bf39ccbea8ec2b55891b8f5",
+      "sha256": "19a8b802d4ccc1c385b7c1e0eff69dd0268e9bddde3e2bf196729abafd6c5403",
       "summary": "Reduz o atraso e a repetição do teclado no Windows.",
       "risk": "revisar"
     },
@@ -1552,7 +1552,7 @@
       "requiresAdmin": false,
       "approved": true,
       "sourcePath": "input-lag/02 - Otimização do Teclado.reg",
-      "sha256": "2a3433ec867dad3586bc7cc752e678f85d9e4066ca5dd834756ab994248db5da",
+      "sha256": "512bd2391bb6822dcbbf8c8081c0dbd28d7d6102b64febbb540843e8bf9a1f38",
       "summary": "Deixa o teclado sem atraso e na velocidade máxima.",
       "risk": "revisar"
     },
@@ -1564,7 +1564,7 @@
       "requiresAdmin": true,
       "approved": true,
       "sourcePath": "input-lag/03 - Fila de Dados do Teclado.reg",
-      "sha256": "e0c91f7f833fe707faa6f90d2dd5d546db73b805d7d17e2fe4c071dbf9289459",
+      "sha256": "cc4c86038e8787ad66180df221643748909433aaf1d9fd1cf6cb7061d9a4b972",
       "summary": "Aumenta a fila de eventos do teclado no driver.",
       "risk": "revisar"
     },
@@ -1576,7 +1576,7 @@
       "requiresAdmin": false,
       "approved": true,
       "sourcePath": "input-lag/04 - Desativar Teclas de Acessibilidade.reg",
-      "sha256": "674725264fd8e9d7a76c9b2fa16e83058c14e9b3cef3fac4b27365d180264f85",
+      "sha256": "4b085ff00b00542d4d5c7f8df20967f384468fd74007c57eb9b23437b9dd188d",
       "summary": "Desativa o atalho das Teclas de Aderência.",
       "risk": "revisar"
     },
@@ -1588,7 +1588,7 @@
       "requiresAdmin": false,
       "approved": true,
       "sourcePath": "input-lag/05 - Desativar Teclas de Alternância.reg",
-      "sha256": "96324bd64a0b160a99849ed5230f57d8fd17cc97916dd2beef8a3648f03548a2",
+      "sha256": "4dfed2479c25d140a672aac1b0c53332fbfe4bf1e6819ac268db5a4afcc8d157",
       "summary": "Desativa o atalho das Teclas de Alternância.",
       "risk": "revisar"
     },
@@ -1600,7 +1600,7 @@
       "requiresAdmin": true,
       "approved": true,
       "sourcePath": "input-lag/06 - Desativar Suspensão Seletiva USB.reg",
-      "sha256": "d6891a40161e6b3c0259d87fdd38199d7835508c5f577b4cce2f9be672776af2",
+      "sha256": "3368c7b46c74f3e605c05741181e31e0fefb812a18913076c4e5dc5cf5d7d056",
       "summary": "Impede o Windows de suspender dispositivos USB.",
       "risk": "revisar"
     },
@@ -1612,7 +1612,7 @@
       "requiresAdmin": false,
       "approved": true,
       "sourcePath": "input-lag/mouse-optimization.reg",
-      "sha256": "03989e125107b98c0ff1cc91108dfefb4fb5c857d596e99f0d2625e7ad9feb70",
+      "sha256": "7e4866413f3ee9fe4547e0411e4b2867879eed6527d534939e3be91a4a0d779a",
       "summary": "Desliga a aceleração do mouse.",
       "risk": "revisar"
     },
@@ -1624,7 +1624,7 @@
       "requiresAdmin": true,
       "approved": true,
       "sourcePath": "input-lag/mouse-registry.reg",
-      "sha256": "e130d18da9931f8a7c26f7bc1a2866fc099660a483538edd96a80023711de895",
+      "sha256": "2f60731ba3bde9fa048d20307e6d0d5f714c00c61a925a1e5ab6c1b6a78eba29",
       "summary": "Aumenta a fila de eventos do mouse no driver.",
       "risk": "revisar"
     },
@@ -1636,7 +1636,7 @@
       "requiresAdmin": true,
       "approved": true,
       "sourcePath": "input-lag/mouse-tracking.reg",
-      "sha256": "7cfa2917bd630367fed2d943b151f3ddf5f2ab3bbfc3438cb157b599be985843",
+      "sha256": "e0c59bb6dd7e4abe146890df5cc192a4ffadbda4bad6835fd68795e82f73d651",
       "summary": "Ajusta a separação de prioridade do Windows para resposta mais estável.",
       "risk": "revisar"
     },
@@ -1648,7 +1648,7 @@
       "requiresAdmin": false,
       "approved": true,
       "sourcePath": "input-lag/sensitivity-x-y.reg",
-      "sha256": "385ed7401e8ee161aaa4e13f495032e9aafbebdc58beb6c8664583721b15d84b",
+      "sha256": "26e0416fb77dcbcc726171bb9b9556a33e019c3e160ec94d4e59a94ef48409e2",
       "summary": "Fixa a sensibilidade do mouse em 10 sem aceleração.",
       "risk": "revisar"
     },
@@ -1660,7 +1660,7 @@
       "requiresAdmin": true,
       "approved": true,
       "sourcePath": "input-lag/mouse-flick.ps1",
-      "sha256": "d3a1f74cc480a7db95575d4b7567021ac1d9227068cded527eb88a8e1b31d3c0",
+      "sha256": "193e053b4cbcdd111d95a9f083b4fba7702e8ad9852ca33c3580176557f599ef",
       "summary": "Reduz o tempo de hover do mouse e ajusta a energia do dispositivo.",
       "risk": "revisar"
     },
@@ -1672,7 +1672,7 @@
       "requiresAdmin": true,
       "approved": true,
       "sourcePath": "input-lag/fivem-performance.reg",
-      "sha256": "a80131f50907cceaf4b3527eb5f689904507b68466ff2807fed50ef921e3b48e",
+      "sha256": "f0b13da688b64b23d97eb333077108d186ed2f2575fb637033741dd8fee3ef69",
       "summary": "Sobe a prioridade do FiveM e desliga o Game DVR.",
       "risk": "revisar"
     },
@@ -1684,7 +1684,7 @@
       "requiresAdmin": true,
       "approved": false,
       "sourcePath": "input-lag/0.5ms.bat",
-      "sha256": "e26e96d1ac2efbf911e4d1ffb34d2ec28c477452b48b7171aba32bf88002e637",
+      "sha256": "0b822c0bfd60b80f24af56f0af04138321e134420cbfb3a15dcd80a1f96e00a8",
       "summary": "Ajusta os timers do Windows pelo BCD; exige reinício.",
       "risk": "alto"
     },
@@ -1696,7 +1696,7 @@
       "requiresAdmin": true,
       "approved": false,
       "sourcePath": "input-lag/network-optimization.bat",
-      "sha256": "1858420182281992bdb27befde39604feea70deadb4f8e7d2d691d932d51228e",
+      "sha256": "054fb29f9fbfe5c0e9c1a07b73dcd86cb66a19ae98f2216a5bc04626bc2ea364",
       "summary": "Ajusta o TCP pelo netsh.",
       "risk": "alto"
     },
@@ -1708,7 +1708,7 @@
       "requiresAdmin": true,
       "approved": false,
       "sourcePath": "input-lag/performance-optimization.ps1",
-      "sha256": "56c1bc2e414800f477ed9a139ac65c3f61cac5cc903bd32a41219ef7cec6a2c4",
+      "sha256": "1f0bff34f49212fa626b24df7d4ba29c6d278968805c9429ef9fc70bfb9d5513",
       "summary": "Troca o plano de energia ativo pelo powercfg.",
       "risk": "alto"
     }
