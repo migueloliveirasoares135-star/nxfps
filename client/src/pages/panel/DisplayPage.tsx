@@ -103,8 +103,11 @@ export default function DisplayPage({
             Display<span>.</span>
           </h1>
           <p>
-            Deixa o painel 3D da placa no máximo desempenho e ajusta o Digital
-            Vibrance. Vale para todos os jogos, inclusive FiveM.
+            {profile?.vendor === "amd"
+              ? "Plano de ajustes do AMD Software: Adrenalin para buscar o máximo de FPS em todos os jogos, inclusive FiveM."
+              : profile?.vendor === "intel"
+                ? "Painel de desempenho da placa e ajuste de cor. Em placa Intel o plano 3D automático não existe."
+                : "Deixa o painel 3D da placa no máximo desempenho e ajusta o Digital Vibrance. Vale para todos os jogos, inclusive FiveM."}
           </p>
         </div>
         <span className="module-status">
@@ -119,8 +122,18 @@ export default function DisplayPage({
         <div className="client-card display-card">
           <div className="client-card-header">
             <div>
-              <div className="client-kicker">PAINEL 3D DA PLACA</div>
-              <h2>Desempenho máximo</h2>
+              <div className="client-kicker">
+                {profile?.vendor === "amd"
+                  ? "AMD SOFTWARE · ADRENALIN"
+                  : profile?.vendor === "intel"
+                    ? "PAINEL DA PLACA"
+                    : "PAINEL 3D DA PLACA"}
+              </div>
+              <h2>
+                {profile?.vendor === "amd"
+                  ? "Plano recomendado"
+                  : "Desempenho máximo"}
+              </h2>
             </div>
             <Gauge size={17} />
           </div>
@@ -170,14 +183,17 @@ export default function DisplayPage({
           )}
 
           {profile?.amdSteps.length ? (
-            <ol className="profile-steps">
-              {profile.amdSteps.map((step, index) => (
-                <li key={step}>
-                  <span>{index + 1}</span>
-                  {step}
-                </li>
-              ))}
-            </ol>
+            <>
+              <div className="client-kicker">PASSO A PASSO NO ADRENALIN</div>
+              <ol className="profile-steps">
+                {profile.amdSteps.map((step, index) => (
+                  <li key={step}>
+                    <span>{index + 1}</span>
+                    {step}
+                  </li>
+                ))}
+              </ol>
+            </>
           ) : null}
 
           <div className="display-actions">
@@ -226,7 +242,11 @@ export default function DisplayPage({
                   ? "Gravando no painel da placa…"
                   : profile?.available && total > 0 && done === total
                     ? "Já está no máximo"
-                    : "Pronto para aplicar"}
+                    : profile && !profile.available
+                      ? profile.vendor === "amd"
+                        ? "Ajuste manual no Adrenalin"
+                        : "Ajuste manual no painel da placa"
+                      : "Pronto para aplicar"}
             </span>
           </div>
         </div>
@@ -309,12 +329,31 @@ export default function DisplayPage({
           <div className="module-tip">
             <Eye size={15} />
             <span>
-              Em placa NVIDIA o painel grava as seis chaves de desempenho direto
-              no driver — é o mesmo lugar onde o Painel de Controle NVIDIA delas
-              guarda, então você pode conferir lá depois. O valor anterior fica
-              guardado e o Desfazer devolve exatamente o que estava. Em AMD não
-              existe API pública segura, por isso o painel mostra o caminho em
-              vez de escrever no registro do driver.
+              {profile?.vendor === "amd" ? (
+                <>
+                  Na AMD as configurações do driver ficam num blob fechado do
+                  Adrenalin: escrever nele pode quebrar a saída de vídeo. Por
+                  isso o painel mostra o plano recomendado, na ordem, em vez de
+                  fingir que aplicou. Cada mudança é sua e pode ser desfeita no
+                  próprio Adrenalin.
+                </>
+              ) : profile?.vendor === "intel" ? (
+                <>
+                  Placa Intel não tem um painel 3D automático equivalente ao da
+                  NVIDIA. O plano de FPS fica no Centro de Controladores Intel,
+                  que muda de nome conforme a geração da placa.
+                </>
+              ) : (
+                <>
+                  Em placa NVIDIA o painel grava as seis chaves de desempenho
+                  direto no driver — é o mesmo lugar onde o Painel de Controle
+                  NVIDIA guarda, então você pode conferir lá depois. O valor
+                  anterior fica guardado e o Desfazer devolve exatamente o que
+                  estava. Em AMD não existe API pública segura, por isso o
+                  painel mostra o caminho em vez de escrever no registro do
+                  driver.
+                </>
+              )}
             </span>
           </div>
         </div>

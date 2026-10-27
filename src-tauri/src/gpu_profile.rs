@@ -169,12 +169,15 @@ const TARGETS: [Target; 6] = [
 
 /// O equivalente que existe no software da AMD. Não escrevemos nada aqui: é o mapa do caminho,
 /// com o nome que aparece na tela do cliente.
-const AMD_STEPS: [&str; 5] = [
-    "Abra o AMD Software (Alt + R) e vá em Jogar > Gráficos.",
-    "Deixe \"Espera pela sincronização vertical\" em Sempre desativada.",
-    "Em Filtro anisotrópico e Qualidade de filtro de textura, escolha Desempenho.",
-    "Ative o Radeon Anti-Lag e desative o Radeon Chill.",
-    "Em Desempenho > Sintonização, mantenha o limite de energia em 0 e o perfil em Desempenho.",
+const AMD_STEPS: [&str; 8] = [
+    "Abra o AMD Software: Adrenalin Edition (Alt + R) e vá em Jogar > Gráficos.",
+    "Em Espera pela Sincronização Vertical, escolha Sempre desativada. Se o monitor tiver FreeSync, ative o FreeSync no monitor e no Adrenalin e limite o FPS 3 abaixo da taxa de atualização.",
+    "Ative o Radeon Anti-Lag e desative o Radeon Chill e o Radeon Boost.",
+    "Em Filtro anisotrópico use 16x e em Qualidade de filtro de textura escolha Desempenho. Deixe Antialiasing, Morphological AA e Tessellation em Configurações do aplicativo.",
+    "Ative a Otimização de Formato de Superfície. Desative o Radeon Image Sharpening para o máximo de FPS; se preferir nitidez, use 80%.",
+    "Em Desempenho > Sintonização, use Padrão ou Automático, mantenha o limite de energia em 0% e só aplique overclock/undervolt depois de testar estabilidade.",
+    "Em Exibição, confirme a resolução nativa e a maior taxa de atualização do monitor. Se o jogo roda na resolução nativa, desative o Escalonamento de GPU.",
+    "No Windows, ative o Modo de Jogo e a Aceleração de GPU por Hardware (HAGS). Em notebook, defina o jogo como Alto desempenho em Configurações > Vídeo > Gráficos.",
 ];
 
 type FnInitialize = unsafe extern "C" fn() -> Status;
@@ -640,5 +643,22 @@ mod tests {
         let target = &TARGETS[0];
         assert_eq!(value_label(target, 1), "Máximo desempenho");
         assert_eq!(value_label(target, 77), "Valor 77");
+    }
+
+    #[test]
+    fn plano_amd_cobre_os_ajustes_principais() {
+        // O texto é a única entrega da AMD: se um passo sumir numa edição, o painel continua
+        // dizendo "plano recomendado" e o cliente fica sem a recomendação de verdade.
+        let joined = AMD_STEPS.join(" ").to_lowercase();
+        for term in [
+            "anti-lag",
+            "chill",
+            "sincronização vertical",
+            "filtro anisotrópico",
+            "sintonização",
+            "freesync",
+        ] {
+            assert!(joined.contains(term), "plano AMD sem {term}");
+        }
     }
 }
