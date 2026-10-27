@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import PanelConfirm from "@/components/PanelConfirm";
 import {
   CLEANUP_GROUPS,
   eraseTempFiles,
@@ -89,6 +90,7 @@ export default function OptimizeAll({
     () => window.localStorage.getItem(BACKUP_KEY) ?? ""
   );
   const [undoBusy, setUndoBusy] = useState(false);
+  const [confirm, setConfirm] = useState<"run" | "undo" | null>(null);
 
   const mark = (key: string, value: StepState) =>
     setState(current => ({ ...current, [key]: value }));
@@ -100,10 +102,6 @@ export default function OptimizeAll({
   };
 
   const run = async () => {
-    const proceed = window.confirm(
-      `Otimiza tudo vai: medir o PC, apagar os temporários do seu usuário, reativar serviços parados, aplicar os ${APPROVED_IDS.length} ajustes aprovados (o Windows vai pedir administração) e medir o cache do FiveM.\n\nAntes de aplicar, cada chave de registro que esses arquivos escrevem é exportada para uma pasta de backup — é ela que o botão desfazer reimporta.\n\nContinuar?`
-    );
-    if (!proceed) return;
     setRunning(true);
     setDone(false);
     setLines([]);
@@ -262,12 +260,6 @@ export default function OptimizeAll({
 
   const undo = async () => {
     if (!backupDir || undoBusy) return;
-    if (
-      !window.confirm(
-        `Desfazer a última rodada reimporta o backup de ${backupDir}.\n\nAs chaves de registro voltam ao que eram antes da passada. Ajustes que não escrevem registro (limpeza de DNS, por exemplo) não voltam sozinhos.\n\nContinuar?`
-      )
-    )
-      return;
     setUndoBusy(true);
     try {
       const restored = await undoOptimizations(backupDir);
@@ -311,7 +303,7 @@ export default function OptimizeAll({
         </div>
         <button
           className="optimize-all-run"
-          onClick={() => void run()}
+          onClick={() => setConfirm("run")}
           disabled={running}
         >
           {running ? (
@@ -359,7 +351,7 @@ export default function OptimizeAll({
             <strong>Última rodada guardada</strong>
             <small>{backupDir}</small>
           </div>
-          <button onClick={() => void undo()} disabled={undoBusy}>
+          <button onClick={() => setConfirm("undo")} disabled={undoBusy}>
             {undoBusy ? (
               <Loader className="spin" size={13} />
             ) : (
@@ -378,6 +370,63 @@ export default function OptimizeAll({
           inventário seguem bloqueados.
         </p>
       )}
+
+      <PanelConfirm
+        open={confirm === "run"}
+        kicker="UMA PASSADA SÓ"
+        title="Deixar o PC no máximo?"
+        description={
+          <>
+            Vou ler o PC, limpar os temporários do seu usuário, reativar os
+            serviços parados, aplicar os {APPROVED_IDS.length} ajustes revisados
+            e medir o cache do FiveM. O Windows vai pedir administração.
+          </>
+        }
+        points={[
+          "Processador, vídeo, memória e disco são lidos primeiro.",
+          "Só os temporários do seu usuário são apagados.",
+          "Cada ajuste revisado passa pelo backup antes de escrever.",
+          "O cache do FiveM é medido, nunca apagado por esta passada.",
+        ]}
+        footnote={
+          <>
+            Se algo não entrar, o relatório mostra exatamente o que falhou. O
+            botão <strong>Desfazer registro</strong> reimporta o backup depois.
+          </>
+        }
+        confirmLabel="Começar agora"
+        onCancel={() => setConfirm(null)}
+        onConfirm={() => {
+          setConfirm(null);
+          void run();
+        }}
+      />
+
+      <PanelConfirm
+        open={confirm === "undo"}
+        tone="undo"
+        kicker="DESFAZER A ÚLTIMA RODADA"
+        title="Voltar o registro ao que era antes?"
+        description={
+          <>
+            O backup guardado em <code>{backupDir}</code> será reimportado. As
+            chaves de registro voltam exatamente ao valor da passada anterior.
+          </>
+        }
+        points={[
+          "Reimporta cada chave de registro exportada no backup.",
+          "Ajustes que não escrevem registro, como a limpeza de DNS, não voltam sozinhos.",
+          "A limpeza dos arquivos temporários não é desfeita por este botão.",
+        ]}
+        footnote="O Windows vai pedir administração uma vez para reimportar o backup."
+        confirmLabel="Desfazer agora"
+        cancelLabel="Manter como está"
+        onCancel={() => setConfirm(null)}
+        onConfirm={() => {
+          setConfirm(null);
+          void undo();
+        }}
+      />
     </section>
   );
 }

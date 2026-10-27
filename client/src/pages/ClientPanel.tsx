@@ -52,6 +52,7 @@ import {
   windowAction,
 } from "@/lib/desktopWindow";
 import UpdatePanel from "@/components/UpdatePanel";
+import PanelConfirm from "@/components/PanelConfirm";
 import { checkForUpdate, getAppVersion, installUpdate } from "@/lib/updater";
 import { clearLicense } from "@/lib/license";
 import { useLicense } from "@/contexts/LicenseContext";
@@ -131,6 +132,9 @@ export default function ClientPanel() {
   const { license, refresh } = useLicense();
   const [appVersion, setAppVersion] = useState("");
   const [confirmExit, setConfirmExit] = useState(false);
+  const [pendingConfirm, setPendingConfirm] = useState<
+    { kind: "apply"; name: string } | { kind: "restore" } | null
+  >(null);
   const [active, setActive] = useState(() =>
     window.location.pathname === "/activate"
       ? "Licença"
@@ -330,12 +334,6 @@ export default function ClientPanel() {
   const applySelectedOptimization = async () => {
     const selected = selectedOptimization;
     if (!selected || applyBusy) return;
-    if (
-      !window.confirm(
-        `Aplicar "${selected.name}"?\n\nAs chaves de registro que este arquivo escreve são exportadas para uma pasta de backup antes de mudar qualquer coisa, e o Windows vai pedir administração uma vez. Continuar?`
-      )
-    )
-      return;
     setApplyBusy(true);
     setApplyResult(null);
     try {
@@ -465,12 +463,6 @@ export default function ClientPanel() {
 
   const runRestorePoint = async () => {
     if (restoreBusy) return;
-    if (
-      !window.confirm(
-        "Criar um ponto de restauração agora? O Windows pode pedir a confirmação de administrador."
-      )
-    )
-      return;
     setRestoreBusy(true);
     try {
       const result = await createRestorePoint();
@@ -882,7 +874,12 @@ export default function ClientPanel() {
                   <button
                     className="primary"
                     disabled={applyBusy}
-                    onClick={() => void applySelectedOptimization()}
+                    onClick={() =>
+                      setPendingConfirm({
+                        kind: "apply",
+                        name: selectedOptimization.name,
+                      })
+                    }
                   >
                     {applyBusy ? "Aplicando…" : "Aplicar neste PC"}
                   </button>
@@ -1045,7 +1042,7 @@ export default function ClientPanel() {
           </div>
           <button
             className="settings-action"
-            onClick={() => void runRestorePoint()}
+            onClick={() => setPendingConfirm({ kind: "restore" })}
             disabled={restoreBusy}
           >
             {restoreBusy ? (
@@ -1441,6 +1438,49 @@ export default function ClientPanel() {
           </span>
           <span>Seu PC no máximo desempenho</span>
         </footer>
+
+        <PanelConfirm
+          open={pendingConfirm?.kind === "apply"}
+          kicker="APLICAR AJUSTE"
+          title={
+            pendingConfirm?.kind === "apply"
+              ? `Aplicar "${pendingConfirm.name}"?`
+              : ""
+          }
+          description="As chaves de registro que este arquivo escreve são exportadas para uma pasta de backup antes de qualquer mudança. O Windows vai pedir administração uma vez."
+          points={[
+            "O arquivo é conferido pelo hash antes de rodar.",
+            "Cada chave de registro tocada é salva antes da escrita.",
+            "Se o Windows recusar, o motivo aparece na ficha do ajuste.",
+          ]}
+          footnote="O backup desta aplicação também pode ser reimportado pelo Desfazer registro."
+          confirmLabel="Aplicar agora"
+          onCancel={() => setPendingConfirm(null)}
+          onConfirm={() => {
+            setPendingConfirm(null);
+            void applySelectedOptimization();
+          }}
+        />
+
+        <PanelConfirm
+          open={pendingConfirm?.kind === "restore"}
+          tone="shield"
+          kicker="PONTO DE RESTAURAÇÃO"
+          title="Criar um ponto agora?"
+          description="O Windows guarda o estado atual do sistema para você voltar atrás se alguma otimização der errado."
+          points={[
+            "Não altera nenhum ajuste neste momento.",
+            "Pode pedir a confirmação de administrador.",
+            "A criação pode levar alguns segundos.",
+          ]}
+          footnote="Se a Proteção do Sistema estiver desligada, o Windows não consegue criar o ponto."
+          confirmLabel="Criar ponto"
+          onCancel={() => setPendingConfirm(null)}
+          onConfirm={() => {
+            setPendingConfirm(null);
+            void runRestorePoint();
+          }}
+        />
       </main>
     </div>
   );
