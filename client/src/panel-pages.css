@@ -1066,6 +1066,24 @@
   border-radius: 50%;
   background: #d8d8d8;
 }
+/* O card de input lag mostra o ícone de cada linha no lugar do ponto. */
+.input-lag-pack .optimize-all-report li {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding-left: 0;
+}
+.input-lag-pack .optimize-all-report li::before {
+  display: none;
+}
+.input-lag-pack .optimize-all-report li svg {
+  flex: 0 0 12px;
+  margin-top: 2px;
+}
+.input-lag-pack .optimize-all-report li strong {
+  color: #cfcfcf;
+  font-weight: 600;
+}
 .optimize-all-undo {
   display: flex;
   align-items: center;

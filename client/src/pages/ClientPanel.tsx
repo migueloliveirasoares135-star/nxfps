@@ -76,6 +76,7 @@ import GamesPage from "./panel/GamesPage";
 import PcInfoPage, { analysisSteps } from "./panel/PcInfoPage";
 import ServicesPage from "./panel/ServicesPage";
 import OptimizeAll from "./panel/OptimizeAll";
+import InputLagPack from "./panel/InputLagPack";
 
 const navItems = [
   { label: "Início", icon: Laptop },
@@ -629,6 +630,7 @@ export default function ClientPanel() {
         </div>
       </section>
       <OptimizeAll onNotify={pushNote} />
+      <InputLagPack onNotify={pushNote} />
       <div className="optimization-notice">
         <ShieldCheck size={17} />
         <div>

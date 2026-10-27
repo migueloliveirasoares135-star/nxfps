@@ -395,9 +395,10 @@ function writeClientManifest() {
       type: item.type,
       category: item.category,
       summary:
+        item.summary ??
         meta.summary ??
         "Ajuste catalogado pelo painel; conteúdo ainda sem resumo.",
-      risk: meta.risk ?? "revisar",
+      risk: item.risk ?? meta.risk ?? "revisar",
       status: item.approved ? "live" : "review",
       approved: item.approved,
       requiresAdmin: item.requiresAdmin,
