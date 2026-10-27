@@ -55,7 +55,6 @@ import UpdatePanel from "@/components/UpdatePanel";
 import { checkForUpdate, getAppVersion, installUpdate } from "@/lib/updater";
 import { clearLicense } from "@/lib/license";
 import { useLicense } from "@/contexts/LicenseContext";
-import { trpc } from "@/lib/trpc";
 import { SUPPORT_URL, openSupport } from "@/lib/support";
 import {
   createRestorePoint,
@@ -130,7 +129,6 @@ function UsageRing({
 
 export default function ClientPanel() {
   const { license, refresh } = useLicense();
-  const deactivate = trpc.license.deactivate.useMutation();
   const [appVersion, setAppVersion] = useState("");
   const [confirmExit, setConfirmExit] = useState(false);
   const [active, setActive] = useState(() =>
@@ -421,35 +419,17 @@ export default function ClientPanel() {
     }
   };
 
+  // Logout só local: a key continua vinculada a este PC. Para usar em outro,
+  // o suporte precisa liberar o HWID pelo painel admin.
   const exitKey = () => {
     if (!license) return;
-    deactivate.mutate(
-      { key: license.key, hwid: license.hwid },
-      {
-        onSuccess: async result => {
-          if (!result.success) {
-            toast.error("Não foi possível sair da key", {
-              description:
-                "A licença continua ativa neste computador. Tente novamente ou fale com o suporte.",
-            });
-            setConfirmExit(false);
-            return;
-          }
-          clearLicense();
-          await refresh();
-          toast.success("Key liberada", {
-            description: "Ela voltou a ficar livre para ser ativada de novo.",
-          });
-        },
-        onError: () => {
-          toast.error("Sem conexão com o servidor", {
-            description:
-              "Não deu para liberar a key agora. Tente de novo mais tarde.",
-          });
-          setConfirmExit(false);
-        },
-      }
-    );
+    clearLicense();
+    void refresh();
+    setConfirmExit(false);
+    toast.success("Saída concluída", {
+      description:
+        "A key continua vinculada a este PC. Para trocar de computador, peça a liberação do HWID ao suporte.",
+    });
   };
 
   const toggleAutostart = async () => {
@@ -590,16 +570,14 @@ export default function ClientPanel() {
           <div className="client-card activation-status-card">
             <div className="client-kicker">SAIR DA KEY</div>
             <p className="activation-exit-warning">
-              Ao sair, esta key deixa de estar vinculada ao PC e o painel volta
-              para a tela de ativação. Você só entra de novo ativando a mesma
-              key — e se outro computador usá-la nesse meio tempo, você perde o
-              vínculo.
+              Ao sair, o painel volta para a tela de ativação, mas a key
+              <strong> continua vinculada a este PC</strong>. Para usar a mesma
+              key em outro computador, peça ao suporte a liberação do HWID.
             </p>
             {!confirmExit ? (
               <button
                 className="activation-button"
                 onClick={() => setConfirmExit(true)}
-                disabled={deactivate.isPending}
               >
                 <LogOut size={16} /> Sair da key
               </button>
@@ -607,16 +585,12 @@ export default function ClientPanel() {
               <div className="activation-exit-confirm">
                 <strong>Tem certeza que quer sair da key?</strong>
                 <small>
-                  Depois de sair é preciso ativar de novo para usar o painel.
+                  Você poderá ativar de novo neste mesmo PC. Em outro PC, só
+                  depois do reset de HWID pelo suporte.
                 </small>
                 <div className="activation-exit-actions">
-                  <button onClick={exitKey} disabled={deactivate.isPending}>
-                    Sim, sair
-                  </button>
-                  <button
-                    onClick={() => setConfirmExit(false)}
-                    disabled={deactivate.isPending}
-                  >
+                  <button onClick={exitKey}>Sim, sair</button>
+                  <button onClick={() => setConfirmExit(false)}>
                     Cancelar
                   </button>
                 </div>

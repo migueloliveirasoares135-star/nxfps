@@ -174,7 +174,8 @@ export const appRouter = router({
         }
         return { success: false as const, code: result.code };
       }),
-    // "Sair da key" no painel: solta o HWID mas mantém o prazo da key.
+    // Compatibilidade com clientes antigos: o "sair da key" atual é só local.
+    // A rota não solta mais o HWID — apenas o reset do admin move a key de PC.
     deactivate: publicProcedure
       .input(z.object({
         key: z.string().trim().min(12).max(32),
@@ -188,8 +189,9 @@ export const appRouter = router({
         const result = await deactivateLicense(input.key, input.hwid);
         await writeAudit({
           actor: "cliente",
-          action: result.ok ? "license.deactivate" : `license.deactivate_failed:${result.code}`,
+          action: result.ok ? "license.logout" : `license.logout_failed:${result.code}`,
           licenseKey: input.key.trim().toUpperCase(),
+          detail: result.ok ? "logout local: HWID continua vinculado" : undefined,
           ip,
         });
         return { success: result.ok };

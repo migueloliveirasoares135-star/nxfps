@@ -177,9 +177,9 @@ export type DeactivationResult =
   | { ok: false; code: "DATABASE_UNAVAILABLE" | "NOT_FOUND" | "REVOKED" | "HWID_MISMATCH" };
 
 /**
- * Libera a key do dispositivo atual ("sair da key" no painel).
- * Só o HWID vinculado consegue soltar, e expiresAt é preservado de propósito:
- * desativar e reativar não pode reiniciar o prazo de uma key cobrada por tempo.
+ * Compatibilidade com clientes antigos ("sair da key" no painel).
+ * O logout agora é só local: o HWID continua vinculado e apenas o reset do admin
+ * move a key para outro PC. Mantido para não quebrar quem ainda chama a rota.
  */
 export async function deactivateLicense(rawKey: string, hwid: string): Promise<DeactivationResult> {
   const db = await getDb();
@@ -193,7 +193,7 @@ export async function deactivateLicense(rawKey: string, hwid: string): Promise<D
   if (license.status === "Revogada") return { ok: false, code: "REVOKED" };
   if (!license.hwid || license.hwid !== normalizedHwid) return { ok: false, code: "HWID_MISMATCH" };
 
-  await db.update(licenses).set({ status: "Pendente", hwid: null, lastSeenAt: new Date() })
+  await db.update(licenses).set({ lastSeenAt: new Date() })
     .where(and(eq(licenses.id, license.id), eq(licenses.hwid, normalizedHwid)));
 
   return { ok: true };
