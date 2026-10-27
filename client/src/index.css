@@ -1721,6 +1721,39 @@ h1 span {
   margin: 0 auto;
   padding: 35px 35px 30px;
 }
+/* Entrada básica de cada aba, inclusive quando o cartão "Otimiza tudo" abre a Otimização. */
+.client-page {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  animation: nxfps-page-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.client-page > .client-content {
+  flex: 1;
+  min-height: 0;
+}
+@keyframes nxfps-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.994);
+    filter: blur(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .client-page {
+    animation: none;
+  }
+  .action-card,
+  .action-card > svg:last-child {
+    transition: none;
+  }
+}
 .client-welcome {
   display: flex;
   align-items: end;
@@ -2053,6 +2086,10 @@ h1 span {
   padding: 14px 16px;
   color: #aaa;
   text-align: left;
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    transform 0.16s ease;
 }
 button.action-card {
   width: 100%;
@@ -2060,6 +2097,15 @@ button.action-card {
 .action-card:hover {
   border-color: #555;
   background: #171717;
+}
+.action-card:active {
+  transform: scale(0.986);
+}
+.action-card > svg:last-child {
+  transition: transform 0.18s ease;
+}
+.action-card:hover > svg:last-child {
+  transform: translateX(3px);
 }
 .action-card > span:nth-child(2) {
   flex: 1;

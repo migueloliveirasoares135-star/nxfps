@@ -1431,7 +1431,9 @@ export default function ClientPanel() {
             )}
           </div>
         </header>
-        {renderActive()}
+        <div className="client-page" key={active}>
+          {renderActive()}
+        </div>
         <footer className="client-footer">
           <span>
             <span className="white-dot" /> Conectado
