@@ -403,6 +403,9 @@ export default function ClientPanel() {
         ? `${nextInfo.cpuName} lido direto do Windows.`
         : "Nenhum risco crítico encontrado.",
     });
+    // Deixa a confirmação aparecer por um instante e entra na Otimização com a transição da aba.
+    await new Promise(resolve => window.setTimeout(resolve, 650));
+    setActive("Otimização");
   };
 
   /** Abre o Discord do suporte; se o comando nativo falhar, cai no link direto. */
