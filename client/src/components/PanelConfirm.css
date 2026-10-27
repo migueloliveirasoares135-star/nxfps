@@ -7,7 +7,7 @@
   place-items: center;
   padding: 24px;
   background:
-    radial-gradient(circle at 50% 16%, rgba(200, 255, 61, 0.1), transparent 38%),
+    radial-gradient(circle at 50% 16%, rgba(255, 255, 255, 0.08), transparent 38%),
     rgba(4, 6, 7, 0.74);
   backdrop-filter: blur(10px) saturate(120%);
   overflow-y: auto;
@@ -15,15 +15,15 @@
 }
 .panel-confirm[data-tone="undo"] {
   background:
-    radial-gradient(circle at 50% 16%, rgba(255, 196, 92, 0.1), transparent 38%),
+    radial-gradient(circle at 50% 16%, rgba(255, 255, 255, 0.07), transparent 38%),
     rgba(4, 6, 7, 0.74);
 }
 .panel-confirm.closing {
   animation: nxfps-confirm-fade-out 0.19s ease-in both;
 }
 .panel-confirm-card {
-  --confirm-accent: #c8ff3d;
-  --confirm-accent-rgb: 200, 255, 61;
+  --confirm-accent: #f2f2f2;
+  --confirm-accent-rgb: 242, 242, 242;
   position: relative;
   width: min(468px, 100%);
   max-height: calc(100vh - 32px);
@@ -31,15 +31,15 @@
   padding: 30px 30px 26px;
   overflow-x: hidden;
   overflow-y: auto;
-  border: 1px solid rgba(200, 255, 61, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 24px;
   background:
-    radial-gradient(circle at 50% -12%, rgba(200, 255, 61, 0.17), transparent 44%),
-    linear-gradient(180deg, #151a1d, #0d1012 72%);
+    radial-gradient(circle at 50% -12%, rgba(255, 255, 255, 0.1), transparent 44%),
+    linear-gradient(180deg, #151515, #0d0d0d 72%);
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.03),
     0 36px 90px rgba(0, 0, 0, 0.65),
-    0 0 60px rgba(200, 255, 61, 0.07);
+    0 0 60px rgba(255, 255, 255, 0.05);
   text-align: center;
   animation: nxfps-confirm-in 0.44s cubic-bezier(0.22, 1.2, 0.36, 1) both;
 }
@@ -47,16 +47,16 @@
   animation: nxfps-confirm-out 0.19s ease-in both;
 }
 .panel-confirm[data-tone="undo"] .panel-confirm-card {
-  --confirm-accent: #ffc45c;
-  --confirm-accent-rgb: 255, 196, 92;
-  border-color: rgba(255, 196, 92, 0.24);
+  --confirm-accent: #d9d9d9;
+  --confirm-accent-rgb: 217, 217, 217;
+  border-color: rgba(255, 255, 255, 0.14);
   background:
-    radial-gradient(circle at 50% -12%, rgba(255, 196, 92, 0.16), transparent 44%),
-    linear-gradient(180deg, #1a1813, #100e0b 72%);
+    radial-gradient(circle at 50% -12%, rgba(255, 255, 255, 0.08), transparent 44%),
+    linear-gradient(180deg, #141414, #0c0c0c 72%);
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.03),
     0 36px 90px rgba(0, 0, 0, 0.65),
-    0 0 60px rgba(255, 196, 92, 0.07);
+    0 0 60px rgba(255, 255, 255, 0.04);
 }
 .panel-confirm-sheen {
   position: absolute;
@@ -89,7 +89,7 @@
   height: 28px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 9px;
-  color: #7f8a8d;
+  color: #8a8a8a;
   background: rgba(255, 255, 255, 0.03);
   cursor: pointer;
   transition:
@@ -161,7 +161,7 @@
 .panel-confirm-copy {
   max-width: 390px;
   margin: 0 auto;
-  color: #9ba6a9;
+  color: #a0a0a0;
   font-size: 11.5px;
   line-height: 1.65;
   animation: nxfps-confirm-rise 0.45s 0.17s both;
@@ -193,7 +193,7 @@
   padding: 9px 11px;
   border: 1px solid rgba(255, 255, 255, 0.055);
   border-radius: 11px;
-  color: #b9c3c5;
+  color: #b5b5b5;
   background: rgba(255, 255, 255, 0.022);
   font-size: 10px;
   line-height: 1.45;
@@ -217,7 +217,7 @@
   padding: 11px 13px;
   border: 1px solid rgba(var(--confirm-accent-rgb), 0.14);
   border-radius: 11px;
-  color: #8f9b9e;
+  color: #8f8f8f;
   background: rgba(var(--confirm-accent-rgb), 0.045);
   font-size: 9.5px;
   line-height: 1.55;
@@ -255,14 +255,14 @@
     filter 0.18s ease;
 }
 .panel-confirm-cancel {
-  border: 1px solid #31383b;
-  color: #a4afb2;
-  background: #161b1e;
+  border: 1px solid #333333;
+  color: #a8a8a8;
+  background: #171717;
 }
 .panel-confirm-cancel:hover {
-  border-color: #4a5458;
-  color: #e7edee;
-  background: #1e2529;
+  border-color: #4d4d4d;
+  color: #ededed;
+  background: #202020;
 }
 .panel-confirm-go {
   position: relative;
@@ -271,16 +271,16 @@
   color: #0a0d0e;
   background: linear-gradient(
     135deg,
-    #ddff71,
+    #ffffff,
     var(--confirm-accent) 55%,
-    #a8dc1f
+    #bdbdbd
   );
   box-shadow:
     0 10px 26px rgba(var(--confirm-accent-rgb), 0.22),
     inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 .panel-confirm[data-tone="undo"] .panel-confirm-go {
-  background: linear-gradient(135deg, #ffe39a, var(--confirm-accent) 55%, #e0a12c);
+  background: linear-gradient(135deg, #ffffff, var(--confirm-accent) 55%, #b8b8b8);
 }
 .panel-confirm-go::after {
   content: "";
