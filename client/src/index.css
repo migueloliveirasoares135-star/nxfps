@@ -4584,8 +4584,25 @@ html.tauri-app .client-content {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #333 transparent;
+  /* A barra some, mas a roda do mouse e o arrasto continuam rolando o conteúdo. */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+html.tauri-app .client-content::-webkit-scrollbar,
+html.tauri-app .client-nav::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+html.tauri-app .client-nav {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+html.tauri-app .is-pressing,
+html.tauri-app .is-dragging {
+  user-select: none;
+}
+html.tauri-app .is-dragging {
+  cursor: grabbing;
 }
 html.tauri-app .client-topbar {
   cursor: default;

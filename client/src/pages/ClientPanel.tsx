@@ -37,6 +37,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { toast } from "sonner";
 import "../panel-pages.css";
 import { optimizationManifest } from "@/data/optimizationManifest";
+import { useDragScroll } from "@/hooks/useDragScroll";
 import {
   applyOptimizations,
   countApprovedOptimizations,
@@ -130,6 +131,7 @@ function UsageRing({
 }
 
 export default function ClientPanel() {
+  useDragScroll();
   const { license, refresh } = useLicense();
   const [appVersion, setAppVersion] = useState("");
   const [confirmExit, setConfirmExit] = useState(false);
