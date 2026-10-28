@@ -296,6 +296,11 @@ const registryBacked = new Set();
 
 const items = previous.items.map(item => {
   const buffer = readFileSync(join(ROOT, item.sourcePath));
+  // O reg.exe recusa .reg com BOM UTF-8 ("não é um arquivo do Registro") e a rodada inteira
+  // marcaria falha. UTF-16LE e ANSI passam; o guarda evita publicar um arquivo que só quebra
+  // na máquina do cliente.
+  if (item.type === "reg" && buffer[0] === 0xef && buffer[1] === 0xbb && buffer[2] === 0xbf)
+    throw new Error(`${item.sourcePath}: .reg com BOM UTF-8; salve em UTF-16LE ou ANSI`);
   const sha256 = createHash("sha256").update(buffer).digest("hex");
   const text = decode(buffer);
   const reasons =

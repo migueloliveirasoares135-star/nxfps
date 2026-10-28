@@ -329,6 +329,19 @@ foreach ($job in $jobs) {
 Get-Content -Raw -Path $resultFile
 "#;
 
+/// `canonicalize` devolve o caminho verbatim (`\\?\C:\...`). O cmd.exe que abre os .bat não aceita
+/// esse formato como pasta atual: cai na pasta do Windows e devolve código 1 sem rodar nada.
+fn runner_path(path: &Path) -> String {
+    let raw = path.to_string_lossy();
+    if let Some(rest) = raw.strip_prefix(r"\\?\UNC\") {
+        format!(r"\\{rest}")
+    } else if let Some(rest) = raw.strip_prefix(r"\\?\") {
+        rest.to_string()
+    } else {
+        raw.into_owned()
+    }
+}
+
 fn runner_script(paths: &[PathBuf]) -> String {
     let mut jobs = String::new();
     for (index, path) in paths.iter().enumerate() {
@@ -338,11 +351,11 @@ fn runner_script(paths: &[PathBuf]) -> String {
         // placeholder e o build inteiro morre ali se esquecer disso.
         // O diretório do arquivo vira o diretório de trabalho: é o que o duplo clique faz e o que
         // os .bat que chamam arquivos vizinhos esperam.
-        let parent = path.parent().map(|dir| dir.to_string_lossy().to_string()).unwrap_or_default();
+        let parent = path.parent().map(runner_path).unwrap_or_default();
         jobs.push_str(&format!(
             "$jobs += @{{ kind = '{}'; path = {}; cwd = {}; id = '{}' }}\n",
             kind_of(path),
-            ps_quote(&path.to_string_lossy()),
+            ps_quote(&runner_path(path)),
             ps_quote(&parent),
             index
         ));
@@ -901,6 +914,17 @@ mod tests {
         assert!(body.contains("$jobs += @{ kind = 'reg';"));
         assert!(body.contains("-Verb RunAs"));
         assert!(body.contains("cwd = 'C:\\Recursos'"));
+    }
+
+    #[test]
+    fn caminho_do_runner_perde_o_prefixo_verbatim() {
+        // O cmd.exe do .bat não aceita `\\?\` como pasta atual e devolve código 1 sem rodar.
+        assert_eq!(runner_path(Path::new(r"\\?\C:\Recursos\nxFPS")), r"C:\Recursos\nxFPS");
+        assert_eq!(runner_path(Path::new(r"\\?\UNC\servidor\share")), r"\\servidor\share");
+        assert_eq!(runner_path(Path::new(r"C:\Recursos\nxFPS")), r"C:\Recursos\nxFPS");
+        let script = runner_script(&[PathBuf::from(r"\\?\C:\Recursos\HDD.bat")]);
+        assert!(script.contains("path = 'C:\\Recursos\\HDD.bat'"));
+        assert!(!script.contains(r"\\?\"));
     }
 
     #[test]

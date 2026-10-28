@@ -1365,9 +1365,9 @@ export const optimizationManifest: OptimizationAsset[] = [
     "approved": true,
     "requiresAdmin": true,
     "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store.",
-    "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
+    "notes": ["Em builds que marcam o People como NonRemovable a remoção sempre falhava; agora o pacote protegido é pulado e o script sai com 0.","Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "bat-cmd/Windows People.bat",
-    "sha256": "5fac26b5fad6039b00df72122bea351e0136fb8aa8082cd686e38f2a720b3428"
+    "sha256": "90922d7d8297a396ea07081fa8839f3aa91996ac13917da760cb191506eb4a5c"
   },
   {
     "id": "windows-phone-bat",
@@ -1907,7 +1907,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "restore": "Backup das chaves afetadas é criado antes de aplicar",
     "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "reg/01 - Mouse Acceleration OFF.reg",
-    "sha256": "8e7cb062cf94364deda5fcd1bb805b7f9ef6ffcabca555174dc67a87e23c0ae7"
+    "sha256": "b3e86b19fef61bda19088c9f775f06ab4d939c45b94735bd1066f9f9d3564607"
   },
   {
     "id": "02-keyboard-response-fast-reg",
@@ -1922,7 +1922,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "restore": "Backup das chaves afetadas é criado antes de aplicar",
     "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "reg/02 - Keyboard Response Fast.reg",
-    "sha256": "9f82fae05fcbc12579c5fac17aafbb292e8fe2b30d48ca1aaa3ecc4fad5bf003"
+    "sha256": "318f0a18721e1d5f03d28527e1b1e38311d150fd5a9a72a945b172e0e1992f2d"
   },
   {
     "id": "03-mouse-trails-off-reg",
@@ -1937,7 +1937,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "restore": "Backup das chaves afetadas é criado antes de aplicar",
     "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "reg/03 - Mouse Trails OFF.reg",
-    "sha256": "29a95ba49dde153db9583a43f3940fa657fcb9d6d4ea640326547af9796f1ab9"
+    "sha256": "19a1d258f1bfea07794ac0dea7c22eeda8970c01749aa43531d5b24ae6b1e3d8"
   },
   {
     "id": "04-mouse-hover-fast-reg",
@@ -1952,7 +1952,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "restore": "Backup das chaves afetadas é criado antes de aplicar",
     "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "reg/04 - Mouse Hover Fast.reg",
-    "sha256": "83fabe60a527194282ef60e2a887520114dbecec4b5d802348f375ec062f8dac"
+    "sha256": "f2f30367a8c3c939d28e0c769bff69490d8babe27fb31d100ce37f76c44bf152"
   },
   {
     "id": "1-globaltimerresolution-reg",

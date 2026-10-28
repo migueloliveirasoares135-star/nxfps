@@ -171,9 +171,10 @@
       "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store."
     },
     "windows-people-bat": {
-      "sha256": "5fac26b5fad6039b00df72122bea351e0136fb8aa8082cd686e38f2a720b3428",
+      "sha256": "90922d7d8297a396ea07081fa8839f3aa91996ac13917da760cb191506eb4a5c",
       "file": "bat-cmd/Windows People.bat",
-      "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store."
+      "restore": "Sem desfazer pelo painel: o app volta se você instalar de novo pela Microsoft Store.",
+      "note": "Em builds que marcam o People como NonRemovable a remoção sempre falhava; agora o pacote protegido é pulado e o script sai com 0."
     },
     "windows-phone-bat": {
       "sha256": "c48326cde7d3a09c62d8ec1ab1625c854b653b501ae2b723f6798dfffa6f69cd",
