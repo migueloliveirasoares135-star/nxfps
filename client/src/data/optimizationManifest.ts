@@ -1472,7 +1472,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "restore": "Backup das chaves afetadas é criado antes de aplicar",
     "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "reg/1. 4GB Ram.reg",
-    "sha256": "e49d5df278fe85114e5f9c506a5d7d3e389ca6ef370f91178fd1a2213ea794b9"
+    "sha256": "965af35a2a0b14318e439872c275fb3c6bc23bd4f3eb304d5c4ff3e41201aa80"
   },
   {
     "id": "2-6gb-ram-reg",
@@ -1487,7 +1487,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "restore": "Backup das chaves afetadas é criado antes de aplicar",
     "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "reg/2. 6GB Ram.reg",
-    "sha256": "b29c6ad498f931f8a2445fa1878860b6790abf23f06149dadff7c96e753ad487"
+    "sha256": "ab428fa29ce8d26966419d3774b769bfe8690a29a48fac337cdc3f2f460d21f1"
   },
   {
     "id": "3-8gb-ram-reg",
@@ -1502,7 +1502,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "restore": "Backup das chaves afetadas é criado antes de aplicar",
     "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "reg/3. 8GB Ram.reg",
-    "sha256": "c914e8ed41a1155fb963ed6d1cabc8aec165d8d658372927fcfa6c9acf1b7bb2"
+    "sha256": "dd5f1feb56f0bef46873fbbb36328353236ceb53a3473e0ba4889f278e89d0a2"
   },
   {
     "id": "4-12gb-ram-reg",
@@ -1517,7 +1517,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "restore": "Backup das chaves afetadas é criado antes de aplicar",
     "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "reg/4. 12GB Ram.reg",
-    "sha256": "f5c0706401c460f284f765e73484da48e9ea1eb3785685b7c22aac44bea43025"
+    "sha256": "f2c8424d922d968480781a0020eabf4263eb2913c1cb15943c098006e072436d"
   },
   {
     "id": "5-16gb-ram-reg",
@@ -1532,7 +1532,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "restore": "Backup das chaves afetadas é criado antes de aplicar",
     "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "reg/5. 16GB Ram.reg",
-    "sha256": "a27cf71bd1a628a48ea81aaca3f3665acdbbc77cce85c9a97ce4634ddb26f963"
+    "sha256": "3af658c42a4102c1c3a06349205f64292d661470c9d38cfd12924fe6f9aa8652"
   },
   {
     "id": "6-32gb-ram-reg",
@@ -1547,7 +1547,7 @@ export const optimizationManifest: OptimizationAsset[] = [
     "restore": "Backup das chaves afetadas é criado antes de aplicar",
     "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "reg/6. 32GB Ram.reg",
-    "sha256": "5da427cbc48f441f1749c511bb68eb7b9c1cd41cb6f8f1f5e460b6d4ed70f60b"
+    "sha256": "d79f705772d12b0b9a4382d0c5de778e6902e78ea1bab085cf82c2a96d16ee60"
   },
   {
     "id": "8-reset-to-default-reg",
