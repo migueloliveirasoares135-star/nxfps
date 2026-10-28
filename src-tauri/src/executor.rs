@@ -17,7 +17,8 @@ const SCRIPT_NAME: &str = "nxfps-optimize.ps1";
 const RESULT_NAME: &str = "nxfps-optimize.json";
 
 /// Os perfis de RAM escrevem a mesma chave; em fila, só o último valeria. Na rodada completa
-/// entra apenas o perfil que corresponde à memória instalada.
+/// entra apenas o perfil que corresponde à memória instalada, e o script automático fecha a rodada
+/// com o valor exato em KB (cobre inclusive máquinas acima de 32 GB).
 const RAM_VARIANTS: [(&str, u64); 6] = [
     ("1-4gb-ram-reg", 4),
     ("2-6gb-ram-reg", 6),
@@ -28,6 +29,9 @@ const RAM_VARIANTS: [(&str, u64); 6] = [
 ];
 const RAM_RESET_ID: &str = "8-reset-to-default-reg";
 const RAM_PLAN_ID: &str = "instalar-plano-nxfps-bat";
+/// Escreve o limite do SvcHost a partir da RAM lida no próprio script. Na rodada completa ele é o
+/// último a tocar a chave, para o valor exato da máquina valer sobre o perfil fixo que roda antes.
+const SVCHOST_ID: &str = "svchost-automatico-jogos-bat";
 /// Ajustes que só fazem sentido no tipo de disco certo; SSD e HDD juntos se anulam.
 const SSD_ONLY: [&str; 2] = ["ssd-bat", "habilitar-trim-bat"];
 const HDD_ONLY: [&str; 1] = ["hdd-bat"];
@@ -444,6 +448,15 @@ fn pick_ram_id(ram_gb: u64) -> &'static str {
         .unwrap_or(RAM_VARIANTS[RAM_VARIANTS.len() - 1].0)
 }
 
+/// O script automático do SvcHost precisa ser o último: ele escreve o valor exato da RAM instalada
+/// e não pode ser sobrescrito pelo perfil fixo que roda antes.
+fn svchost_por_ultimo(ids: &mut Vec<String>) {
+    if let Some(position) = ids.iter().position(|id| id.as_str() == SVCHOST_ID) {
+        let id = ids.remove(position);
+        ids.push(id);
+    }
+}
+
 fn is_ram_asset(id: &str) -> bool {
     id == RAM_RESET_ID || RAM_VARIANTS.iter().any(|(variant, _)| *variant == id)
 }
@@ -579,14 +592,22 @@ fn run_ids(app: tauri::AppHandle, ids: Vec<String>) -> Result<OptimizationRun, S
         None
     };
 
+    // O valor gravado no fim precisa ser o do script automático, que lê a RAM na hora. Ele existe
+    // em qualquer tamanho de memória, inclusive acima de 32 GB, onde o perfil fixo não cobre.
+    let mut order = ids;
+    if bulk {
+        svchost_por_ultimo(&mut order);
+    }
+    let exact_memory = bulk && order.iter().any(|id| id.as_str() == SVCHOST_ID);
+
     let mut results: Vec<OptimizationOutcome> = Vec::new();
     let mut skipped: Vec<OptimizationOutcome> = Vec::new();
     let mut paths: Vec<PathBuf> = Vec::new();
     let mut names: Vec<(String, String)> = Vec::new();
     let mut backed_up = 0usize;
-    let mut expected_memory: Option<(&'static str, u64)> = None;
+    let mut expected_memory: Option<(String, u64)> = None;
 
-    for (position, id) in ids.iter().enumerate() {
+    for (position, id) in order.iter().enumerate() {
         let asset = match find_asset(&data, id) {
             Ok(asset) => asset,
             Err(error) => {
@@ -611,8 +632,11 @@ fn run_ids(app: tauri::AppHandle, ids: Vec<String>) -> Result<OptimizationRun, S
         };
 
         if let Some(RamPlan::Chosen(chosen, ram_gb)) = ram_plan {
-            if asset.id == chosen {
-                expected_memory = Some((chosen, ram_gb * 1024 * 1024));
+            let expected = ram_gb * 1024 * 1024;
+            if asset.id == SVCHOST_ID {
+                expected_memory = Some((SVCHOST_ID.to_string(), expected));
+            } else if asset.id == chosen && !exact_memory {
+                expected_memory = Some((chosen.to_string(), expected));
             }
         }
 
@@ -699,7 +723,7 @@ fn run_ids(app: tauri::AppHandle, ids: Vec<String>) -> Result<OptimizationRun, S
         results.push(outcome(id, name, ok, detail));
     }
 
-    // Prova de que o .reg entrou: relê a chave que o perfil de RAM acabou de escrever.
+    // Prova de que a chave entrou: relê o valor que a rodada acabou de escrever e compara com a RAM.
     if let Some((ram_id, expected_kb)) = expected_memory {
         if !canceled {
             if let Some(row) = results.iter_mut().find(|row| row.id == ram_id && row.ok) {
@@ -707,11 +731,12 @@ fn run_ids(app: tauri::AppHandle, ids: Vec<String>) -> Result<OptimizationRun, S
                     Some(actual) if actual != expected_kb => {
                         row.ok = false;
                         row.detail =
-                            format!("O registro ficou em {actual} KB; o perfil pedia {expected_kb} KB.");
+                            format!("O registro ficou em {actual} KB; a RAM pede {expected_kb} KB.");
                         applied = applied.saturating_sub(1);
                     }
                     Some(actual) => {
-                        row.detail = format!("Aplicado e conferido no registro ({actual} KB).");
+                        let gb = actual / (1024 * 1024);
+                        row.detail = format!("SvcHost ajustado para {gb} GB e conferido no registro.");
                     }
                     None => {
                         row.detail = "Aplicado; não foi possível reler a chave para conferir.".to_string();
@@ -936,6 +961,24 @@ mod tests {
         assert_eq!(pick_ram_id(16), "5-16gb-ram-reg");
         assert_eq!(pick_ram_id(24), "6-32gb-ram-reg");
         assert_eq!(pick_ram_id(64), "6-32gb-ram-reg");
+    }
+
+    #[test]
+    fn script_do_svchost_vai_para_o_fim_da_rodada() {
+        let mut ids = vec![
+            "ssd-bat".to_string(),
+            SVCHOST_ID.to_string(),
+            "5-16gb-ram-reg".to_string(),
+        ];
+        svchost_por_ultimo(&mut ids);
+        assert_eq!(
+            ids,
+            vec!["ssd-bat".to_string(), "5-16gb-ram-reg".to_string(), SVCHOST_ID.to_string()]
+        );
+
+        let mut sem_svchost = vec!["ssd-bat".to_string(), "5-16gb-ram-reg".to_string()];
+        svchost_por_ultimo(&mut sem_svchost);
+        assert_eq!(sem_svchost, vec!["ssd-bat".to_string(), "5-16gb-ram-reg".to_string()]);
     }
 
     #[test]

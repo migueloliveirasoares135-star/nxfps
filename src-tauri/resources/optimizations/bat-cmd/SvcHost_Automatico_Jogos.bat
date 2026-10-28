@@ -1,5 +1,5 @@
 @echo off
-setlocal EnableExtensions EnableDelayedExpansion
+setlocal EnableExtensions
 rem Aplicado pelo painel nxFPS na otimizacao completa.
 rem O painel ja abre a rodada elevada: sem checagem de administrador e sem pausa.
 title nxFPS - SvcHost Automatico para Jogos
@@ -24,21 +24,12 @@ if "%RAMMB%"=="0" goto :erro
 
 set /a RAMGB=(RAMMB+512)/1024
 if %RAMGB% LSS 1 goto :erro
+:: Acima de 1 TB o limite em KB estoura o inteiro do set /a; o teto ja desliga o split.
+if %RAMGB% GTR 1024 set "RAMGB=1024"
 
-:: Perfil automatico: agrupa servicos conforme a RAM instalada.
-if %RAMGB% LEQ 4 (
-    set "SVCVALUE=4194304"
-) else if %RAMGB% LEQ 8 (
-    set "SVCVALUE=8388608"
-) else if %RAMGB% LEQ 12 (
-    set "SVCVALUE=12582912"
-) else if %RAMGB% LEQ 16 (
-    set "SVCVALUE=16777216"
-) else if %RAMGB% LEQ 24 (
-    set "SVCVALUE=25165824"
-) else (
-    set "SVCVALUE=33554432"
-)
+:: O limite e o tamanho exato da RAM instalada em KB: 4 GB vira 4194304, 16 GB vira 16777216.
+:: O /d do reg add le decimal, diferente do .reg, onde o campo dword e hexadecimal.
+set /a SVCVALUE=RAMGB*1024*1024
 
 reg add "HKLM\SYSTEM\CurrentControlSet\Control" /v SvcHostSplitThresholdInKB /t REG_DWORD /d %SVCVALUE% /f >nul 2>&1
 if errorlevel 1 (

@@ -1455,9 +1455,9 @@ export const optimizationManifest: OptimizationAsset[] = [
     "approved": true,
     "requiresAdmin": true,
     "restore": "Escreve SvcHostSplitThresholdInKB de acordo com a RAM. A chave é exportada para o backup antes de aplicar.",
-    "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
+    "notes": ["Grava SvcHostSplitThresholdInKB como o tamanho exato da RAM em KB (4 GB = 4194304, 16 GB = 16777216). Na rodada completa o executor o coloca por último para o valor exato valer sobre o perfil fixo.","Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "bat-cmd/SvcHost_Automatico_Jogos.bat",
-    "sha256": "ac80d4ccab46b4812c400690e859e7d806dbfde5c3e03e3a6752bb2534d1043e"
+    "sha256": "f64ede41f44a953c01f34ac0c5a8c8bce92925085f945bbe698022fb60d259cd"
   },
   {
     "id": "1-4gb-ram-reg",
