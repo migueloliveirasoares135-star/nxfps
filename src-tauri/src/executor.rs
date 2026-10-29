@@ -98,6 +98,19 @@ pub struct OptimizationRun {
     pub canceled: bool,
 }
 
+/// O que o card "Saúde do PC" relê para dar a nota. Tudo é leitura do próprio Windows: nada
+/// aqui eleva, escreve ou depende do backup da rodada.
+#[derive(Debug, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TuningState {
+    pub scheme: Option<String>,
+    pub svchost_kb: Option<u64>,
+    pub keyboard_delay: Option<String>,
+    pub keyboard_speed: Option<String>,
+    pub mouse_speed: Option<String>,
+    pub mouse_threshold1: Option<String>,
+}
+
 fn manifest() -> Result<Manifest, String> {
     serde_json::from_str(MANIFEST_JSON).map_err(|_| "Manifesto de otimizações inválido".to_string())
 }
@@ -556,6 +569,45 @@ fn svchost_threshold() -> Option<u64> {
     value.get("value").and_then(serde_json::Value::as_i64).filter(|v| *v >= 0).map(|v| v as u64)
 }
 
+/// Uma única consulta ao PowerShell para o card inteiro: cada processo extra custa ~1 s.
+fn json_text(value: &serde_json::Value, key: &str) -> Option<String> {
+    value
+        .get(key)
+        .and_then(serde_json::Value::as_str)
+        .map(str::trim)
+        .filter(|text| !text.is_empty())
+        .map(str::to_string)
+}
+
+fn read_tuning_state_sync() -> TuningState {
+    let value = pwsh::run_json(&pwsh::script(
+        r#"
+$ctrl = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control'
+$kb = Get-ItemProperty 'HKCU:\Control Panel\Keyboard'
+$ms = Get-ItemProperty 'HKCU:\Control Panel\Mouse'
+$scheme = (powercfg.exe /getactivescheme) -join ' '
+$svc = $null
+if ($null -ne $ctrl.SvcHostSplitThresholdInKB) { $svc = [int64]$ctrl.SvcHostSplitThresholdInKB }
+@{ scheme = [string]$scheme; svchostKb = $svc; keyboardDelay = [string]$kb.KeyboardDelay; keyboardSpeed = [string]$kb.KeyboardSpeed; mouseSpeed = [string]$ms.MouseSpeed; mouseThreshold1 = [string]$ms.MouseThreshold1 } | ConvertTo-Json -Compress
+"#,
+    ));
+    let Ok(value) = value else {
+        return TuningState::default();
+    };
+    TuningState {
+        scheme: json_text(&value, "scheme"),
+        svchost_kb: value
+            .get("svchostKb")
+            .and_then(serde_json::Value::as_i64)
+            .filter(|kb| *kb >= 0)
+            .map(|kb| kb as u64),
+        keyboard_delay: json_text(&value, "keyboardDelay"),
+        keyboard_speed: json_text(&value, "keyboardSpeed"),
+        mouse_speed: json_text(&value, "mouseSpeed"),
+        mouse_threshold1: json_text(&value, "mouseThreshold1"),
+    }
+}
+
 /// "Plano de energia ... (nxFPS MAXIMO)" vira "nxFPS MAXIMO"; sem parênteses devolve o texto.
 fn scheme_name(text: &str) -> String {
     text.split('(')
@@ -826,6 +878,15 @@ pub fn count_approved_optimizations() -> usize {
             }
             data.items.iter().filter(|item| item.approved).count()
         })
+        .unwrap_or_default()
+}
+
+/// Leitura para o card "Saúde do PC": plano ativo, limite do SvcHost e os valores de input lag.
+/// Se o Windows não responder, devolve tudo vazio e a tela mostra os itens como "sem leitura".
+#[tauri::command]
+pub async fn read_tuning_state() -> TuningState {
+    tauri::async_runtime::spawn_blocking(read_tuning_state_sync)
+        .await
         .unwrap_or_default()
 }
 

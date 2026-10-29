@@ -10,12 +10,14 @@ import {
   readProfile,
   readServices,
   readSystemInfo,
+  readTuningState,
   repairServices,
 } from "@/lib/native";
 import {
   applyOptimizations,
   type OptimizationRun,
 } from "@/lib/desktopExecutor";
+import { scoreTuning, type TuningScore } from "@/lib/tuningScore";
 import { optimizationManifest } from "@/data/optimizationManifest";
 
 // A passada automática só toca no que é descartável por definição: temporários do próprio
@@ -39,13 +41,56 @@ const BACKUP_KEY = "nxfps.lastOptimizeBackup";
 
 export type StepState = "wait" | "run" | "done" | "skip";
 
+/** Nota do card "Saúde do PC": antes e depois da última rodada, ou só a leitura atual. */
+export type HealthSnapshot = {
+  before?: TuningScore;
+  after?: TuningScore;
+  checkedAt?: number;
+  busy: boolean;
+};
+
 export type OptimizeSnapshot = {
   steps: Record<string, StepState>;
   lines: string[];
   running: boolean;
   done: boolean;
   backupDir: string;
+  health: HealthSnapshot;
 };
+
+const HEALTH_KEY = "nxfps.health";
+
+function loadHealth(): HealthSnapshot {
+  if (typeof window === "undefined") return { busy: false };
+  try {
+    const raw = window.localStorage.getItem(HEALTH_KEY);
+    if (!raw) return { busy: false };
+    const parsed = JSON.parse(raw) as Partial<HealthSnapshot>;
+    return {
+      busy: false,
+      before: parsed.before,
+      after: parsed.after,
+      checkedAt: parsed.checkedAt,
+    };
+  } catch {
+    return { busy: false };
+  }
+}
+
+function saveHealth(health: HealthSnapshot) {
+  try {
+    window.localStorage.setItem(
+      HEALTH_KEY,
+      JSON.stringify({
+        before: health.before,
+        after: health.after,
+        checkedAt: health.checkedAt,
+      })
+    );
+  } catch {
+    // Sem localStorage a nota só não sobrevive ao fechar o painel.
+  }
+}
 
 // O estado da rodada vive fora do componente: trocar de aba desmonta a página, e a rodada não pode
 // sumir junto (nem deixar começar uma segunda por cima).
@@ -57,7 +102,8 @@ let snapshot: OptimizeSnapshot = {
   backupDir:
     typeof window === "undefined"
       ? ""
-      : window.localStorage.getItem(BACKUP_KEY) ?? "",
+      : (window.localStorage.getItem(BACKUP_KEY) ?? ""),
+  health: loadHealth(),
 };
 
 const listeners = new Set<() => void>();
@@ -101,6 +147,43 @@ const saveBackup = (dir: string) => {
   patch({ backupDir: dir });
 };
 
+/** Lê tudo o que a nota usa. Serviços vêm frescos: a rodada pode tê-los ligado agora. */
+async function measureTuning(): Promise<TuningScore> {
+  const [info, profile, services, temp, tuning] = await Promise.all([
+    readSystemInfo(),
+    readProfile(),
+    readServices(true),
+    measureTempFiles(AUTO_CLEAN),
+    readTuningState(),
+  ]);
+  return scoreTuning({
+    tuning,
+    ramTotalMb: info.ramTotalMb,
+    profile,
+    services,
+    tempBytes: temp.totalBytes,
+  });
+}
+
+/** Botão "Conferir estado": relê o PC sem aplicar nada e atualiza a nota. */
+export async function checkHealth() {
+  if (snapshot.running || snapshot.health.busy) return;
+  patch({ health: { ...snapshot.health, busy: true } });
+  try {
+    const after = await measureTuning();
+    const health: HealthSnapshot = {
+      ...snapshot.health,
+      after,
+      checkedAt: Date.now(),
+      busy: false,
+    };
+    patch({ health });
+    saveHealth(health);
+  } catch {
+    patch({ health: { ...snapshot.health, busy: false } });
+  }
+}
+
 export async function startOptimize() {
   if (snapshot.running) return;
   publish({ ...snapshot, running: true, done: false, lines: [], steps: {} });
@@ -118,6 +201,20 @@ export async function startOptimize() {
       `Não deu para ler o sistema: ${error instanceof Error ? error.message : "erro do Windows"}.`
     );
     mark("scan", "skip");
+  }
+
+  // Nota de partida: medida antes de qualquer ajuste entrar.
+  try {
+    const before = await measureTuning();
+    const health: HealthSnapshot = {
+      before,
+      checkedAt: Date.now(),
+      busy: false,
+    };
+    patch({ health });
+    saveHealth(health);
+  } catch {
+    // Sem leitura o card fica sem nota; a rodada segue normalmente.
   }
 
   mark("gpu", "run");
@@ -140,7 +237,9 @@ export async function startOptimize() {
       );
       mark("gpu", "skip");
     } else {
-      say("Nenhuma placa NVIDIA ou AMD detectada para ajustar automaticamente.");
+      say(
+        "Nenhuma placa NVIDIA ou AMD detectada para ajustar automaticamente."
+      );
       mark("gpu", "skip");
     }
   } catch (error) {
@@ -162,10 +261,7 @@ export async function startOptimize() {
         (sum, group) => sum + group.freedBytes,
         0
       );
-      const files = report.groups.reduce(
-        (sum, group) => sum + group.files,
-        0
-      );
+      const files = report.groups.reduce((sum, group) => sum + group.files, 0);
       say(
         `${formatBytes(freed)} liberados em ${files} arquivos. O que estava em uso ficou onde está.`
       );
@@ -260,9 +356,7 @@ export async function startOptimize() {
           say(`${row.name}: ${row.detail}`);
         }
         if (failed.length > 4) {
-          say(
-            `Outros ${failed.length - 4} ajustes na ficha de cada arquivo.`
-          );
+          say(`Outros ${failed.length - 4} ajustes na ficha de cada arquivo.`);
         }
         if (result.backupDir) saveBackup(result.backupDir);
         mark("optimize", result.applied ? "done" : "skip");
@@ -290,6 +384,22 @@ export async function startOptimize() {
   } catch {
     say("FiveM não foi localizado.");
     mark("fivem", "skip");
+  }
+
+  // O Windows leva um instante para refletir o registro e a limpeza: mede de novo no fim.
+  try {
+    await new Promise(resolve => window.setTimeout(resolve, 800));
+    const after = await measureTuning();
+    const health: HealthSnapshot = {
+      ...snapshot.health,
+      after,
+      checkedAt: Date.now(),
+      busy: false,
+    };
+    patch({ health });
+    saveHealth(health);
+  } catch {
+    // Mantém a nota de antes.
   }
 
   patch({ running: false, done: true });

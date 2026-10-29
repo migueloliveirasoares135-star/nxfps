@@ -2253,7 +2253,7 @@ dependencies = [
 
 [[package]]
 name = "nxfps"
-version = "1.0.17"
+version = "1.0.18"
 dependencies = [
  "machine-uid",
  "serde",

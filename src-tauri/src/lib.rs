@@ -24,6 +24,7 @@ pub fn run() {
             executor::apply_optimizations,
             executor::undo_optimizations,
             executor::count_approved_optimizations,
+            executor::read_tuning_state,
             hwid::get_hwid,
             system::get_system_info,
             system::get_live_usage,

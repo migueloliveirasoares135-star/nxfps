@@ -16,11 +16,13 @@ import {
   APPROVED_IDS,
   AUTO_CLEAN,
   appendOptimizeLine,
+  checkHealth,
   getOptimizeSnapshot,
   setOptimizeNotifier,
   startOptimize,
   subscribeOptimize,
 } from "./optimizeRun";
+import HealthCard from "./HealthCard";
 
 const blueprint = [
   {
@@ -152,10 +154,8 @@ export default function OptimizeAll({
             <strong>Otimização completa</strong>
             <small>
               {finishedCount} de {blueprint.length} etapas concluídas
-              {skippedCount
-                ? ` · ${skippedCount} sem ação neste PC`
-                : ""}
-              . O relatório da rodada está logo abaixo.
+              {skippedCount ? ` · ${skippedCount} sem ação neste PC` : ""}. O
+              relatório da rodada está logo abaixo.
             </small>
           </div>
         </div>
@@ -183,6 +183,12 @@ export default function OptimizeAll({
           );
         })}
       </div>
+
+      <HealthCard
+        health={snapshot.health}
+        running={running}
+        onCheck={() => void checkHealth()}
+      />
 
       {lines.length > 0 && (
         <ul className="optimize-all-report">
@@ -223,8 +229,8 @@ export default function OptimizeAll({
         title="Deixar o PC no máximo?"
         description={
           <>
-            Vou ler o PC, ajustar o painel da placa, limpar os temporários do seu
-            usuário, reativar os serviços parados, aplicar os{" "}
+            Vou ler o PC, ajustar o painel da placa, limpar os temporários do
+            seu usuário, reativar os serviços parados, aplicar os{" "}
             {APPROVED_IDS.length} ajustes revisados (aparência, input lag,
             debloat, remoção de IA, svchost por RAM, SSD/HDD e plano de energia)
             e medir o cache do FiveM. O Windows vai pedir administração.

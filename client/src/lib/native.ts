@@ -121,6 +121,15 @@ export type RestorePoint = {
   canceled: boolean;
   detail: string;
 };
+/** Estado relido do Windows para o card "Saúde do PC". `null` é "não deu para ler". */
+export type TuningState = {
+  scheme: string | null;
+  svchostKb: number | null;
+  keyboardDelay: string | null;
+  keyboardSpeed: string | null;
+  mouseSpeed: string | null;
+  mouseThreshold1: string | null;
+};
 
 const DEMO_SYSTEM_INFO: SystemInfo = {
   cpuName: "Intel Core i5-10400F",
@@ -215,6 +224,15 @@ const DEMO_FIVEM: FiveMInfo = {
     { name: "server-cache", path: "", files: 512, bytes: 488_000_000 },
     { name: "blob_cache_1", path: "", files: 96, bytes: 281_000_000 },
   ],
+};
+
+const DEMO_TUNING: TuningState = {
+  scheme: "Equilibrado",
+  svchostKb: 2 * 1024 * 1024,
+  keyboardDelay: "1",
+  keyboardSpeed: "31",
+  mouseSpeed: "1",
+  mouseThreshold1: "6",
 };
 
 export const CLEANUP_GROUPS: { id: string; label: string; hint: string }[] = [
@@ -373,12 +391,17 @@ export function undoProfile(): Promise<ProfileStatus> {
   return invoke<ProfileStatus>("gpu_profile_undo").then(rememberProfile);
 }
 
-export function readServices(): Promise<ServiceReport> {
-  return remember(servicesCache, () => {
-    if (!nativeAvailable)
-      return Promise.resolve({ canceled: false, services: DEMO_SERVICES });
-    return invoke<ServiceReport>("list_services");
-  });
+export function readServices(fresh = false): Promise<ServiceReport> {
+  if (!nativeAvailable)
+    return Promise.resolve({ canceled: false, services: DEMO_SERVICES });
+  if (fresh)
+    return invoke<ServiceReport>("list_services").then(rememberServices);
+  return remember(servicesCache, () => invoke<ServiceReport>("list_services"));
+}
+
+function rememberServices(value: ServiceReport) {
+  servicesCache.value = value;
+  return value;
 }
 
 export function repairServices(): Promise<ServiceReport> {
@@ -396,6 +419,19 @@ export function readFiveM(): Promise<FiveMInfo> {
       ? invoke<FiveMInfo>("get_fivem_info")
       : Promise.resolve(DEMO_FIVEM)
   );
+}
+
+/** Leitura para o card "Saúde do PC". Falha vira estado vazio, nunca um erro na tela. */
+export function readTuningState(): Promise<TuningState> {
+  if (!nativeAvailable) return Promise.resolve(DEMO_TUNING);
+  return invoke<TuningState>("read_tuning_state").catch(() => ({
+    scheme: null,
+    svchostKb: null,
+    keyboardDelay: null,
+    keyboardSpeed: null,
+    mouseSpeed: null,
+    mouseThreshold1: null,
+  }));
 }
 
 export function openFiveM(connect?: string): Promise<void> {
