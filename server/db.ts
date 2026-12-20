@@ -261,7 +261,9 @@ export async function resetLicenseHwid(id: number) {
 export async function findLicenseForReset(rawKey: string) {
   const db = await getDb();
   if (!db) throw new Error("Database is not available");
-  const normalizedKey = rawKey.trim().toUpperCase();
+  // O banco guarda a key com hífen (NXF1-ABCD-EFGH-IJKL). Aceita com ou sem hífen.
+  const digits = rawKey.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const normalizedKey = digits.length === 16 ? digits.replace(/(.{4})(?=.)/g, "$1-") : rawKey.trim().toUpperCase();
   const [license] = await db.select({
     id: licenses.id,
     key: licenses.key,
