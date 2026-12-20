@@ -257,6 +257,34 @@ export async function resetLicenseHwid(id: number) {
   return row;
 }
 
+/** Consulta mínima para o serviço externo de reset; não retorna HWID nem credenciais. */
+export async function findLicenseForReset(rawKey: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  const normalizedKey = rawKey.trim().toUpperCase();
+  const [license] = await db.select({
+    id: licenses.id,
+    key: licenses.key,
+    status: licenses.status,
+    expiresAt: licenses.expiresAt,
+  }).from(licenses).where(eq(licenses.key, normalizedKey)).limit(1);
+  if (!license) return undefined;
+  const expired = Boolean(license.expiresAt && license.expiresAt.getTime() <= Date.now());
+  return {
+    id: license.id,
+    key: license.key,
+    status: expired && license.status !== "Revogada" ? "Expirada" as const : license.status,
+    eligible: license.status !== "Revogada" && !expired,
+  };
+}
+
+/** Reset por key para uma ponte server-to-server autenticada; mantém a operação idempotente. */
+export async function resetLicenseHwidByKey(rawKey: string) {
+  const license = await findLicenseForReset(rawKey);
+  if (!license) return undefined;
+  return resetLicenseHwid(license.id);
+}
+
 export async function revokeLicense(id: number) {
   const db = await getDb();
   if (!db) throw new Error("Database is not available");

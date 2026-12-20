@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { timingSafeEqual } from "node:crypto";
 import express from "express";
 import { createServer } from "http";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
@@ -8,6 +9,15 @@ import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { desktopCors } from "./cors";
 import { serveAdmin, serveStatic, setupVite } from "./vite";
+import { findLicenseForReset, resetLicenseHwidByKey, writeAudit } from "../db";
+
+function serviceSecretMatches(received: unknown) {
+  const expected = process.env.RESET_SERVICE_SECRET;
+  if (!expected || typeof received !== "string") return false;
+  const receivedBuffer = Buffer.from(received);
+  const expectedBuffer = Buffer.from(expected);
+  return receivedBuffer.length === expectedBuffer.length && timingSafeEqual(receivedBuffer, expectedBuffer);
+}
 
 async function startServer() {
   const app = express();
@@ -28,6 +38,68 @@ async function startServer() {
   }));
   app.get("/api/platform/config.js", (_req, res) => {
     res.set("Cache-Control", "no-store").type("application/javascript").send(publicPlatformScript());
+  });
+  // Ponte exclusivamente server-to-server. Nunca colocar RESET_SERVICE_SECRET no navegador.
+  app.post("/api/integrations/reset/validate", async (req, res) => {
+    if (!serviceSecretMatches(req.header("x-nxfps-service-secret"))) {
+      res.status(401).json({ error: "unauthorized" });
+      return;
+    }
+    const key = typeof req.body?.key === "string" ? req.body.key : "";
+    if (!/^[A-Z0-9]{16}$/.test(key.trim().toUpperCase())) {
+      res.status(400).json({ error: "invalid_key" });
+      return;
+    }
+    try {
+      const license = await findLicenseForReset(key);
+      res.json(license ? {
+        exists: true,
+        eligible: license.eligible,
+        status: license.status,
+        key: license.key,
+      } : { exists: false, eligible: false });
+    } catch {
+      res.status(503).json({ error: "database_unavailable" });
+    }
+  });
+  app.post("/api/integrations/reset/execute", async (req, res) => {
+    if (!serviceSecretMatches(req.header("x-nxfps-service-secret"))) {
+      res.status(401).json({ error: "unauthorized" });
+      return;
+    }
+    const key = typeof req.body?.key === "string" ? req.body.key : "";
+    const requestId = typeof req.body?.requestId === "string" ? req.body.requestId.slice(0, 128) : "manual";
+    if (!/^[A-Z0-9]{16}$/.test(key.trim().toUpperCase())) {
+      res.status(400).json({ error: "invalid_key" });
+      return;
+    }
+    try {
+      const eligibility = await findLicenseForReset(key);
+      if (!eligibility) {
+        res.status(404).json({ error: "not_found" });
+        return;
+      }
+      if (!eligibility.eligible) {
+        res.status(409).json({ error: "license_not_eligible", status: eligibility.status });
+        return;
+      }
+      const license = await resetLicenseHwidByKey(key);
+      if (!license) {
+        res.status(404).json({ error: "not_found" });
+        return;
+      }
+      await writeAudit({
+        actor: "reset-site",
+        action: "license.reset_hwid.integration",
+        licenseId: license.id,
+        licenseKey: license.key,
+        detail: `requestId=${requestId}`,
+        ip: req.ip,
+      });
+      res.json({ success: true, key: license.key, status: license.status });
+    } catch {
+      res.status(503).json({ error: "database_unavailable" });
+    }
   });
   registerOAuthRoutes(app);
   // tRPC API
