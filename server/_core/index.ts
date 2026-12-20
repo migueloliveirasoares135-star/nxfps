@@ -19,6 +19,14 @@ function serviceSecretMatches(received: unknown) {
   return receivedBuffer.length === expectedBuffer.length && timingSafeEqual(receivedBuffer, expectedBuffer);
 }
 
+/** Aceita a key com ou sem hífen e devolve o formato usado no banco: NXF1-ABCD-EFGH-IJKL. */
+function normalizeLicenseKey(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const digits = value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (digits.length !== 16) return null;
+  return digits.replace(/(.{4})(?=.)/g, "$1-");
+}
+
 async function startServer() {
   const app = express();
   const server = createServer(app);
@@ -45,8 +53,8 @@ async function startServer() {
       res.status(401).json({ error: "unauthorized" });
       return;
     }
-    const key = typeof req.body?.key === "string" ? req.body.key : "";
-    if (!/^[A-Z0-9]{16}$/.test(key.trim().toUpperCase())) {
+    const key = normalizeLicenseKey(req.body?.key);
+    if (!key) {
       res.status(400).json({ error: "invalid_key" });
       return;
     }
@@ -67,12 +75,12 @@ async function startServer() {
       res.status(401).json({ error: "unauthorized" });
       return;
     }
-    const key = typeof req.body?.key === "string" ? req.body.key : "";
-    const requestId = typeof req.body?.requestId === "string" ? req.body.requestId.slice(0, 128) : "manual";
-    if (!/^[A-Z0-9]{16}$/.test(key.trim().toUpperCase())) {
+    const key = normalizeLicenseKey(req.body?.key);
+    if (!key) {
       res.status(400).json({ error: "invalid_key" });
       return;
     }
+    const requestId = typeof req.body?.requestId === "string" ? req.body.requestId.slice(0, 128) : "manual";
     try {
       const eligibility = await findLicenseForReset(key);
       if (!eligibility) {
