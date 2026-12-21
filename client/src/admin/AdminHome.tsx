@@ -10,6 +10,8 @@ import {
   Clipboard,
   Copy,
   Cpu,
+  Eye,
+  EyeOff,
   Gauge,
   HardDrive,
   KeyRound,
@@ -34,7 +36,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import { trpc } from "@/lib/trpc";
 import { LICENSE_LOGOUT_LOCK_HWID } from "@shared/const";
 import { toast } from "sonner";
@@ -82,6 +84,11 @@ function todayLabel() {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+function isUnauthorizedError(error: unknown) {
+  if (!error || typeof error !== "object" || !("data" in error)) return false;
+  return (error as { data?: { code?: string } }).data?.code === "UNAUTHORIZED";
+}
 
 function startOfDay(ms: number) {
   const date = new Date(ms);
@@ -223,11 +230,29 @@ export default function AdminHome({ username, onLogout }: { username: string; on
   const [newPlan, setNewPlan] = useState<Plan>("Pro");
   const [newDuration, setNewDuration] = useState("30 dias");
   const [copiedKey, setCopiedKey] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPasswords, setShowPasswords] = useState(false);
   const licenseListQuery = trpc.license.list.useQuery(undefined, { retry: false });
   const auditQuery = trpc.audit.list.useQuery({ limit: 100 }, { retry: false });
+  const securityQuery = trpc.adminAuth.security.useQuery(undefined, { retry: false });
   const createLicenseMutation = trpc.license.create.useMutation();
   const resetHwidMutation = trpc.license.resetHwid.useMutation();
   const revokeLicenseMutation = trpc.license.revoke.useMutation();
+  const changePasswordMutation = trpc.adminAuth.changePassword.useMutation();
+  const revokeSessionsMutation = trpc.adminAuth.revokeOtherSessions.useMutation();
+
+  // Se a sessão expirar ou for invalidada (outro navegador trocou a senha), volta para o login.
+  const sessionExpired = useMemo(
+    () => [licenseListQuery.error, auditQuery.error, securityQuery.error].some(isUnauthorizedError),
+    [licenseListQuery.error, auditQuery.error, securityQuery.error],
+  );
+  useEffect(() => {
+    if (!sessionExpired) return;
+    toast.error("Sessão expirada", { description: "Entre novamente para continuar." });
+    onLogout();
+  }, [sessionExpired]);
 
   useEffect(() => {
     if (!licenseListQuery.data) return;
@@ -293,6 +318,15 @@ export default function AdminHome({ username, onLogout }: { username: string; on
     setSidebarOpen(false);
   };
 
+  const handleActionError = (error: unknown, title: string, description?: string) => {
+    if (isUnauthorizedError(error)) {
+      toast.error("Sessão expirada", { description: "Entre novamente para continuar." });
+      onLogout();
+      return;
+    }
+    toast.error(title, description ? { description } : undefined);
+  };
+
   const copyLicense = async (license: License) => {
     try {
       await navigator.clipboard.writeText(license.key);
@@ -312,7 +346,7 @@ export default function AdminHome({ username, onLogout }: { username: string; on
         void licenseListQuery.refetch();
         toast.success("Licença gerada", { description: `${license.key} foi criada como pendente.` });
       },
-      onError: () => toast.error("Não foi possível gerar a key", { description: "Verifique a conexão com o banco de licenças." }),
+      onError: (error) => handleActionError(error, "Não foi possível gerar a key", "Verifique a conexão com o banco de licenças."),
     });
   };
 
@@ -325,7 +359,7 @@ export default function AdminHome({ username, onLogout }: { username: string; on
         void licenseListQuery.refetch();
         toast.success("HWID resetado", { description: `A key ${license.key} está liberada para ativar de novo neste ou em outro PC.` });
       },
-      onError: () => toast.error("Não foi possível resetar o HWID"),
+      onError: (error) => handleActionError(error, "Não foi possível resetar o HWID"),
     });
   };
 
@@ -338,7 +372,49 @@ export default function AdminHome({ username, onLogout }: { username: string; on
         void licenseListQuery.refetch();
         toast.success("Licença revogada", { description: `${license.key} não poderá mais ser ativada.` });
       },
-      onError: () => toast.error("Não foi possível revogar a licença"),
+      onError: (error) => handleActionError(error, "Não foi possível revogar a licença"),
+    });
+  };
+
+  const changePassword = (event: FormEvent) => {
+    event.preventDefault();
+    const minLength = securityQuery.data?.passwordMinLength ?? 12;
+    if (!currentPassword) {
+      toast.error("Digite a senha atual", { description: "Ela é necessária para confirmar que é você." });
+      return;
+    }
+    if (newPassword.length < minLength) {
+      toast.error("Senha nova muito curta", { description: `Use pelo menos ${minLength} caracteres, com letras e números.` });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast.error("As senhas não conferem", { description: "Digite exatamente a mesma senha nova nos dois campos." });
+      return;
+    }
+    if (newPassword === currentPassword) {
+      toast.error("A senha nova precisa ser diferente da atual");
+      return;
+    }
+    changePasswordMutation.mutate({ currentPassword, newPassword }, {
+      onSuccess: () => {
+        setCurrentPassword("");
+        setNewPassword("");
+        setConfirmPassword("");
+        setShowPasswords(false);
+        void securityQuery.refetch();
+        toast.success("Senha alterada", { description: "Use a nova senha no próximo login. As outras sessões foram encerradas." });
+      },
+      onError: (error) => handleActionError(error, "Não foi possível alterar a senha", error.message),
+    });
+  };
+
+  const revokeOtherSessions = () => {
+    revokeSessionsMutation.mutate(undefined, {
+      onSuccess: () => {
+        void securityQuery.refetch();
+        toast.success("Outras sessões encerradas", { description: "Só este navegador continua conectado ao painel." });
+      },
+      onError: (error) => handleActionError(error, "Não foi possível encerrar as sessões", error.message),
     });
   };
 
@@ -416,6 +492,57 @@ export default function AdminHome({ username, onLogout }: { username: string; on
     </section>
   );
 
+  const renderSettings = () => {
+    const security = securityQuery.data;
+    const minLength = security?.passwordMinLength ?? 12;
+    const passwordHasLength = newPassword.length >= minLength;
+    const passwordHasMix = /\p{L}/u.test(newPassword) && /\p{N}/u.test(newPassword);
+    const passwordMatches = newPassword.length > 0 && newPassword === confirmPassword;
+    const passwordSourceLabel = security?.passwordSource === "db" ? "Alterada pelo painel" : "Definida no servidor";
+    return (
+      <section className="license-page admin-settings-page">
+        <div className="page-heading-row"><div><div className="eyebrow">ADMIN / SEGURANÇA</div><h1>Configurações</h1><p>Proteja o acesso ao painel e altere a senha de entrada.</p></div></div>
+        <div className="admin-settings-grid">
+          <div className="panel admin-settings-card">
+            <div className="panel-heading"><div><div className="eyebrow">ACESSO ATUAL</div><h2>Proteção da conta</h2></div><span className="admin-security-badge"><ShieldCheck size={14} /> Sessão protegida</span></div>
+            <div className="admin-security-list">
+              <div><span><UserRound size={15} /> Usuário</span><strong>{username}</strong></div>
+              <div><span><KeyRound size={15} /> Senha</span><strong>{securityQuery.isPending ? "Verificando..." : passwordSourceLabel}</strong></div>
+              <div><span><RotateCcw size={15} /> Última troca de senha</span><strong>{security?.passwordUpdatedAt ? formatDateTime(security.passwordUpdatedAt) : "Ainda não alterada no painel"}</strong></div>
+              <div><span><LockKeyhole size={15} /> Sessão atual expira</span><strong>{security?.sessionExpiresAt ? formatDateTime(security.sessionExpiresAt) : `Em ${security?.sessionHours ?? 12} horas`}</strong></div>
+            </div>
+            <div className="admin-security-note"><AlertTriangle size={15} /><span>Ao trocar a senha, todos os outros navegadores conectados são desconectados na hora. Este navegador continua conectado.</span></div>
+            <div className="admin-security-actions">
+              <button className="outline-button" onClick={revokeOtherSessions} disabled={revokeSessionsMutation.isPending}><LogOut size={15} /> {revokeSessionsMutation.isPending ? "Encerrando..." : "Encerrar outras sessões"}</button>
+            </div>
+          </div>
+
+          <div className="panel admin-settings-card">
+            <div className="panel-heading"><div><div className="eyebrow">ALTERAR SENHA</div><h2>Nova senha de acesso</h2><p>Mínimo de {minLength} caracteres, com letras e números.</p></div></div>
+            <form className="admin-password-form" onSubmit={changePassword} autoComplete="off">
+              <label>Senha atual
+                <div className="admin-password-field"><LockKeyhole size={15} /><input type={showPasswords ? "text" : "password"} autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} placeholder="Digite a senha que você usa hoje" maxLength={security?.passwordMaxLength ?? 256} required /></div>
+              </label>
+              <label>Nova senha
+                <div className="admin-password-field"><KeyRound size={15} /><input type={showPasswords ? "text" : "password"} autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} placeholder={`Mínimo de ${minLength} caracteres`} minLength={minLength} maxLength={security?.passwordMaxLength ?? 256} required /></div>
+              </label>
+              <label>Confirmar nova senha
+                <div className="admin-password-field"><Check size={15} /><input type={showPasswords ? "text" : "password"} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Repita a nova senha" minLength={minLength} maxLength={security?.passwordMaxLength ?? 256} required /></div>
+              </label>
+              <button type="button" className="admin-show-password" onClick={() => setShowPasswords((value) => !value)}>{showPasswords ? <EyeOff size={14} /> : <Eye size={14} />} {showPasswords ? "Ocultar senhas" : "Mostrar senhas"}</button>
+              <div className="admin-password-rules">
+                <span className={passwordHasLength ? "ok" : ""}><Check size={13} /> {minLength} caracteres ou mais</span>
+                <span className={passwordHasMix ? "ok" : ""}><Check size={13} /> Letras e números</span>
+                <span className={passwordMatches ? "ok" : ""}><Check size={13} /> Senhas iguais</span>
+              </div>
+              <div className="modal-actions"><button className="primary-button" type="submit" disabled={changePasswordMutation.isPending || !currentPassword || !newPassword || !confirmPassword}>{changePasswordMutation.isPending ? "Salvando..." : "Alterar senha"} <ChevronRight size={15} /></button></div>
+            </form>
+          </div>
+        </div>
+      </section>
+    );
+  };
+
   const renderPlaceholder = () => (
     <section className="placeholder-page"><div className="placeholder-orb"><Sparkles size={25} /></div><div className="eyebrow">MÓDULO EM PREPARAÇÃO</div><h1>{pageTitle}</h1><p>Este espaço está reservado para o fluxo de {pageTitle.toLowerCase()}. A gestão de licenças já está operacional no menu <button onClick={() => goTo("licenses")}>Licença</button>.</p><button className="outline-button" onClick={() => goTo("dashboard")}>Voltar para início <ChevronRight size={15} /></button></section>
   );
@@ -432,7 +559,7 @@ export default function AdminHome({ username, onLogout }: { username: string; on
 
       <main className="main-area">
         <header className="topbar"><button className="mobile-menu" onClick={() => setSidebarOpen((current) => !current)} aria-label="Abrir menu"><Menu size={20} /></button><div className="breadcrumbs"><span>Painel</span><ChevronRight size={13} /><strong>{pageTitle}</strong></div><div className="top-actions"><span className="top-date">{todayLabel()} <i /></span><button className="icon-button notification-button"><Bell size={18} /><span /></button><div className="top-avatar" title={username}>{username.slice(0, 2).toUpperCase()}</div><button className="icon-button" onClick={onLogout} aria-label="Sair"><LogOut size={18} /></button></div></header>
-        <div className="content-area">{activePage === "dashboard" ? renderOverview() : activePage === "licenses" ? renderLicenses() : activePage === "logs" ? renderLogs() : renderPlaceholder()}</div>
+        <div className="content-area">{activePage === "dashboard" ? renderOverview() : activePage === "licenses" ? renderLicenses() : activePage === "logs" ? renderLogs() : activePage === "settings" ? renderSettings() : renderPlaceholder()}</div>
         <footer className="main-footer"><span><span className={`connection-dot${apiOnline ? "" : " error"}`} /> {apiOnline ? "Todos os sistemas operacionais" : "Falha de comunicação com o servidor"}</span><span>NXFPS License Panel · {licenses.length} licens{(licenses.length === 1 ? "ão" : "ões")} no banco</span></footer>
       </main>
 
