@@ -29,7 +29,6 @@ export const INPUT_LAG_IDS = [
   "v3-mouse-tracking-reg",
   "v3-sensitivity-x-y-reg",
   "v3-mouse-flick-ps1",
-  "v3-fivem-performance-reg",
 ];
 
 const BACKUP_KEY = "nxfps.inputLagBackup";
@@ -130,8 +129,8 @@ export default function InputLagPack({
           <h2>Tirar input lag</h2>
           <p>
             Teclado, mouse e USB de uma vez: fila do driver, atraso e
-            repetição, aceleração, teclas de acessibilidade, suspensão seletiva
-            e prioridade do FiveM.
+            repetição, aceleração, teclas de acessibilidade e suspensão
+            seletiva.
           </p>
         </div>
         <button
@@ -163,7 +162,7 @@ export default function InputLagPack({
             <small>
               {failed.length
                 ? `${failed.length} ficaram de fora — o motivo está na lista abaixo.`
-                : "Teclado, mouse, USB e FiveM já estão no modo de resposta rápida."}
+                : "Teclado, mouse e USB já estão no modo de resposta rápida."}
             </small>
           </div>
         </div>
@@ -204,14 +203,14 @@ export default function InputLagPack({
         description={
           <>
             Vou aplicar {INPUT_LAG_IDS.length} ajustes revisados de teclado,
-            mouse, USB e FiveM. O Windows pede administração uma vez e cada
-            chave de registro é exportada antes de mudar.
+            mouse e USB. O Windows pede administração uma vez e cada chave de
+            registro é exportada antes de mudar.
           </>
         }
         points={[
           "Teclado: fila do driver, atraso, repetição e teclas de acessibilidade.",
           "Mouse: aceleração, fila do driver, hover, sensibilidade e rastreamento.",
-          "USB: suspensão seletiva desligada; o FiveM ganha prioridade e o Game DVR fica desligado.",
+          "USB: suspensão seletiva desligada.",
           "Nada apaga arquivo: só valores de registro, com backup para desfazer.",
         ]}
         footnote="O botão Desfazer registro reimporta o backup desta rodada."
