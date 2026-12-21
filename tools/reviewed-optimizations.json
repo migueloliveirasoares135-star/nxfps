@@ -67,16 +67,6 @@
       "note": "Apaga também os crash dumps: o histórico que um suporte de servidor pediria some junto.",
       "restore": "Sem desfazer: log e crash dump apagados não voltam."
     },
-    "gta5-process-high-priority-bat": {
-      "sha256": "18e661d52113c9080616c1db521c9e455cd3fd5f748f9f00333a45caa0e0e113",
-      "file": "bat-cmd/GTA5 Process High Priority.bat",
-      "restore": "Só muda a prioridade do processo aberto. Volta ao normal quando você fecha o jogo."
-    },
-    "rockstar-launcher-above-normal-bat": {
-      "sha256": "10bd27f2569e333a674dcc71580ec692f09ed457b109b01c9150637cd76bfacb",
-      "file": "bat-cmd/Rockstar Launcher Above Normal.bat",
-      "restore": "Só muda a prioridade do processo aberto. Volta ao normal quando você fecha o launcher."
-    },
     "desativar-copilot-bat": {
       "sha256": "dc653f76418d9767127d038bce9f4473e5cf6442d4e7417e01844f97cc278435",
       "file": "bat-cmd/Desativar Copilot.bat"
@@ -89,37 +79,6 @@
       "sha256": "94fd62e88e9cd8c519d1b14d6f406390fb94b2aaf3fa8d7c3b4367f140d51c78",
       "file": "bat-cmd/HDD.bat",
       "restore": "Devolve as flags do sistema de arquivos para o padrão do Windows."
-    },
-    "34-limpeza-cmd": {
-      "sha256": "8ad2edc1aa6c9e52986e30a4bf344687a2b70c7b3ea623d4d8cd6503007b99a2",
-      "file": "bat-cmd/34 - Limpeza.cmd",
-      "restore": "Sem desfazer: os arquivos apagados de temp e Prefetch não voltam. O Windows recria o que ele usa."
-    },
-    "17-clear-bat": {
-      "sha256": "72b4a4ec88ee7be9fcb7da30af553821556db244b32df6907a9f6c0ea52bb2c5",
-      "file": "bat-cmd/17 - Clear.bat",
-      "restore": "Sem desfazer: os arquivos apagados de temp e Prefetch não voltam. O Windows recria o que ele usa."
-    },
-    "24-fps-cleaner-bat": {
-      "sha256": "78b75517a623a9df098498351b3631de401abfcb12fc13fbf9b8f0e86ec24e79",
-      "file": "bat-cmd/24 - FPS Cleaner.bat",
-      "restore": "Sem desfazer: os arquivos apagados de temp e Prefetch não voltam. O Windows recria o que ele usa."
-    },
-    "31-limpar-arquivos-temporarios-do-pc-bat": {
-      "sha256": "03aacfc5afbf1229dc3387e12bd4f27792e6316911270c479f387a2d2920e083",
-      "file": "bat-cmd/31 - Limpar arquivos temporarios do pc.bat",
-      "note": "Apaga o cache de download do Windows Update: no meio de uma instalação em andamento, os arquivos são baixados de novo.",
-      "restore": "Sem desfazer: os arquivos apagados não voltam. O Windows rebaixa o cache que ele precisa."
-    },
-    "13-cleaner-pc-bat": {
-      "sha256": "f822980f05002b3702e694a1180ca4a3c8f6873831948be28200d1316e850140",
-      "file": "bat-cmd/13 - Cleaner PC.bat",
-      "restore": "Sem desfazer: os arquivos apagados de temp e Prefetch não voltam. O Windows recria o que ele usa."
-    },
-    "40-limpeza-de-servioos-bat": {
-      "sha256": "13417a9f8069db2ef364fceb14ae8f7fe8677b33233d5a875ae279d50376fd89",
-      "file": "bat-cmd/40 - Limpeza De Servioos.bat",
-      "restore": "Sem desfazer: os arquivos apagados de temp e Prefetch não voltam. O Windows recria o que ele usa."
     },
     "windows-3dbuilder-bat": {
       "sha256": "061d67088f6b04a193a4a412413ede362192f2b9bba0876fb2fe049a96d2a3b8",
