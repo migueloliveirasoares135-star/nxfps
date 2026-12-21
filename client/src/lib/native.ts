@@ -262,13 +262,36 @@ export const CLEANUP_GROUPS: { id: string; label: string; hint: string }[] = [
  * Última leitura que já veio do Windows. Trocar de página não pode deixar a tela em branco
  * enquanto o PowerShell responde de novo: as páginas começam daqui e atualizam em seguida.
  */
-type Slot<T> = { value: T | null };
+type Slot<T> = { value: T | null; at?: number; pending?: Promise<T> };
 
-function remember<T>(store: Slot<T>, run: () => Promise<T>): Promise<T> {
-  return run().then(value => {
-    store.value = value;
-    return value;
-  });
+/**
+ * Última leitura, reaproveitada por até `ttl` ms. Cada chamada daqui custa um PowerShell novo
+ * (1–2 s); sem isso, toda troca de aba pagava esse preço de novo mesmo com o dado na mão. Duas
+ * telas pedindo ao mesmo tempo também dividem a mesma chamada, em vez de abrir dois processos.
+ */
+function remember<T>(
+  store: Slot<T>,
+  run: () => Promise<T>,
+  ttl = 60_000
+): Promise<T> {
+  if (
+    store.value !== null &&
+    store.at !== undefined &&
+    Date.now() - store.at < ttl
+  )
+    return Promise.resolve(store.value);
+  if (store.pending) return store.pending;
+  const pending = run()
+    .then(value => {
+      store.value = value;
+      store.at = Date.now();
+      return value;
+    })
+    .finally(() => {
+      store.pending = undefined;
+    });
+  store.pending = pending;
+  return pending;
 }
 
 const infoCache: Slot<SystemInfo> = { value: null };
@@ -300,19 +323,22 @@ export function readLiveUsage(): Promise<LiveUsage> {
 // `null` quando o driver não expõe nada: a tela mostra "—" em vez de inventar 0 °C.
 export function readGpuStatus(): Promise<GpuStatus | null> {
   if (!nativeAvailable) return Promise.resolve(DEMO_GPU);
-  return invoke<GpuStatus>("get_gpu_status")
-    .then(value => {
-      gpuCache.value = value;
-      return value;
-    })
-    .catch(() => gpuCache.value);
+  // Sem TTL: os anéis perguntam de 4 em 4 s e o número precisa ser o de agora. O que se aproveita
+  // é a chamada em voo, para dois cartões não abrirem dois `nvidia-smi` ao mesmo tempo.
+  return remember(gpuCache, () => invoke<GpuStatus>("get_gpu_status"), 0).catch(
+    () => gpuCache.value
+  );
 }
 
 export function readDisplayInfo(): Promise<DisplayInfo> {
-  return remember(displayCache, () =>
-    nativeAvailable
-      ? invoke<DisplayInfo>("get_display_info")
-      : Promise.resolve(DEMO_DISPLAY)
+  // Resolução e taxa só mudam quando o cliente mexe no Windows: cinco minutos de validade.
+  return remember(
+    displayCache,
+    () =>
+      nativeAvailable
+        ? invoke<DisplayInfo>("get_display_info")
+        : Promise.resolve(DEMO_DISPLAY),
+    300_000
   );
 }
 
@@ -333,12 +359,11 @@ export const peekVibrance = () => vibranceCache.value;
  */
 export function readVibrance(): Promise<VibranceStatus> {
   if (!nativeAvailable) return Promise.resolve(NO_VIBRANCE);
-  return invoke<VibranceStatus>("vibrance_status")
-    .then(value => {
-      vibranceCache.value = value;
-      return value;
-    })
-    .catch(() => vibranceCache.value ?? NO_VIBRANCE);
+  return remember(
+    vibranceCache,
+    () => invoke<VibranceStatus>("vibrance_status"),
+    30_000
+  ).catch(() => vibranceCache.value ?? NO_VIBRANCE);
 }
 
 export function applyVibrance(percent: number): Promise<VibranceStatus> {
@@ -347,6 +372,7 @@ export function applyVibrance(percent: number): Promise<VibranceStatus> {
     percent: Math.round(percent),
   }).then(value => {
     vibranceCache.value = value;
+    vibranceCache.at = Date.now();
     return value;
   });
 }
@@ -368,16 +394,18 @@ export const peekProfile = () => profileCache.value;
 /** `available: false` é o caso AMD/Intel e o do preview web: a tela mostra o motivo, não um erro. */
 export function readProfile(): Promise<ProfileStatus> {
   if (!nativeAvailable) return Promise.resolve(NO_PROFILE);
-  return invoke<ProfileStatus>("gpu_profile_status")
-    .then(value => {
-      profileCache.value = value;
-      return value;
-    })
-    .catch(() => profileCache.value ?? NO_PROFILE);
+  // A leitura abre a NVAPI e pergunta a marca da placa por PowerShell: 30 s de validade deixam a
+  // aba Placa de vídeo e a rodada automática instantâneas depois da primeira leitura.
+  return remember(
+    profileCache,
+    () => invoke<ProfileStatus>("gpu_profile_status"),
+    30_000
+  ).catch(() => profileCache.value ?? NO_PROFILE);
 }
 
 function rememberProfile(value: ProfileStatus): ProfileStatus {
   profileCache.value = value;
+  profileCache.at = Date.now();
   return value;
 }
 
@@ -401,6 +429,7 @@ export function readServices(fresh = false): Promise<ServiceReport> {
 
 function rememberServices(value: ServiceReport) {
   servicesCache.value = value;
+  servicesCache.at = Date.now();
   return value;
 }
 
@@ -414,10 +443,14 @@ export function repairServices(): Promise<ServiceReport> {
 }
 
 export function readFiveM(): Promise<FiveMInfo> {
-  return remember(fiveMCache, () =>
-    nativeAvailable
-      ? invoke<FiveMInfo>("get_fivem_info")
-      : Promise.resolve(DEMO_FIVEM)
+  // 30 s: a pasta do FiveM aparece uma vez na aba Jogos e a rodada automática lê o mesmo dado.
+  return remember(
+    fiveMCache,
+    () =>
+      nativeAvailable
+        ? invoke<FiveMInfo>("get_fivem_info")
+        : Promise.resolve(DEMO_FIVEM),
+    30_000
   );
 }
 
