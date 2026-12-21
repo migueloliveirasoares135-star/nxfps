@@ -241,8 +241,14 @@ function reviewRegistry(text) {
   const reasons = [];
   if (!text.includes("Windows Registry"))
     return ["nao e um arquivo .reg valido"];
+  let hasKey = false;
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
+    // `reg import` aceita valor solto antes de qualquer [HKEY...] com codigo 0 e nao grava nada
+    // (foi o caso do 14 - Escalonamento de Baixa Latencia). Sem chave-mae o arquivo e inutil.
+    if (/^\[hkey/i.test(line)) hasKey = true;
+    else if (/^"/.test(line) && !hasKey)
+      reasons.push("valor de registro sem chave-mae (o Windows ignora o arquivo)");
     if (/^\[-hkey/i.test(line))
       reasons.push("apaga uma chave inteira do registro");
     else if (/^"[^"]+"-\s*?=/.test(line))

@@ -207,6 +207,30 @@
       "file": "reg/09 - Otimizar GPU NVIDIA.reg",
       "note": "Ajuste do pacote nxFPS para latência da GPU NVIDIA (RmGpsPsEnablePerCpuCoreDpc). Em placas AMD/Intel essas chaves não têm efeito.",
       "restore": "Backup das chaves afetadas é criado antes de aplicar. Em placas AMD/Intel o valor não altera o desempenho."
+    },
+    "14-configurar-escalonamento-de-baixa-latencia-reg": {
+      "sha256": "bbc730c43651cc5d5315507d56aee87f8ead83f75b384bd75338c0bcd14d954c",
+      "file": "reg/14 - Configurar Escalonamento de Baixa Latencia.reg",
+      "note": "Grava LowLatencyScalingPercentage=100 em Control\\Power: o gerenciador de energia deixa o escalonamento de baixa latência no máximo. Antes o arquivo não tinha a chave-mãe e o Windows não gravava nada.",
+      "restore": "Backup da chave Control\\Power é exportado antes de aplicar; Desfazer reimporta o valor anterior."
+    },
+    "26-otimizar-gpu-reg": {
+      "sha256": "af14110da7cbf27f6104c811c5e15fb46b35938dfe2ef59922acbaea01166b12",
+      "file": "reg/26 - Otimizar GPU.reg",
+      "note": "Escreve RmGpsPsEnablePerCpuCoreDpc nas chaves do driver NVIDIA (nvlddmkm). Em placa AMD ou Intel o painel pula este arquivo na rodada automática.",
+      "restore": "Backup das chaves afetadas antes de aplicar; em placa AMD/Intel ele não entra na passada automática."
+    },
+    "32-gpu-mmcss-gamemode-priority-reg": {
+      "sha256": "9dd9a1f0223c5bd9850d989df2b311f815eaa91ec0015a8bb86d6a22aff1385e",
+      "file": "reg/32 - GPU MMCSS GameMode Priority.reg",
+      "note": "Ajustes do Windows que valem para qualquer placa: agendamento de GPU por hardware (HwSchMode), GPU Priority do MMCSS, MPO e Game DVR.",
+      "restore": "Backup das chaves afetadas antes de aplicar."
+    },
+    "33-gpu-scheduler-mode-reg": {
+      "sha256": "71e83d7ec80e2273668f8fd26dd72ffc6d75cde4ffa037875610e13dc4c4f793",
+      "file": "reg/33 - GPU_SCHEDULER_MODE.reg",
+      "note": "Liga o agendamento de GPU por hardware (HwSchMode=2) em AMD, NVIDIA e Intel. A variável GPU_SCHEDULER_MODE, que o Windows não lê, foi removida.",
+      "restore": "Backup da chave GraphicsDrivers antes de aplicar; Desfazer reimporta o valor anterior."
     }
   }
 }
