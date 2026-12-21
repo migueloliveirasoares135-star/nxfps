@@ -13,7 +13,7 @@ type LicenseContextValue = LicenseState & {
 
 const LicenseContext = createContext<LicenseContextValue | null>(null);
 
-const REJECTED_CODES = ["NOT_FOUND", "REVOKED", "EXPIRED", "HWID_MISMATCH"];
+const REJECTED_CODES = ["NOT_FOUND", "REVOKED", "EXPIRED", "HWID_MISMATCH", "RESET_REQUIRED"];
 
 export function LicenseProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<LicenseState>({ status: "loading", license: null });
