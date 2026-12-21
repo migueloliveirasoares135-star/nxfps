@@ -58,3 +58,13 @@ export const auditLogs = mysqlTable("auditLogs", {
 
 export type AuditLog = typeof auditLogs.$inferSelect;
 export type InsertAuditLog = typeof auditLogs.$inferInsert;
+
+/**
+ * Configurações internas do admin (senha alterada pelo painel e versão de sessão).
+ * A tabela também é criada automaticamente pelo servidor na primeira leitura.
+ */
+export const adminSettings = mysqlTable("adminSettings", {
+  k: varchar("k", { length: 64 }).primaryKey(),
+  v: text("v").notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
