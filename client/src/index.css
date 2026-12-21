@@ -3343,7 +3343,7 @@ button.action-card {
   align-items: start;
   padding: 0 25px 27px;
   border-right: 0;
-  background: url("/activation-side.jpg") center center / cover no-repeat;
+  background: url("/activation-side.jpg") center 30% / cover no-repeat;
   text-align: left;
 }
 .photo-visual-overlay {
@@ -3533,6 +3533,7 @@ button.action-card {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: 50% 30%;
 }
 .photo-visual-copy > img {
   position: relative;
@@ -4691,4 +4692,436 @@ input,
 textarea {
   -webkit-user-select: text;
   user-select: text;
+}
+
+/* ==========================================================================
+   Abertura (intro) e indicadores do painel, no visual do site nxFPS Reset.
+   Sem fundo de estrela fixo: a estrela só aparece na abertura.
+   ========================================================================== */
+
+.nxfps-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  background: #000;
+  pointer-events: none;
+  transition:
+    opacity 0.45s ease,
+    visibility 0.45s ease;
+}
+.nxfps-intro.hide {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.nxfps-intro-logo {
+  width: min(220px, 52vw);
+  border-radius: 50%;
+  filter: grayscale(1) contrast(1.15);
+  animation: nxfps-logo-enter 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes nxfps-logo-enter {
+  0% {
+    opacity: 0;
+    transform: scale(0.65);
+    filter: grayscale(1) blur(3px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.03);
+    filter: grayscale(1) blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Na janela Tauri a intro respeita o frame arredondado do painel. */
+html.tauri-app .client-shell {
+  position: relative;
+}
+html.tauri-app .client-shell > .nxfps-intro {
+  position: absolute;
+}
+
+/* Indicador "Conectado / Versão" do painel do cliente. */
+.client-status {
+  position: relative;
+  overflow: hidden;
+  flex: 0 0 auto;
+  margin: auto 4px 0;
+  padding: 10px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 12px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.085),
+    rgba(255, 255, 255, 0.02)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 10px 24px rgba(0, 0, 0, 0.25);
+}
+.client-status::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.14) 50%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  animation: nxfps-status-sheen 4.6s ease-in-out infinite;
+}
+.client-status > * {
+  position: relative;
+  z-index: 1;
+}
+.client-status .white-dot {
+  position: relative;
+  background: #fff;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.85);
+  animation: nxfps-dot-breathe 2.4s ease-in-out infinite;
+}
+.client-status .white-dot::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 50%;
+  animation: nxfps-dot-ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+.client-status strong {
+  color: #cfcfd4;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.client-status small {
+  margin-top: 3px;
+  color: #8b8b93;
+  font-size: 8px;
+  letter-spacing: 0.04em;
+}
+
+/* Indicador "Conectado" do gerenciador admin. */
+.connection {
+  position: relative;
+  overflow: hidden;
+  margin: 0 4px 14px;
+  padding: 11px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 13px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.085),
+    rgba(255, 255, 255, 0.02)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 10px 24px rgba(0, 0, 0, 0.25);
+}
+.connection::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.14) 50%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  animation: nxfps-status-sheen 4.6s ease-in-out infinite;
+}
+.connection > * {
+  position: relative;
+  z-index: 1;
+}
+.connection strong {
+  color: #f7f7f8;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.connection small {
+  color: #8b8b93;
+}
+.connection-dot:not(.error) {
+  position: relative;
+  background: #fff;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.85);
+  animation: nxfps-dot-breathe 2.4s ease-in-out infinite;
+}
+.connection-dot:not(.error)::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 50%;
+  animation: nxfps-dot-ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes nxfps-dot-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 6px rgba(255, 255, 255, 0.55);
+  }
+  50% {
+    box-shadow:
+      0 0 12px rgba(255, 255, 255, 0.95),
+      0 0 22px rgba(255, 255, 255, 0.35);
+  }
+}
+@keyframes nxfps-dot-ping {
+  0% {
+    transform: scale(0.5);
+    opacity: 0.85;
+  }
+  70%,
+  100% {
+    transform: scale(2.3);
+    opacity: 0;
+  }
+}
+@keyframes nxfps-status-sheen {
+  0%,
+  55% {
+    transform: translateX(-120%);
+  }
+  85%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nxfps-intro,
+  .nxfps-intro-logo,
+  .client-status::after,
+  .client-status .white-dot,
+  .client-status .white-dot::after,
+  .connection::after,
+  .connection-dot:not(.error),
+  .connection-dot:not(.error)::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .client-status::after,
+  .connection::after {
+    display: none;
+  }
+}
+
+
+/* Máscara e brilho nos indicadores menores (mesmo acabamento do site). */
+.white-dot {
+  position: relative;
+  background: #fff;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.85);
+  animation: nxfps-dot-breathe 2.4s ease-in-out infinite;
+}
+.white-dot::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 50%;
+  animation: nxfps-dot-ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.status-badge {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.status-badge::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    120deg,
+    rgba(255, 255, 255, 0.16),
+    rgba(255, 255, 255, 0.02) 45%,
+    transparent 70%
+  );
+}
+.status-badge > * {
+  position: relative;
+  z-index: 1;
+}
+.status-dot {
+  position: relative;
+  animation: nxfps-dot-breathe-color 2.6s ease-in-out infinite;
+}
+.status-dot::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  animation: nxfps-dot-ping 2.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+/* Licença vencida/revogada não deve parecer "ativa" pulsando. */
+.status-expired .status-dot,
+.status-revoked .status-dot,
+.status-expired .status-dot::after,
+.status-revoked .status-dot::after {
+  animation: none;
+}
+.status-expired .status-dot::after,
+.status-revoked .status-dot::after {
+  display: none;
+}
+
+.optimization-ready {
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(255, 255, 255, 0.13);
+  border-radius: 11px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.085),
+    rgba(255, 255, 255, 0.02)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 10px 24px rgba(0, 0, 0, 0.25);
+}
+.optimization-ready::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.14) 50%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  animation: nxfps-status-sheen 5.2s ease-in-out infinite;
+}
+.optimization-ready > * {
+  position: relative;
+  z-index: 1;
+}
+
+.workspace-chip {
+  position: relative;
+  overflow: hidden;
+}
+.workspace-chip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.12) 50%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  animation: nxfps-status-sheen 6.4s ease-in-out infinite;
+}
+.workspace-chip > * {
+  position: relative;
+  z-index: 1;
+}
+.workspace-dot {
+  position: relative;
+  animation: nxfps-dot-breathe 2.8s ease-in-out infinite;
+}
+.workspace-dot::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 50%;
+  animation: nxfps-dot-ping 2.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.live-indicator {
+  position: relative;
+  overflow: hidden;
+}
+.live-indicator::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.14) 50%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  animation: nxfps-status-sheen 5.6s ease-in-out infinite;
+}
+.live-indicator > * {
+  position: relative;
+  z-index: 1;
+}
+.live-indicator:not(.down) i {
+  position: relative;
+  animation: nxfps-dot-breathe-color 2.6s ease-in-out infinite;
+}
+.live-indicator:not(.down) i::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  animation: nxfps-dot-ping 2.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.client-footer > span:first-child {
+  padding: 4px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+@keyframes nxfps-dot-breathe-color {
+  0%,
+  100% {
+    box-shadow: 0 0 4px currentColor;
+  }
+  50% {
+    box-shadow:
+      0 0 9px currentColor,
+      0 0 16px currentColor;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .white-dot,
+  .white-dot::after,
+  .status-dot,
+  .status-dot::after,
+  .optimization-ready::after,
+  .workspace-chip::after,
+  .workspace-dot,
+  .workspace-dot::after,
+  .live-indicator::after,
+  .live-indicator:not(.down) i,
+  .live-indicator:not(.down) i::after {
+    animation: none !important;
+  }
+  .optimization-ready::after,
+  .workspace-chip::after,
+  .live-indicator::after {
+    display: none;
+  }
 }
