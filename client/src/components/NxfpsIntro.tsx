@@ -18,12 +18,12 @@ export default function NxfpsIntro() {
     const hide = () => {
       hideTimer = window.setTimeout(
         () => setHidden(true),
-        reduce ? 120 : 800
+        reduce ? 120 : 1500
       );
     };
     const fallback = window.setTimeout(
       () => setHidden(true),
-      reduce ? 200 : 1600
+      reduce ? 200 : 2700
     );
     if (document.readyState === "complete") hide();
     else window.addEventListener("load", hide, { once: true });
