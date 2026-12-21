@@ -1,5 +1,5 @@
 {
-  "version": 17,
+  "version": 19,
   "executionPolicy": "allow-approved",
   "items": [
     {
@@ -1710,6 +1710,90 @@
       "sourcePath": "input-lag/performance-optimization.ps1",
       "sha256": "1f0bff34f49212fa626b24df7d4ba29c6d278968805c9429ef9fc70bfb9d5513",
       "summary": "Troca o plano de energia ativo pelo powercfg.",
+      "risk": "alto"
+    },
+    {
+      "id": "01-desativar-gamedvr-bat",
+      "name": "01 - Desativar GameDVR.bat",
+      "type": "bat",
+      "category": "Jogos e latência",
+      "requiresAdmin": false,
+      "approved": true,
+      "sourcePath": "bat-cmd/01 - Desativar GameDVR.bat",
+      "sha256": "324f5b04e5b0126c91153be39afba63c430b47b8d66bcff6d8b7e836641a29b9",
+      "summary": "Desliga o Game DVR no registro do usuário para reduzir gravação em segundo plano.",
+      "risk": "alto"
+    },
+    {
+      "id": "04-game-fluidity-bat",
+      "name": "04 - Game Fluidity.bat",
+      "type": "bat",
+      "category": "Jogos e latência",
+      "requiresAdmin": false,
+      "approved": true,
+      "sourcePath": "bat-cmd/04 - Game Fluidity.bat",
+      "sha256": "0c4a7854fa56757557646b75266bf77813f2875ea0b952b31455c70411f5dc94",
+      "summary": "Ativa a fluidez de jogos do Windows (FpsAll, GameFluidity e status de FPS em HKCU).",
+      "risk": "alto"
+    },
+    {
+      "id": "05-system-responsive-bat",
+      "name": "05 - System Responsive.bat",
+      "type": "bat",
+      "category": "Jogos e latência",
+      "requiresAdmin": true,
+      "approved": true,
+      "sourcePath": "bat-cmd/05 - System Responsive.bat",
+      "sha256": "2b813d5249d8e4d89b98d211d97719211405ee2486adc7642a77c74ff1a9907d",
+      "summary": "Define SystemResponsiveness=10 para dar mais tempo de CPU a jogos e multimídia (HKLM).",
+      "risk": "alto"
+    },
+    {
+      "id": "06-prioridade-de-jogos-bat",
+      "name": "06 - Prioridade de Jogos.bat",
+      "type": "bat",
+      "category": "Jogos e latência",
+      "requiresAdmin": true,
+      "approved": true,
+      "sourcePath": "bat-cmd/06 - Prioridade de Jogos.bat",
+      "sha256": "980fcceeaaef7852c5ae9521402eb04932bf5953b10c5dcea787e4e004daa4c1",
+      "summary": "Define a prioridade das tarefas de jogos no SystemProfile para 6 (HKLM).",
+      "risk": "alto"
+    },
+    {
+      "id": "nvidia-gpu-latency-reg",
+      "name": "09 - Otimizar GPU NVIDIA.reg",
+      "type": "reg",
+      "category": "Jogos e latência",
+      "requiresAdmin": true,
+      "approved": true,
+      "sourcePath": "reg/09 - Otimizar GPU NVIDIA.reg",
+      "sha256": "8bb19f85839664f43f29f2898b56d07d0fd498e58aeb9b8106bc98196159b28d",
+      "summary": "Ativa RmGpsPsEnablePerCpuCoreDpc nas chaves do driver NVIDIA; só tem efeito em placas NVIDIA.",
+      "risk": "alto"
+    },
+    {
+      "id": "v3-disable-accessibility-reg",
+      "name": "disable-accessibility.reg",
+      "type": "reg",
+      "category": "Input e latência",
+      "requiresAdmin": false,
+      "approved": true,
+      "sourcePath": "input-lag/disable-accessibility.reg",
+      "sha256": "b8269133758c020791f78fdefbb7334f410e430bae0b9d031d56504e939360ba",
+      "summary": "Zera os Flags de Teclas de Aderência, MouseKeys, Resposta do Teclado e Teclas de Alternância (HKCU).",
+      "risk": "alto"
+    },
+    {
+      "id": "v3-disable-filter-keys-reg",
+      "name": "disable-filter-keys.reg",
+      "type": "reg",
+      "category": "Input e latência",
+      "requiresAdmin": false,
+      "approved": true,
+      "sourcePath": "input-lag/disable-filter-keys.reg",
+      "sha256": "b280dc18ca073ac8d03dc84d64c953659023f1b44c991d1c1b070bf1c0286770",
+      "summary": "Zera filtros de teclado e ajusta a repetição (AutoRepeatRate 13 / AutoRepeatDelay 200) em HKCU.",
       "risk": "alto"
     }
   ]
