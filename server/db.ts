@@ -1,8 +1,8 @@
-import { and, desc, eq, isNull, ne, or } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { randomInt } from "node:crypto";
 import { drizzle } from "drizzle-orm/mysql2";
 import { LICENSE_LOGOUT_LOCK_HWID } from "@shared/const";
-import { InsertUser, auditLogs, licenses, users } from "../drizzle/schema";
+import { InsertUser, adminSettings, auditLogs, licenses, users } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -375,4 +375,101 @@ export async function listAudit(limit = 100) {
   const db = await getDb();
   if (!db) throw new Error("Database is not available");
   return db.select().from(auditLogs).orderBy(desc(auditLogs.createdAt), desc(auditLogs.id)).limit(limit);
+}
+
+// ===== Configurações do admin (tabela adminSettings) =====
+
+let adminSettingsTableReady: Promise<void> | null = null;
+
+function errorCode(error: unknown): string | undefined {
+  const value = error as { code?: string; cause?: { code?: string } } | null;
+  return value?.code ?? value?.cause?.code;
+}
+
+async function adminSettingsTableExists(db: NonNullable<Awaited<ReturnType<typeof getDb>>>) {
+  try {
+    await db.select({ k: adminSettings.k }).from(adminSettings).limit(1);
+    return true;
+  } catch (error) {
+    const code = errorCode(error);
+    if (code === "ER_NO_SUCH_TABLE" || code === "42S02") return false;
+    throw error;
+  }
+}
+
+/** Cria a tabela adminSettings na primeira utilização; idempotente e repetida se falhar. */
+async function ensureAdminSettingsTable() {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  if (!adminSettingsTableReady) {
+    adminSettingsTableReady = db.execute(sql`
+      CREATE TABLE IF NOT EXISTS \`adminSettings\` (
+        \`k\` varchar(64) NOT NULL,
+        \`v\` text NOT NULL,
+        \`updatedAt\` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        PRIMARY KEY (\`k\`)
+      )
+    `).then(() => undefined).catch(async (createError) => {
+      adminSettingsTableReady = null;
+      // Sem permissão de CREATE, mas a tabela pode já existir de um deploy anterior.
+      if (await adminSettingsTableExists(db)) return;
+      throw createError;
+    });
+  }
+  await adminSettingsTableReady;
+}
+
+/**
+ * Lê as configurações do admin.
+ * Sem DATABASE_URL (dev/testes locais) devolve vazio; com banco configurado, qualquer
+ * falha é propagada para o login falhar fechado em vez de aceitar o hash antigo do .env.
+ * Única exceção: banco sem permissão de CREATE e sem a tabela (nunca houve senha salva
+ * pelo painel) — aí o hash do .env continua sendo a única fonte possível.
+ */
+export async function readAdminSettings(): Promise<Record<string, string>> {
+  const db = await getDb();
+  if (!db) {
+    if (process.env.DATABASE_URL) throw new Error("Database is not available");
+    return {};
+  }
+  try {
+    await ensureAdminSettingsTable();
+  } catch (error) {
+    if (!(await adminSettingsTableExists(db))) {
+      const code = errorCode(error);
+      const denied = code === "ER_TABLEACCESS_DENIED_ERROR"
+        || code === "ER_DBACCESS_DENIED_ERROR"
+        || code === "ER_SPECIFIC_ACCESS_DENIED_ERROR";
+      if (denied) {
+        console.error("[Admin] Banco não permitiu criar adminSettings; usando ADMIN_PASSWORD_HASH do .env:", error);
+        return {};
+      }
+      throw error;
+    }
+  }
+  const rows = await db.select().from(adminSettings);
+  return Object.fromEntries(rows.map((row) => [row.k, row.v]));
+}
+
+/** Grava (ou substitui) várias chaves de adminSettings numa transação. */
+export async function writeAdminSettings(values: Record<string, string>): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  await ensureAdminSettingsTable();
+  const entries = Object.entries(values);
+  if (entries.length === 0) return;
+  await db.transaction(async (tx) => {
+    for (const [k, v] of entries) {
+      await tx.insert(adminSettings).values({ k, v }).onDuplicateKeyUpdate({ set: { v } });
+    }
+  });
+}
+
+/** Remove chaves de adminSettings. */
+export async function deleteAdminSettings(keys: string[]): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  if (keys.length === 0) return;
+  await ensureAdminSettingsTable();
+  await db.delete(adminSettings).where(inArray(adminSettings.k, keys));
 }

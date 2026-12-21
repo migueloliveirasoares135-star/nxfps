@@ -4,15 +4,24 @@ import type { Request } from "express";
 import { z } from "zod";
 import {
   ADMIN_COOKIE,
+  ADMIN_PASSWORD_MAX_LENGTH,
+  ADMIN_PASSWORD_MIN_LENGTH,
+  ADMIN_SESSION_HOURS,
   adminConfigured,
   adminCookieOptions,
   checkAdminCredentials,
+  clearAdminCookies,
+  getAdminCredentialState,
+  revokeAdminSessionFromRequest,
+  rotateAdminSessionVersion,
   signAdminSession,
+  updateAdminPassword,
+  validateNewAdminPassword,
+  verifyPassword,
 } from "./_core/adminAuth";
 import { getSessionCookieOptions } from "./_core/cookies";
-import { ENV } from "./_core/env";
 import { licensePublicKeyFingerprint, licenseSigningConfigured, signLicenseToken } from "./_core/licenseToken";
-import { rateLimit } from "./_core/rateLimit";
+import { rateLimit, resetRateLimit } from "./_core/rateLimit";
 import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, publicProcedure, router } from "./_core/trpc";
 import {
@@ -49,7 +58,7 @@ export const appRouter = router({
     me: publicProcedure.query(({ ctx }) => (ctx.admin ? { username: ctx.admin.username } : null)),
     login: publicProcedure
       .input(z.object({
-        username: z.string().min(1).max(64),
+        username: z.string().trim().min(1).max(64),
         password: z.string().min(1).max(256),
       }))
       .mutation(async ({ input, ctx }) => {
@@ -57,21 +66,123 @@ export const appRouter = router({
           throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Admin não configurado no servidor." });
         }
         const ip = clientIp(ctx.req);
-        if (!rateLimit(`admin-login:${ip}`, 5, 15 * 60 * 1000)) {
-          throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Muitas tentativas. Tente novamente em alguns minutos." });
+        const usernameKey = input.username.toLowerCase().slice(0, 64);
+        const ipKey = `admin-login:${ip}`;
+        const userKey = `admin-login-user:${usernameKey}`;
+        // Limite por IP e por usuário: freia tanto um atacante só quanto vários IPs mirando o mesmo login.
+        if (!rateLimit(ipKey, 5, 15 * 60 * 1000) || !rateLimit(userKey, 10, 15 * 60 * 1000)) {
+          await writeAudit({ actor: input.username, action: "admin.login_blocked", ip });
+          throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Muitas tentativas de login. Aguarde 15 minutos e tente novamente." });
         }
-        const valid = await checkAdminCredentials(input.username, input.password);
+        let valid = false;
+        let credential: Awaited<ReturnType<typeof getAdminCredentialState>>;
+        try {
+          valid = await checkAdminCredentials(input.username, input.password);
+          credential = await getAdminCredentialState();
+        } catch (error) {
+          console.error("[Admin] Falha ao validar login:", error);
+          throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Não foi possível validar o login agora. Tente novamente em instantes." });
+        }
         if (!valid) {
           await writeAudit({ actor: input.username, action: "admin.login_failed", ip });
           throw new TRPCError({ code: "UNAUTHORIZED", message: "Usuário ou senha inválidos." });
         }
-        const token = await signAdminSession(ENV.adminUsername);
+        resetRateLimit(userKey);
+        resetRateLimit(ipKey);
+        const token = await signAdminSession(credential.username, credential.passwordVersion);
         ctx.res.cookie(ADMIN_COOKIE, token, adminCookieOptions());
-        await writeAudit({ actor: ENV.adminUsername, action: "admin.login", ip });
-        return { username: ENV.adminUsername };
+        await writeAudit({ actor: credential.username, action: "admin.login", ip });
+        return { username: credential.username };
       }),
-    logout: publicProcedure.mutation(({ ctx }) => {
-      ctx.res.clearCookie(ADMIN_COOKIE, { ...adminCookieOptions(), maxAge: undefined });
+    logout: publicProcedure.mutation(async ({ ctx }) => {
+      await revokeAdminSessionFromRequest(ctx.req);
+      clearAdminCookies(ctx.res);
+      return { success: true as const };
+    }),
+    // Dados para a tela de segurança do painel (nunca devolve hash nem segredo).
+    security: adminProcedure.query(async ({ ctx }) => {
+      let credential: Awaited<ReturnType<typeof getAdminCredentialState>> | null = null;
+      try {
+        credential = await getAdminCredentialState();
+      } catch {
+        credential = null;
+      }
+      return {
+        username: ctx.admin.username,
+        passwordSource: credential?.source ?? ("env" as const),
+        passwordUpdatedAt: credential?.passwordUpdatedAt ? credential.passwordUpdatedAt.toISOString() : null,
+        sessionExpiresAt: new Date(ctx.admin.expiresAt).toISOString(),
+        sessionHours: ADMIN_SESSION_HOURS,
+        passwordMinLength: ADMIN_PASSWORD_MIN_LENGTH,
+        passwordMaxLength: ADMIN_PASSWORD_MAX_LENGTH,
+      };
+    }),
+    changePassword: adminProcedure
+      .input(z.object({
+        currentPassword: z.string().min(1).max(ADMIN_PASSWORD_MAX_LENGTH),
+        newPassword: z.string().min(1).max(ADMIN_PASSWORD_MAX_LENGTH),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const ip = clientIp(ctx.req);
+        const actor = ctx.admin.username;
+        if (!rateLimit(`admin-password:${ip}`, 5, 15 * 60 * 1000) || !rateLimit(`admin-password:${actor}`, 5, 15 * 60 * 1000)) {
+          throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Muitas tentativas. Aguarde 15 minutos para tentar de novo." });
+        }
+        let credential: Awaited<ReturnType<typeof getAdminCredentialState>>;
+        let currentOk = false;
+        try {
+          credential = await getAdminCredentialState();
+          currentOk = await verifyPassword(input.currentPassword, credential.passwordHash);
+        } catch (error) {
+          console.error("[Admin] Falha ao conferir senha atual:", error);
+          throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Não foi possível conferir a senha agora. Tente novamente." });
+        }
+        if (!currentOk) {
+          await writeAudit({ actor, action: "admin.password_change_failed", detail: "senha atual incorreta", ip });
+          throw new TRPCError({ code: "UNAUTHORIZED", message: "A senha atual está incorreta." });
+        }
+        const problem = validateNewAdminPassword(input.newPassword, actor);
+        if (problem) throw new TRPCError({ code: "BAD_REQUEST", message: problem });
+        if (await verifyPassword(input.newPassword, credential.passwordHash)) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "A senha nova precisa ser diferente da senha atual." });
+        }
+        let updated: { passwordVersion: string; updatedAt: Date };
+        try {
+          updated = await updateAdminPassword(input.newPassword);
+        } catch (error) {
+          console.error("[Admin] Falha ao salvar nova senha:", error);
+          throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Não foi possível salvar a nova senha no banco. Tente novamente." });
+        }
+        // Renova o cookie desta sessão com a nova versão; as outras sessões caem na hora.
+        const token = await signAdminSession(actor, updated.passwordVersion);
+        ctx.res.cookie(ADMIN_COOKIE, token, adminCookieOptions());
+        resetRateLimit(`admin-password:${ip}`);
+        resetRateLimit(`admin-password:${actor}`);
+        await writeAudit({
+          actor,
+          action: "admin.password_changed",
+          detail: "senha alterada pelo painel; outras sessões encerradas",
+          ip,
+        });
+        return { success: true as const, updatedAt: updated.updatedAt.toISOString() };
+      }),
+    revokeOtherSessions: adminProcedure.mutation(async ({ ctx }) => {
+      const ip = clientIp(ctx.req);
+      const actor = ctx.admin.username;
+      if (!rateLimit(`admin-sessions:${ip}`, 5, 15 * 60 * 1000)) {
+        throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Muitas tentativas. Aguarde 15 minutos para tentar de novo." });
+      }
+      let passwordVersion: string;
+      try {
+        passwordVersion = await rotateAdminSessionVersion();
+      } catch (error) {
+        console.error("[Admin] Falha ao encerrar sessões:", error);
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Não foi possível encerrar as outras sessões. Tente novamente." });
+      }
+      const token = await signAdminSession(actor, passwordVersion);
+      ctx.res.cookie(ADMIN_COOKIE, token, adminCookieOptions());
+      resetRateLimit(`admin-sessions:${ip}`);
+      await writeAudit({ actor, action: "admin.sessions_revoked", detail: "outras sessões encerradas pelo painel", ip });
       return { success: true as const };
     }),
   }),
