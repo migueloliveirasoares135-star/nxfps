@@ -107,7 +107,7 @@ function AdminLogin({ configured, onSuccess }: { configured: boolean; onSuccess:
         <label className="compact-field flat-field"><Lock size={14} /><input type="password" autoComplete="current-password" placeholder="Senha" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
         <button className="compact-primary flat-primary" type="submit" disabled={login.isPending || !username || !password}>{login.isPending ? "Entrando..." : "Entrar no painel"} <ChevronRight size={15} /></button>
       </form>
-      <div className="compact-benefits"><span><Check size={13} /> Geração e revogação de keys</span><span><Check size={13} /> Reset de HWID por licença</span><span><Check size={13} /> Logs de auditoria</span></div>
+      <div className="compact-benefits"><span><Check size={13} /> Geração e revogação de keys</span><span><Check size={13} /> Reset de HWID por licença</span><span><Check size={13} /> Troca de senha e auditoria</span></div>
       <div className="activation-help-link flat-help"><span><CircleHelp size={14} /></span><small><strong>Acesso restrito</strong>A sessão expira em 12 horas.</small></div>
     </AccessWindow>
   );
@@ -118,7 +118,7 @@ function AdminGate() {
   const status = trpc.adminAuth.status.useQuery();
   const me = trpc.adminAuth.me.useQuery();
   const logout = trpc.adminAuth.logout.useMutation({
-    onSuccess: async () => {
+    onSettled: async () => {
       utils.adminAuth.me.setData(undefined, null);
       await utils.invalidate();
     },
