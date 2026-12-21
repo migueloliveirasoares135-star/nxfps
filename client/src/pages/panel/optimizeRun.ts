@@ -147,8 +147,8 @@ const saveBackup = (dir: string) => {
   patch({ backupDir: dir });
 };
 
-/** Lê tudo o que a nota usa. Serviços vêm frescos: a rodada pode tê-los ligado agora. */
-async function measureTuning(): Promise<TuningScore> {
+/** Lê tudo o que a nota usa numa única leva paralela e devolve os dados brutos para reaproveitar. */
+async function readTuningBundle() {
   const [info, profile, services, temp, tuning] = await Promise.all([
     readSystemInfo(),
     readProfile(),
@@ -156,21 +156,24 @@ async function measureTuning(): Promise<TuningScore> {
     measureTempFiles(AUTO_CLEAN),
     readTuningState(),
   ]);
-  return scoreTuning({
+  const score = scoreTuning({
     tuning,
     ramTotalMb: info.ramTotalMb,
     profile,
     services,
     tempBytes: temp.totalBytes,
   });
+  return { score, info, profile, services, temp };
 }
+
+type TuningBundle = Awaited<ReturnType<typeof readTuningBundle>>;
 
 /** Botão "Conferir estado": relê o PC sem aplicar nada e atualiza a nota. */
 export async function checkHealth() {
   if (snapshot.running || snapshot.health.busy) return;
   patch({ health: { ...snapshot.health, busy: true } });
   try {
-    const after = await measureTuning();
+    const { score: after } = await readTuningBundle();
     const health: HealthSnapshot = {
       ...snapshot.health,
       after,
@@ -188,10 +191,15 @@ export async function startOptimize() {
   if (snapshot.running) return;
   publish({ ...snapshot, running: true, done: false, lines: [], steps: {} });
 
+  // O scan e a nota de partida correm juntos: a tela mostra o PC na hora e os dados
+  // (placa de vídeo, serviços e temporários) são reaproveitados nas etapas seguintes.
   mark("scan", "run");
+  const scanPromise = Promise.all([readSystemInfo(), readLiveUsage()]);
+  const beforePromise = readTuningBundle();
+  beforePromise.catch(() => undefined);
+
   try {
-    const info = await readSystemInfo();
-    const usage = await readLiveUsage();
+    const [info, usage] = await scanPromise;
     say(
       `${info.cpuName} · ${Math.round(info.ramTotalMb / 1024)} GB de RAM, ${usage.ramPercent.toFixed(0)}% em uso · ${formatBytes(info.diskFreeMb * 1024 * 1024)} livres no C:.`
     );
@@ -203,11 +211,12 @@ export async function startOptimize() {
     mark("scan", "skip");
   }
 
+  let initial: TuningBundle | null = null;
   // Nota de partida: medida antes de qualquer ajuste entrar.
   try {
-    const before = await measureTuning();
+    initial = await beforePromise;
     const health: HealthSnapshot = {
-      before,
+      before: initial.score,
       checkedAt: Date.now(),
       busy: false,
     };
@@ -219,7 +228,7 @@ export async function startOptimize() {
 
   mark("gpu", "run");
   try {
-    const profile = await readProfile();
+    const profile = initial?.profile ?? (await readProfile());
     if (profile.vendor === "nvidia" && profile.available) {
       const applied = await applyProfile();
       say(
@@ -251,7 +260,7 @@ export async function startOptimize() {
 
   mark("clean", "run");
   try {
-    const measure = await measureTempFiles(AUTO_CLEAN);
+    const measure = initial?.temp ?? (await measureTempFiles(AUTO_CLEAN));
     if (measure.totalBytes < 1024 * 1024) {
       say("Temporários já estavam limpos — nada para apagar.");
       mark("clean", "skip");
@@ -276,7 +285,7 @@ export async function startOptimize() {
 
   mark("services", "run");
   try {
-    const before = await readServices();
+    const before = initial?.services ?? (await readServices());
     const stopped = before.services.filter(
       row => row.before !== "Running" && row.before !== "Absent"
     );
@@ -389,7 +398,7 @@ export async function startOptimize() {
   // O Windows leva um instante para refletir o registro e a limpeza: mede de novo no fim.
   try {
     await new Promise(resolve => window.setTimeout(resolve, 800));
-    const after = await measureTuning();
+    const { score: after } = await readTuningBundle();
     const health: HealthSnapshot = {
       ...snapshot.health,
       after,
