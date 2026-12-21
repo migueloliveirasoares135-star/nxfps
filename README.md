@@ -6,7 +6,7 @@ Três peças no mesmo repositório:
 | --- | --- | --- |
 | **App do cliente** (`client/`, `src-tauri/`) | Tauri (Windows): ativação de key, painel de otimização e auto-update | PC do cliente |
 | **API** (`server/`, `drizzle/`) | Express + tRPC + MySQL: ativa/valida keys, assina o token de licença | Seu servidor |
-| **App admin** (`client/admin/`) | Site separado só para gerenciar keys (gerar, resetar HWID, revogar, logs) | `https://seu-servidor/admin` |
+| **App admin** (`client/admin/`) | Site separado só para gerenciar keys (gerar, resetar HWID, revogar, logs) e trocar a senha | `https://seu-servidor/admin` |
 
 ## Primeira configuração
 
@@ -51,6 +51,18 @@ Confira que a origem da API está liberada no `connect-src` da CSP em `src-tauri
 
 O primeiro instalador que você distribuir já precisa ser uma build com o updater.
 
+## Segurança do admin (`/admin`)
+
+- **Trocar a senha pelo painel:** entre em `/admin` → **Configurações** → **Alterar senha**. A senha nova precisa ter 12+ caracteres, com letras e números, e é gravada com hash scrypt na tabela `adminSettings` (criada automaticamente pelo servidor na primeira leitura; não precisa rodar migração). As outras sessões abertas são desconectadas na hora; este navegador continua conectado.
+- **Esqueceu a senha nova?** Gere outro hash com `pnpm admin:hash`, troque `ADMIN_PASSWORD_HASH` no Render/.env (e reinicie/redeploye). Quando o hash do servidor muda, ele volta a ser a senha válida e o override antigo do painel é apagado. Trocar `ADMIN_JWT_SECRET` também derruba todas as sessões.
+- **Encerrar outras sessões:** botão em **Configurações** → gira a versão da sessão sem trocar a senha.
+- **Sessão e cookie:** JWT HS256 de 12 horas em cookie `HttpOnly`, `Secure`, `SameSite=Strict`; em produção usa o prefixo `__Host-` (`__Host-nxfps_admin`). Logout revoga o token e apaga o cookie (inclusive o nome antigo `nxfps_admin`). Sessões ficam presas à versão de senha: trocar a senha invalida tokens antigos.
+- **Login:** rate limit de 5 tentativas/15 min por IP e 10/15 min por usuário; falhas e bloqueios vão para `auditLogs`. Senha sempre conferida com scrypt em tempo constante.
+- **Cabeçalhos do painel:** CSP restritiva (só recursos do próprio domínio + Google Fonts), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin` e HSTS (em produção); `robots.txt` bloqueia `/admin`.
+- **CSRF:** mutações em `/api/trpc` que carregam o cookie do admin só passam com `Content-Type: application/json`, host igual no `Origin`/`Referer` e `Sec-Fetch-Site: same-origin`. O app desktop não usa esse cookie e não é afetado.
+- **Cache:** respostas de `/api/*` e o HTML do `/admin` vão com `Cache-Control: no-store`; assets com hash em `/admin/assets/` podem ficar em cache por 1 ano.
+- Depois de atualizar para uma versão com essas mudanças, o painel pede login de novo uma vez (tokens antigos não têm a versão de sessão).
+
 ## Como a licença funciona
 
 - A key é gerada no admin (plano + duração). A validade **começa na primeira ativação**.
@@ -60,7 +72,7 @@ O primeiro instalador que você distribuir já precisa ser uma build com o updat
 - **Sair da key trava o login:** o botão **Sair da key** pede ao servidor para marcar a key como aguardando reset (status **Pendente** com o HWID trocado por `__NXFPS_RESET_PENDENTE__`). Mesmo neste PC, tentar entrar de novo com a mesma key mostra que é preciso o reset do HWID pelo admin. Fechar o app normalmente (sem clicar em Sair da key) mantém o login pelo mesmo HWID. O botão de reset do admin limpa a trava e libera a key para ativar de novo neste ou em qualquer PC.
 - O app só abre o painel se o token tiver assinatura válida, for deste HWID e não estiver vencido. Ao abrir, revalida no servidor (renova o token; se a key foi revogada/expirou, volta para a ativação). Sem internet, funciona até o token vencer.
 - Ações do admin e logins ficam na tabela `auditLogs` (aba **Logs de atividade**).
-- Rate limit: 20 ativações/min por IP e 5 logins/15 min por IP (em memória; com várias instâncias, use um store compartilhado).
+- Rate limit: 20 ativações/min por IP; 5 logins/15 min por IP e 10/15 min por usuário; 5 tentativas de troca de senha/15 min por IP e por usuário (em memória; com várias instâncias, use um store compartilhado).
 
 ## Limites conhecidos
 
