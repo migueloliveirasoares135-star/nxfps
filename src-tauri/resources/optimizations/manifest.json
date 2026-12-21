@@ -1,5 +1,5 @@
 {
-  "version": 20,
+  "version": 21,
   "executionPolicy": "allow-approved",
   "items": [
     {
@@ -270,7 +270,7 @@
       "requiresAdmin": true,
       "approved": true,
       "sourcePath": "reg/14 - Configurar Escalonamento de Baixa Latencia.reg",
-      "sha256": "3dc3347487ecb2ec7febb2cf2907e6069abcc6ac6db2463a1c656727e827184b"
+      "sha256": "bbc730c43651cc5d5315507d56aee87f8ead83f75b384bd75338c0bcd14d954c"
     },
     {
       "id": "15-desativar-central-de-notificacoes-reg",
@@ -450,7 +450,7 @@
       "requiresAdmin": true,
       "approved": true,
       "sourcePath": "reg/33 - GPU_SCHEDULER_MODE.reg",
-      "sha256": "27ca8f431c7b83c6e67aec22135401ba3b006b653821325cd3ba80404a0f9a20"
+      "sha256": "71e83d7ec80e2273668f8fd26dd72ffc6d75cde4ffa037875610e13dc4c4f793"
     },
     {
       "id": "34-overlaytestmode-5-reg",
