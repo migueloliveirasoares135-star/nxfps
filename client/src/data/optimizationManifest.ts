@@ -404,10 +404,10 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "live",
     "approved": true,
     "requiresAdmin": true,
-    "restore": "Backup das chaves afetadas é criado antes de aplicar",
-    "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
+    "restore": "Backup da chave Control\\Power é exportado antes de aplicar; Desfazer reimporta o valor anterior.",
+    "notes": ["Grava LowLatencyScalingPercentage=100 em Control\\Power: o gerenciador de energia deixa o escalonamento de baixa latência no máximo. Antes o arquivo não tinha a chave-mãe e o Windows não gravava nada.","Grava LowLatencyScalingPercentage=100 em Control\\Power: o gerenciador de energia deixa o escalonamento de baixa latencia no maximo. Antes o arquivo nao tinha a chave-mae e o Windows nao gravava nada.","Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "reg/14 - Configurar Escalonamento de Baixa Latencia.reg",
-    "sha256": "3dc3347487ecb2ec7febb2cf2907e6069abcc6ac6db2463a1c656727e827184b"
+    "sha256": "bbc730c43651cc5d5315507d56aee87f8ead83f75b384bd75338c0bcd14d954c"
   },
   {
     "id": "15-desativar-central-de-notificacoes-reg",
@@ -569,8 +569,8 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "live",
     "approved": true,
     "requiresAdmin": true,
-    "restore": "Backup das chaves afetadas é criado antes de aplicar",
-    "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
+    "restore": "Backup das chaves afetadas antes de aplicar; em placa AMD/Intel ele não entra na passada automática.",
+    "notes": ["Escreve RmGpsPsEnablePerCpuCoreDpc nas chaves do driver NVIDIA (nvlddmkm). Em placa AMD ou Intel o painel pula este arquivo na rodada automática.","Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "reg/26 - Otimizar GPU.reg",
     "sha256": "af14110da7cbf27f6104c811c5e15fb46b35938dfe2ef59922acbaea01166b12"
   },
@@ -659,8 +659,8 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "live",
     "approved": true,
     "requiresAdmin": true,
-    "restore": "Backup das chaves afetadas é criado antes de aplicar",
-    "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
+    "restore": "Backup das chaves afetadas antes de aplicar.",
+    "notes": ["Ajustes do Windows que valem para qualquer placa: agendamento de GPU por hardware (HwSchMode), GPU Priority do MMCSS, MPO e Game DVR.","Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "reg/32 - GPU MMCSS GameMode Priority.reg",
     "sha256": "9dd9a1f0223c5bd9850d989df2b311f815eaa91ec0015a8bb86d6a22aff1385e"
   },
@@ -674,10 +674,10 @@ export const optimizationManifest: OptimizationAsset[] = [
     "status": "live",
     "approved": true,
     "requiresAdmin": true,
-    "restore": "Backup das chaves afetadas é criado antes de aplicar",
-    "notes": ["Cada comando deste arquivo foi conferido um por um antes desta versão."],
+    "restore": "Backup da chave GraphicsDrivers antes de aplicar; Desfazer reimporta o valor anterior.",
+    "notes": ["Liga o agendamento de GPU por hardware (HwSchMode=2) em AMD, NVIDIA e Intel. A variável GPU_SCHEDULER_MODE, que o Windows não lê, foi removida.","Cada comando deste arquivo foi conferido um por um antes desta versão."],
     "sourcePath": "reg/33 - GPU_SCHEDULER_MODE.reg",
-    "sha256": "27ca8f431c7b83c6e67aec22135401ba3b006b653821325cd3ba80404a0f9a20"
+    "sha256": "71e83d7ec80e2273668f8fd26dd72ffc6d75cde4ffa037875610e13dc4c4f793"
   },
   {
     "id": "34-overlaytestmode-5-reg",
