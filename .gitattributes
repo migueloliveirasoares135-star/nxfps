@@ -1,0 +1,4 @@
+# Scripts de otimização são conferidos por SHA-256 em runtime: o executor compara o hash
+# do arquivo em disco com manifesto.json e reviewed-optimizations.json. Não deixar o Git
+# converter CRLF para LF nesses arquivos (foi o que quebrou os hashes na v1.0.18).
+src-tauri/resources/optimizations/** -text
