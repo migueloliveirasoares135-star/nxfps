@@ -1,57 +1,7 @@
 {
-  "version": 19,
+  "version": 20,
   "executionPolicy": "allow-approved",
   "items": [
-    {
-      "id": "01-limpar-residuos-bat",
-      "name": "01 - %limpar residuos% .bat",
-      "type": "bat",
-      "category": "Limpeza",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/01 - %limpar residuos% .bat",
-      "sha256": "8d9178dd1c173324b909c2f79f1b2d90c8dd791c4f24b5d551ccc621678eec42"
-    },
-    {
-      "id": "02-fps-bat",
-      "name": "02 - +FPS.bat",
-      "type": "bat",
-      "category": "Jogos e latência",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/02 - +FPS.bat",
-      "sha256": "38246a758fa8562431f400092dd8507d11a2482c0e39cd58e3c91499e9edde2d"
-    },
-    {
-      "id": "03-4-limpar-cache-de-navegador-bat",
-      "name": "03 - 4 Limpar Cache de Navegador.bat",
-      "type": "bat",
-      "category": "Limpeza",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/03 - 4 Limpar Cache de Navegador.bat",
-      "sha256": "a62aa8843d3abb7308ac89cf1d109bf47073949a8e6fa77f12fe4c98e4d08d6a"
-    },
-    {
-      "id": "04-ajustes-de-bcd-cmd",
-      "name": "04 - Ajustes de BCD.cmd",
-      "type": "bat",
-      "category": "Inicialização",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/04 - Ajustes de BCD.cmd",
-      "sha256": "472c10e6edde52f0ec5f3bcff9293cc71753dbc9314f5424957243827d69f43e"
-    },
-    {
-      "id": "05-ajustes-uteis-do-windows-corrigido-bat",
-      "name": "05 - Ajustes uteis do Windows - CORRIGIDO.bat",
-      "type": "bat",
-      "category": "Windows",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/05 - Ajustes uteis do Windows - CORRIGIDO.bat",
-      "sha256": "4ef46b2cd515e5a22f594baec2379f361bd85d6ce75cdb34549fbd8d91322b59"
-    },
     {
       "id": "06-arquivos-temporarios-bat",
       "name": "06 - ARQUIVOS TEMPORARIOS.bat",
@@ -83,66 +33,6 @@
       "sha256": "3cd9e3d07ea7f8e76866851e7b203f2218394795a42049fe05a1f2e7d0cc253f"
     },
     {
-      "id": "09-boost-fps-bat",
-      "name": "09 - BOOST FPS.bat",
-      "type": "bat",
-      "category": "Jogos e latência",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/09 - BOOST FPS.bat",
-      "sha256": "9e94ccb828a7ff79439004f79a5815e50ea64edb74bbb58899a6988ab6d2739c"
-    },
-    {
-      "id": "10-cache-windows-update-cmd",
-      "name": "10 - Cache windows update.cmd",
-      "type": "bat",
-      "category": "Limpeza",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/10 - Cache windows update.cmd",
-      "sha256": "6a0a6162d55b5d7bf0fcd0c277a9676723abad514835e15435afd83df1f1a53c"
-    },
-    {
-      "id": "11-cache-leave-bat",
-      "name": "11 - Cache.Leave.bat",
-      "type": "bat",
-      "category": "Limpeza",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/11 - Cache.Leave.bat",
-      "sha256": "3afb5d331e8ae5366ffe32021c346656d7fcf4c32318ad46aeed91f651f75390"
-    },
-    {
-      "id": "12-clean-bat",
-      "name": "12 - CLEAN.bat",
-      "type": "bat",
-      "category": "Limpeza",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/12 - CLEAN.bat",
-      "sha256": "80af4b3ef9995c6efcd32513d815a7dd0ee3bdbbed15e5e78ef894255fd643e7"
-    },
-    {
-      "id": "13-cleaner-pc-bat",
-      "name": "13 - Cleaner PC.bat",
-      "type": "bat",
-      "category": "Limpeza",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/13 - Cleaner PC.bat",
-      "sha256": "f822980f05002b3702e694a1180ca4a3c8f6873831948be28200d1316e850140"
-    },
-    {
-      "id": "14-cleanpcandemulador-bat",
-      "name": "14 - CleanPCandEmulador.bat",
-      "type": "bat",
-      "category": "Limpeza",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/14 - CleanPCandEmulador.bat",
-      "sha256": "5987fe726938aaa23e364fbb907f2bbf205fa54eaddab085610b1a08a03cb8df"
-    },
-    {
       "id": "15-clear-dns-cache-ping-improve-cmd",
       "name": "15 - Clear DNS Cache (Ping Improve).cmd",
       "type": "bat",
@@ -151,26 +41,6 @@
       "approved": true,
       "sourcePath": "bat-cmd/15 - Clear DNS Cache (Ping Improve).cmd",
       "sha256": "ceea282669ffa42045c575cb3eaf84ac18265d13d12752222f7f48e25403feda"
-    },
-    {
-      "id": "16-clear-temp-bat",
-      "name": "16 - Clear Temp.bat",
-      "type": "bat",
-      "category": "Limpeza",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/16 - Clear Temp.bat",
-      "sha256": "3afb5d331e8ae5366ffe32021c346656d7fcf4c32318ad46aeed91f651f75390"
-    },
-    {
-      "id": "17-clear-bat",
-      "name": "17 - Clear.bat",
-      "type": "bat",
-      "category": "Avançado",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/17 - Clear.bat",
-      "sha256": "72b4a4ec88ee7be9fcb7da30af553821556db244b32df6907a9f6c0ea52bb2c5"
     },
     {
       "id": "18-deletar-arquivos-temporarios-bat",
@@ -203,16 +73,6 @@
       "sha256": "686c3525d4564c5735ca0e1599b3771956f93dae557eeac371a508905455e879"
     },
     {
-      "id": "21-eliminador-de-sujeira-do-pc-bat",
-      "name": "21 - Eliminador De Sujeira do pc .bat",
-      "type": "bat",
-      "category": "Limpeza",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/21 - Eliminador De Sujeira do pc .bat",
-      "sha256": "1ecd324e43bd89042897191bc74926b45c26aea6f7b2df4e1bf4bbb8a356f49e"
-    },
-    {
       "id": "22-ethernet-bat",
       "name": "22 - Ethernet.bat",
       "type": "bat",
@@ -221,26 +81,6 @@
       "approved": false,
       "sourcePath": "bat-cmd/22 - Ethernet.bat",
       "sha256": "981000b333d61b4cba5333ad73ed892b5b2d1b76171f7339a9b8d2e0918617b3"
-    },
-    {
-      "id": "23-fps-boost-bat",
-      "name": "23 - FPS BOOST.bat",
-      "type": "bat",
-      "category": "Jogos e latência",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/23 - FPS BOOST.bat",
-      "sha256": "5be5639f496f16b8c076c79dfbf4f1e09615fd028928d06ec6cf1ec10856fb0b"
-    },
-    {
-      "id": "24-fps-cleaner-bat",
-      "name": "24 - FPS Cleaner.bat",
-      "type": "bat",
-      "category": "Limpeza",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/24 - FPS Cleaner.bat",
-      "sha256": "78b75517a623a9df098498351b3631de401abfcb12fc13fbf9b8f0e86ec24e79"
     },
     {
       "id": "25-gpeditfuncionando-setup-bat",
@@ -273,76 +113,6 @@
       "sha256": "9404790e54aea021b5e3e0316ca6ddf95eef0707e243a69d72d4c41532f7109f"
     },
     {
-      "id": "28-limpador-de-cache-bat",
-      "name": "28 - Limpador de Cache.bat",
-      "type": "bat",
-      "category": "Limpeza",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/28 - Limpador de Cache.bat",
-      "sha256": "8d9178dd1c173324b909c2f79f1b2d90c8dd791c4f24b5d551ccc621678eec42"
-    },
-    {
-      "id": "29-limpar-a-pasta-temp-bat",
-      "name": "29 - Limpar a pasta temp.bat",
-      "type": "bat",
-      "category": "Limpeza",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/29 - Limpar a pasta temp.bat",
-      "sha256": "8d9178dd1c173324b909c2f79f1b2d90c8dd791c4f24b5d551ccc621678eec42"
-    },
-    {
-      "id": "30-limpar-arquivos-do-navegador-bat",
-      "name": "30 - LIMPAR ARQUIVOS DO NAVEGADOR.bat",
-      "type": "bat",
-      "category": "Limpeza",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/30 - LIMPAR ARQUIVOS DO NAVEGADOR.bat",
-      "sha256": "1850b9514a92187839faed1db17264bb24a13c4f391c890a9c3069ae9172d521"
-    },
-    {
-      "id": "31-limpar-arquivos-temporarios-do-pc-bat",
-      "name": "31 - Limpar arquivos temporarios do pc.bat",
-      "type": "bat",
-      "category": "Limpeza",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/31 - Limpar arquivos temporarios do pc.bat",
-      "sha256": "03aacfc5afbf1229dc3387e12bd4f27792e6316911270c479f387a2d2920e083"
-    },
-    {
-      "id": "32-limpar-cmd",
-      "name": "32 - LIMPAR.cmd",
-      "type": "bat",
-      "category": "Limpeza",
-      "requiresAdmin": false,
-      "approved": false,
-      "sourcePath": "bat-cmd/32 - LIMPAR.cmd",
-      "sha256": "b38e8bd6d8e834c047fc8cd73395b7c35c86b23b70877d88209fa77d0221b45f"
-    },
-    {
-      "id": "33-limpeza-de-cache-bat",
-      "name": "33 - Limpeza de Cache.bat",
-      "type": "bat",
-      "category": "Limpeza",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/33 - Limpeza de Cache.bat",
-      "sha256": "7260015b844352cddcab94b3383cc5e30a594cb22bf5d575097297280f3bd7c5"
-    },
-    {
-      "id": "34-limpeza-cmd",
-      "name": "34 - Limpeza.cmd",
-      "type": "bat",
-      "category": "Limpeza",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/34 - Limpeza.cmd",
-      "sha256": "8ad2edc1aa6c9e52986e30a4bf344687a2b70c7b3ea623d4d8cd6503007b99a2"
-    },
-    {
       "id": "35-melhorar-internet-cmd",
       "name": "35 - Melhorar Internet.cmd",
       "type": "bat",
@@ -353,66 +123,6 @@
       "sha256": "309f9a11817cc5b0bfd1565e528493154c58c4c1743ae7b64c05c0dbaa8f28c4"
     },
     {
-      "id": "36-memory-optmizer-bat",
-      "name": "36 - Memory Optmizer.bat",
-      "type": "bat",
-      "category": "Memória",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/36 - Memory Optmizer.bat",
-      "sha256": "3b18acb93fccfd90972b7743a6eb7049d0a4c8a4babdfb4a3cb6223e499f490d"
-    },
-    {
-      "id": "37-shader-cache-temp-dns-gpu-bat",
-      "name": "37 - Shader Cache Temp DNS GPU.bat",
-      "type": "bat",
-      "category": "Limpeza",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/37 - Shader Cache Temp DNS GPU.bat",
-      "sha256": "f1036bb561404440ce6853a4e375caa8e15772103e73df853a451c2f88290f58"
-    },
-    {
-      "id": "38-arquivos-tempororios-2-bat",
-      "name": "38 - Arquivos tempororios 2.bat",
-      "type": "bat",
-      "category": "Limpeza",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/38 - Arquivos tempororios 2.bat",
-      "sha256": "7bbfe0bce0d7cc08e96b5802b5ef38220c24c784056fec347f4a3ffea18a6303"
-    },
-    {
-      "id": "39-latencia-bcd-tweaks-cmd",
-      "name": "39 - Latencia BCD Tweaks.cmd",
-      "type": "bat",
-      "category": "Jogos e latência",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/39 - Latencia BCD Tweaks.cmd",
-      "sha256": "fb86894d253a11de0ffb86ff2895e15cd302923c05f9769b53bca0075e28b1bb"
-    },
-    {
-      "id": "40-limpeza-de-servioos-bat",
-      "name": "40 - Limpeza De Servioos.bat",
-      "type": "bat",
-      "category": "Limpeza",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/40 - Limpeza De Servioos.bat",
-      "sha256": "13417a9f8069db2ef364fceb14ae8f7fe8677b33233d5a875ae279d50376fd89"
-    },
-    {
-      "id": "41-otimizar-a-memoria-bat",
-      "name": "41 - Otimizar a memoria.bat",
-      "type": "bat",
-      "category": "Memória",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/41 - Otimizar a memoria.bat",
-      "sha256": "3b18acb93fccfd90972b7743a6eb7049d0a4c8a4babdfb4a3cb6223e499f490d"
-    },
-    {
       "id": "42-cpu-maximo-desempenho-bat",
       "name": "42 - cpu maximo desempenho.bat",
       "type": "bat",
@@ -421,16 +131,6 @@
       "approved": true,
       "sourcePath": "bat-cmd/42 - cpu maximo desempenho.bat",
       "sha256": "03a009403904493c6e5f4e07bb37bf3cced40abb568141f56b275cd68eb85fd5"
-    },
-    {
-      "id": "43-limpar-arquivos-temporarios-2-bat",
-      "name": "43 - Limpar Arquivos Temporarios 2.bat",
-      "type": "bat",
-      "category": "Limpeza",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/43 - Limpar Arquivos Temporarios 2.bat",
-      "sha256": "fc04ca915549ddda4194ad27694abe5b6dc471f08d5a5b6c377ebe1f5d5b21fe"
     },
     {
       "id": "01-14-screen-save-active-reg",
@@ -1043,36 +743,6 @@
       "sha256": "dad928d8440299ef0976d64edfad61f66ed0ac28050ea33eb1cfb140b55d8681"
     },
     {
-      "id": "limpar-cache-memoria-ram-bat",
-      "name": "Limpar CACHE Memória RAM.bat",
-      "type": "bat",
-      "category": "Memória",
-      "requiresAdmin": false,
-      "approved": false,
-      "sourcePath": "bat-cmd/Limpar CACHE Memória RAM.bat",
-      "sha256": "23ce39da196016283d1188757e0879860c9e97a0b9248490175bcd783b741c8a"
-    },
-    {
-      "id": "otimizar-memory-management-bat",
-      "name": "Otimizar Memory Management.bat",
-      "type": "bat",
-      "category": "Memória",
-      "requiresAdmin": true,
-      "approved": true,
-      "sourcePath": "bat-cmd/Otimizar Memory Management.bat",
-      "sha256": "ba064a2885836083c53e48f8097a22aad836a42f6d5a39e1cf848a3cbfd65a62"
-    },
-    {
-      "id": "ram-pagefile-compression-diagnostic-bat",
-      "name": "RAM - Pagefile Compression Diagnostic.bat",
-      "type": "bat",
-      "category": "Memória",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/RAM - Pagefile Compression Diagnostic.bat",
-      "sha256": "6a13783f82cf3dc61c736ff160a533ef6cde7e37b58bf676d203847e81c29309"
-    },
-    {
       "id": "instalar-plano-nxfps-bat",
       "name": "Instalar-Plano-nxFPS.bat",
       "type": "bat",
@@ -1181,16 +851,6 @@
       "approved": false,
       "sourcePath": "bat-cmd/05 - Input Devices Panel.bat",
       "sha256": "d14770aaa0eaed88617d2f421ba8419aee254e2f0c6b1ae66a10b03303642fc1"
-    },
-    {
-      "id": "3-inputlag-tweaks-bat",
-      "name": "3. InputLag Tweaks.bat",
-      "type": "bat",
-      "category": "Jogos e latência",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/3. InputLag Tweaks.bat",
-      "sha256": "6216aa0d6bbf352412104c63284251ea7a69e38b05ddc49373b8e7931d542c19"
     },
     {
       "id": "inputlag-do-mouse-bat",
@@ -1383,46 +1043,6 @@
       "sha256": "17d9ca2617aea5644939b5261dcac612d59e8ad9355c1eca6de1c370fb3c9fd8"
     },
     {
-      "id": "gta-exe-high-performance-gpu-bat",
-      "name": "GTA EXE High Performance GPU.bat",
-      "type": "bat",
-      "category": "Jogos e latência",
-      "requiresAdmin": false,
-      "approved": false,
-      "sourcePath": "bat-cmd/GTA EXE High Performance GPU.bat",
-      "sha256": "14b2ca8012222ae30e40d0275233c9287a5d837f9f5ce6d8e73b4fe3d14dd4b1"
-    },
-    {
-      "id": "gta-fullscreen-optimization-off-per-exe-bat",
-      "name": "GTA Fullscreen Optimization OFF per EXE.bat",
-      "type": "bat",
-      "category": "Jogos e latência",
-      "requiresAdmin": false,
-      "approved": false,
-      "sourcePath": "bat-cmd/GTA Fullscreen Optimization OFF per EXE.bat",
-      "sha256": "ee38554cc92d73946eab4355b00d0a87bf2ac8519dc1e2beb54b3ee65f531ced"
-    },
-    {
-      "id": "gta5-process-high-priority-bat",
-      "name": "GTA5 Process High Priority.bat",
-      "type": "bat",
-      "category": "Jogos e latência",
-      "requiresAdmin": true,
-      "approved": true,
-      "sourcePath": "bat-cmd/GTA5 Process High Priority.bat",
-      "sha256": "18e661d52113c9080616c1db521c9e455cd3fd5f748f9f00333a45caa0e0e113"
-    },
-    {
-      "id": "rockstar-launcher-above-normal-bat",
-      "name": "Rockstar Launcher Above Normal.bat",
-      "type": "bat",
-      "category": "Jogos e latência",
-      "requiresAdmin": true,
-      "approved": true,
-      "sourcePath": "bat-cmd/Rockstar Launcher Above Normal.bat",
-      "sha256": "10bd27f2569e333a674dcc71580ec692f09ed457b109b01c9150637cd76bfacb"
-    },
-    {
       "id": "02-clean-fivem-main-cache-bat",
       "name": "02 - Clean FiveM Main Cache.bat",
       "type": "bat",
@@ -1501,16 +1121,6 @@
       "approved": true,
       "sourcePath": "bat-cmd/Habilitar TRIM.bat",
       "sha256": "b2d6ebf04f36c0a635f8654e2a869cf14a1f18569f488430818cebb43c1dd804"
-    },
-    {
-      "id": "nexus-ssd-trim-optimize-chkdsk-bat",
-      "name": "NEXUS SSD - TRIM Optimize CHKDSK.bat",
-      "type": "bat",
-      "category": "Armazenamento",
-      "requiresAdmin": true,
-      "approved": false,
-      "sourcePath": "bat-cmd/NEXUS SSD - TRIM Optimize CHKDSK.bat",
-      "sha256": "f5f15362715534f6c182e47a94f9da4468f0969bda35269bb2a0a2997f3f2547"
     },
     {
       "id": "reverter-otimizacoes-para-ssd-bat",
