@@ -4,6 +4,9 @@ export const AXIOS_TIMEOUT_MS = 30_000;
 export const UNAUTHED_ERR_MSG = 'Please login (10001)';
 export const NOT_ADMIN_ERR_MSG = 'You do not have required permission (10002)';
 
+/** Valor gravado em `licenses.hwid` quando o cliente clica em "Sair da key". A key fica sem login mesmo no mesmo PC até o admin resetar o HWID. */
+export const LICENSE_LOGOUT_LOCK_HWID = '__NXFPS_RESET_PENDENTE__';
+
 // One-time nonce cookie that binds an OAuth login to the browser that started
 // it. The `__Host-` prefix forces the cookie host-only (Secure, Path=/, no
 // Domain), so a sibling *.manus.space site cannot plant a matching value in a
