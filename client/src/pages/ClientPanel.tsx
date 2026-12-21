@@ -35,10 +35,10 @@ import {
 } from "lucide-react";
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
-  type CSSProperties,
 } from "react";
 import { toast } from "sonner";
 import "../panel-pages.css";
@@ -70,16 +70,14 @@ import {
   createRestorePoint,
   formatBytes,
   nativeAvailable,
-  peekGpuStatus,
   peekSystemInfo,
   readAutostart,
-  readGpuStatus,
-  readLiveUsage,
   readSystemInfo,
   writeAutostart,
 } from "@/lib/native";
-import type { GpuStatus, LiveUsage, SystemInfo } from "@/lib/native";
+import type { SystemInfo } from "@/lib/native";
 import CleanupPage from "./panel/CleanupPage";
+import UsageRings from "./panel/UsageRings";
 import DisplayPage from "./panel/DisplayPage";
 import GamesPage from "./panel/GamesPage";
 import PcInfoPage, { analysisSteps } from "./panel/PcInfoPage";
@@ -103,40 +101,22 @@ const navItems = [
 
 const AUTO_UPDATE_KEY = "nxfps.auto-update";
 
+// O catálogo é fixo (vem do manifesto gerado junto com o instalador): estes números e listas
+// valem para a vida do app. Ficavam dentro do componente e eram recalculados a cada redesenho.
+const liveCount = optimizationManifest.filter(item => item.approved).length;
+const batCount = optimizationManifest.filter(item => item.type === "bat").length;
+const regCount = optimizationManifest.filter(item => item.type === "reg").length;
+const ps1Count = optimizationManifest.filter(item => item.type === "ps1").length;
+const inventoryCategories = [
+  "Todas",
+  ...Array.from(new Set(optimizationManifest.map(item => item.category))),
+];
+
 function formatDate(value: string | null | undefined) {
   const time = value ? Date.parse(value) : Number.NaN;
   return Number.isNaN(time)
     ? "—"
     : new Intl.DateTimeFormat("pt-BR").format(new Date(time));
-}
-
-/** O varrimento é uma propriedade registrada no CSS: onde o WebView suporta, o anel gira suave. */
-function sweep(value: number) {
-  return {
-    "--sweep": Math.max(0, Math.min(100, Math.round(value))) * 3.6,
-  } as CSSProperties;
-}
-
-function UsageRing({
-  value,
-  label,
-  detail,
-}: {
-  value: number;
-  label: string;
-  detail?: string;
-}) {
-  return (
-    <div className="usage-ring-wrap">
-      <div className="usage-ring" style={sweep(value)}>
-        <div>
-          <strong>{Math.round(value)}%</strong>
-        </div>
-      </div>
-      <span>{label}</span>
-      {detail && <small>{detail}</small>}
-    </div>
-  );
 }
 
 export default function ClientPanel() {
@@ -158,8 +138,8 @@ export default function ClientPanel() {
         : "Início"
   );
   const [info, setInfo] = useState<SystemInfo | null>(peekSystemInfo);
-  const [usage, setUsage] = useState<LiveUsage | null>(null);
-  const [gpu, setGpu] = useState<GpuStatus | null>(peekGpuStatus);
+  // Só um contador: quem lê CPU/RAM/GPU de 2 em 2 s é o cartão dos anéis, não o painel inteiro.
+  const [usageSignal, setUsageSignal] = useState(0);
   const [notes, setNotes] = useState<
     { id: number; title: string; body: string; at: string }[]
   >([]);
@@ -195,40 +175,31 @@ export default function ClientPanel() {
   // Quantos módulos o binário instalado liberou. Divergir da lista da tela significa manifesto
   // velho no instalador, então os dois números aparecem juntos quando não batem.
   const [approvedInBinary, setApprovedInBinary] = useState<number | null>(null);
-  const liveCount = optimizationManifest.filter(item => item.approved).length;
-  const batCount = optimizationManifest.filter(
-    item => item.type === "bat"
-  ).length;
-  const regCount = optimizationManifest.filter(
-    item => item.type === "reg"
-  ).length;
-  const ps1Count = optimizationManifest.filter(
-    item => item.type === "ps1"
-  ).length;
-  const inventoryCategories = [
-    "Todas",
-    ...Array.from(new Set(optimizationManifest.map(item => item.category))),
-  ];
-  const filteredInventory = optimizationManifest
-    .filter(item => {
-      const matchesCategory =
-        inventoryCategory === "Todas" || item.category === inventoryCategory;
-      const matchesStatus =
-        inventoryStatus === "Todas" ||
-        (inventoryStatus === "Ligados") === item.approved;
-      const matchesQuery =
-        item.name.toLowerCase().includes(inventoryQuery.toLowerCase()) ||
-        item.type.includes(inventoryQuery.toLowerCase());
-      return matchesCategory && matchesStatus && matchesQuery;
-    })
-    // O que dá para aplicar vem primeiro: ninguém quer rolar 84 bloqueados para achar um ligado.
-    .sort((left, right) =>
-      left.approved === right.approved
-        ? left.name.localeCompare(right.name)
-        : left.approved
-          ? -1
-          : 1
-    );
+  const inventoryFilter = useMemo(
+    () =>
+      optimizationManifest
+        .filter(item => {
+          const matchesCategory =
+            inventoryCategory === "Todas" ||
+            item.category === inventoryCategory;
+          const matchesStatus =
+            inventoryStatus === "Todas" ||
+            (inventoryStatus === "Ligados") === item.approved;
+          const matchesQuery =
+            item.name.toLowerCase().includes(inventoryQuery.toLowerCase()) ||
+            item.type.includes(inventoryQuery.toLowerCase());
+          return matchesCategory && matchesStatus && matchesQuery;
+        })
+        // O que dá para aplicar vem primeiro: ninguém quer rolar 84 bloqueados para achar um ligado.
+        .sort((left, right) =>
+          left.approved === right.approved
+            ? left.name.localeCompare(right.name)
+            : left.approved
+              ? -1
+              : 1
+        ),
+    [inventoryCategory, inventoryStatus, inventoryQuery]
+  );
 
   const pushNote = (title: string, body: string) => {
     const at = new Intl.DateTimeFormat("pt-BR", {
@@ -252,29 +223,9 @@ export default function ClientPanel() {
     void readAutostart()
       .then(setAutostart)
       .catch(() => undefined);
-    // Anéis de uso só fazem sentido no aplicativo Windows; no preview a leitura é de demonstração.
-    void readLiveUsage()
-      .then(setUsage)
-      .catch(() => undefined);
-    void readGpuStatus().then(setGpu);
     void countApprovedOptimizations()
       .then(setApprovedInBinary)
       .catch(() => undefined);
-    const timer = window.setInterval(() => {
-      if (document.hidden) return;
-      void readLiveUsage()
-        .then(setUsage)
-        .catch(() => undefined);
-    }, 2000);
-    // Cada leitura de GPU conversa com o driver (~0,5 s), então pergunta com menos frequência.
-    const gpuTimer = window.setInterval(() => {
-      if (document.hidden) return;
-      void readGpuStatus().then(setGpu);
-    }, 4000);
-    return () => {
-      window.clearInterval(timer);
-      window.clearInterval(gpuTimer);
-    };
   }, []);
 
   // Verificação de atualização na abertura, controlada pela preferência do Configurações.
@@ -390,19 +341,15 @@ export default function ClientPanel() {
     setIsAnalyzing(true);
     setAnalyzed(false);
     setStep(0);
-    const reading = Promise.all([
-      readSystemInfo().catch(() => null),
-      readLiveUsage().catch(() => null),
-      readGpuStatus(),
-    ]);
+    const reading = readSystemInfo().catch(() => null);
     for (let index = 1; index < analysisSteps.length; index += 1) {
       await new Promise(resolve => window.setTimeout(resolve, 340));
       setStep(index);
     }
-    const [nextInfo, nextUsage, nextGpu] = await reading;
+    const nextInfo = await reading;
     if (nextInfo) setInfo(nextInfo);
-    if (nextUsage) setUsage(nextUsage);
-    setGpu(nextGpu);
+    // Os anéis releem CPU, RAM e GPU agora em vez de esperar o próximo tique de 2 s.
+    setUsageSignal(current => current + 1);
     await new Promise(resolve => window.setTimeout(resolve, 340));
     setStep(-1);
     setIsAnalyzing(false);
@@ -798,7 +745,7 @@ export default function ClientPanel() {
               <div>
                 <div className="client-kicker">INVENTÁRIO DE OTIMIZAÇÕES</div>
                 <h2>
-                  {filteredInventory.length} de {optimizationManifest.length}{" "}
+                  {inventoryFilter.length} de {optimizationManifest.length}{" "}
                   arquivos
                 </h2>
               </div>
@@ -837,7 +784,7 @@ export default function ClientPanel() {
               </select>
             </div>
             <div className="inventory-list">
-              {filteredInventory.map(item => (
+              {inventoryFilter.map(item => (
                 <div className="inventory-row" key={item.id}>
                   <div className="inventory-file-type">.{item.type}</div>
                   <div className="inventory-file-info">
@@ -1258,42 +1205,7 @@ export default function ClientPanel() {
         </section>
 
         <section className="client-usage-row">
-          <div className="client-card usage-card">
-            <div className="client-card-header">
-              <div>
-                <div className="client-kicker">USO ATUAL</div>
-                <h2>Recursos do sistema</h2>
-              </div>
-              <span className="live-pulse">
-                <Activity size={17} />
-              </span>
-            </div>
-            <div className="usage-rings">
-              <UsageRing
-                value={usage?.cpuPercent ?? 0}
-                label="CPU"
-                detail={info ? `${info.cpuCores}C / ${info.cpuThreads}T` : "—"}
-              />
-              <UsageRing
-                value={usage?.ramPercent ?? 0}
-                label="RAM"
-                detail={
-                  usage
-                    ? `${formatBytes(usage.ramUsedMb * 1024 * 1024)} / ${Math.round(usage.ramTotalMb / 1024)} GB`
-                    : "—"
-                }
-              />
-              <UsageRing
-                value={gpu?.percent ?? 0}
-                label="GPU"
-                detail={
-                  gpu && gpu.tempC >= 0
-                    ? `${Math.round(gpu.tempC)} °C`
-                    : "sem leitura"
-                }
-              />
-            </div>
-          </div>
+          <UsageRings info={info} refreshKey={usageSignal} />
           <div className="client-card license-card">
             <div className="client-card-header">
               <div>
