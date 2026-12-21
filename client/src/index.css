@@ -4708,8 +4708,8 @@ textarea {
   background: #000;
   pointer-events: none;
   transition:
-    opacity 0.45s ease,
-    visibility 0.45s ease;
+    opacity 0.6s ease,
+    visibility 0.6s ease;
 }
 .nxfps-intro.hide {
   opacity: 0;
@@ -4720,7 +4720,7 @@ textarea {
   width: min(220px, 52vw);
   border-radius: 50%;
   filter: grayscale(1) contrast(1.15);
-  animation: nxfps-logo-enter 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: nxfps-logo-enter 1.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 @keyframes nxfps-logo-enter {
   0% {
