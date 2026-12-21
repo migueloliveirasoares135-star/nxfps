@@ -60,7 +60,7 @@ function round(paths) {
   const jobs = paths
     .map(
       (path, index) =>
-        `$jobs += @{ kind = '${kindOf(path)}'; path = ${quote(path)}; id = '${index}' }\n`
+        `$jobs += @{ kind = '${kindOf(path)}'; path = ${quote(path)}; cwd = ${quote(sandbox)}; id = '${index}' }\n`
     )
     .join("");
   writeFileSync(
