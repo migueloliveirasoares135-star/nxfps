@@ -35,8 +35,9 @@ import {
   Zap,
 } from "lucide-react";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
-import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
+import { LICENSE_LOGOUT_LOCK_HWID } from "@shared/const";
+import { toast } from "sonner";
 
 type LicenseStatus = "Ativa" | "Pendente" | "Revogada" | "Expirada";
 type Plan = "Pro" | "Ultimate" | "Essencial" | "Lifetime";
@@ -235,9 +236,9 @@ export default function AdminHome({ username, onLogout }: { username: string; on
       return {
         id: license.id,
         key: license.key,
-        customer: license.hwid ? "Cliente ativado" : "Novo cliente",
+        customer: license.hwid === LICENSE_LOGOUT_LOCK_HWID ? "Cliente saiu da key" : license.hwid ? "Cliente ativado" : "Novo cliente",
         email: "Aguardando cadastro",
-        hwid: license.hwid ?? "—",
+        hwid: license.hwid === LICENSE_LOGOUT_LOCK_HWID ? "Aguardando reset (saiu da key)" : (license.hwid ?? "-"),
         plan: lifetime ? "Lifetime" : license.plan,
         expiresAt: license.expiresAt
           ? formatLicenseDate(license.expiresAt)
@@ -246,7 +247,7 @@ export default function AdminHome({ username, onLogout }: { username: string; on
         activatedMs: license.activatedAt ? new Date(license.activatedAt).getTime() : null,
         status: license.status,
         lastSeen: license.lastSeenAt ? formatDateTime(license.lastSeenAt) : "nunca ativada",
-        device: license.hwid ? "Dispositivo vinculado" : "Aguardando ativação",
+        device: license.hwid === LICENSE_LOGOUT_LOCK_HWID ? "Aguardando reset do HWID" : license.hwid ? "Dispositivo vinculado" : "Aguardando ativação",
       };
     }));
   }, [licenseListQuery.data]);
@@ -322,7 +323,7 @@ export default function AdminHome({ username, onLogout }: { username: string; on
       onSuccess: () => {
         setModal(null);
         void licenseListQuery.refetch();
-        toast.success("HWID resetado", { description: `A key ${license.key} pode ser ativada em outro dispositivo.` });
+        toast.success("HWID resetado", { description: `A key ${license.key} está liberada para ativar de novo neste ou em outro PC.` });
       },
       onError: () => toast.error("Não foi possível resetar o HWID"),
     });
@@ -436,7 +437,7 @@ export default function AdminHome({ username, onLogout }: { username: string; on
       </main>
 
       {modal?.type === "generate" && <ModalShell eyebrow="NOVA LICENÇA" title="Gerar nova key" onClose={() => setModal(null)}><div className="form-stack"><label>Plano de licença<select value={newPlan} onChange={(event) => setNewPlan(event.target.value as Plan)}><option>Essencial</option><option>Pro</option><option>Ultimate</option></select></label><label>Duração<select value={newDuration} onChange={(event) => setNewDuration(event.target.value)}><option>7 dias</option><option>30 dias</option><option>90 dias</option><option>Lifetime</option></select></label><div className="modal-note"><Sparkles size={16} /><span>A key será criada no banco como <strong>Pendente</strong> e ficará pronta para ser enviada ao cliente.</span></div><div className="modal-actions"><button className="ghost-button" onClick={() => setModal(null)}>Cancelar</button><button className="primary-button" onClick={generateLicense} disabled={createLicenseMutation.isPending}><KeyRound size={16} /> {createLicenseMutation.isPending ? "Gerando..." : "Gerar key"}</button></div></div></ModalShell>}
-      {modal?.type === "reset" && <ModalShell eyebrow="AÇÃO DE SEGURANÇA" title="Resetar HWID?" onClose={() => setModal(null)}><div className="confirm-content"><div className="confirm-icon amber"><RotateCcw size={21} /></div><p>O dispositivo vinculado à key <strong>{modal.license.key}</strong> será removido. O cliente poderá ativar a licença em um novo computador.</p><div className="current-hwid"><span>HWID atual</span><strong>{modal.license.hwid}</strong></div><div className="modal-actions"><button className="ghost-button" onClick={() => setModal(null)}>Voltar</button><button className="primary-button amber-button" onClick={resetHwid}>Confirmar reset</button></div></div></ModalShell>}
+      {modal?.type === "reset" && <ModalShell eyebrow="AÇÃO DE SEGURANÇA" title="Resetar HWID?" onClose={() => setModal(null)}><div className="confirm-content"><div className="confirm-icon amber"><RotateCcw size={21} /></div><p>O dispositivo vinculado à key <strong>{modal.license.key}</strong> será removido. O cliente poderá ativar a licença de novo neste ou em outro computador — inclusive se a key estava aguardando reset porque o cliente saiu dela.</p><div className="current-hwid"><span>HWID atual</span><strong>{modal.license.hwid}</strong></div><div className="modal-actions"><button className="ghost-button" onClick={() => setModal(null)}>Voltar</button><button className="primary-button amber-button" onClick={resetHwid}>Confirmar reset</button></div></div></ModalShell>}
       {modal?.type === "revoke" && <ModalShell eyebrow="AÇÃO IRREVERSÍVEL" title="Revogar licença?" onClose={() => setModal(null)}><div className="confirm-content"><div className="confirm-icon red"><Trash2 size={21} /></div><p>A key <strong>{modal.license.key}</strong> será cancelada imediatamente e não poderá mais ser utilizada pelo cliente.</p><div className="modal-warning"><AlertTriangle size={16} /><span>Esta ação não pode ser desfeita pela interface.</span></div><div className="modal-actions"><button className="ghost-button" onClick={() => setModal(null)}>Manter licença</button><button className="danger-button" onClick={revokeLicense}>Revogar licença</button></div></div></ModalShell>}
       {modal?.type === "details" && <ModalShell eyebrow="DETALHES DA LICENÇA" title={modal.license.key} onClose={() => setModal(null)}><div className="detail-grid"><div><span>Cliente</span><strong>{modal.license.customer}</strong><small>{modal.license.email}</small></div><div><span>Plano</span><strong>{modal.license.plan}</strong><small>Expira em {modal.license.expiresAt}</small></div><div><span>HWID vinculado</span><strong>{modal.license.hwid}</strong><small>{modal.license.device}</small></div><div><span>Status atual</span><StatusBadge status={modal.license.status} /></div></div><div className="modal-actions"><button className="ghost-button" onClick={() => copyLicense(modal.license)}><Copy size={15} /> Copiar key</button><button className="primary-button" onClick={() => setModal({ type: "reset", license: modal.license })}><RotateCcw size={15} /> Resetar HWID</button></div></ModalShell>}
 
