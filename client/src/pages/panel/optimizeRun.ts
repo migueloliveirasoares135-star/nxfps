@@ -37,6 +37,27 @@ export const APPROVED_IDS = optimizationManifest
   .filter(item => item.approved)
   .map(item => item.id);
 
+// Estes dois .reg escrevem só nas chaves do driver NVIDIA (nvlddmkm). Em AMD/Intel o reg.exe
+// importa o arquivo, devolve código 0 e não muda nada: contá-los como "aplicados" era mentira.
+// Fora da NVIDIA a passada automática pula os dois; quem tiver NVIDIA continua recebendo.
+export const NVIDIA_ONLY_IDS = [
+  "nvidia-gpu-latency-reg",
+  "26-otimizar-gpu-reg",
+];
+
+// Ajustes de GPU que o Windows aplica em qualquer placa: agendamento por hardware (HAGS) e a
+// prioridade de GPU do MMCSS, que ficam em chaves genéricas do Windows e não no driver.
+export const WINDOWS_GPU_IDS = [
+  "33-gpu-scheduler-mode-reg",
+  "32-gpu-mmcss-gamemode-priority-reg",
+];
+
+/** Lista da passada automática para a placa detectada (NVIDIA recebe tudo). */
+export function bulkIdsFor(vendor: string | undefined) {
+  if (vendor === "nvidia") return APPROVED_IDS;
+  return APPROVED_IDS.filter(id => !NVIDIA_ONLY_IDS.includes(id));
+}
+
 const BACKUP_KEY = "nxfps.lastOptimizeBackup";
 
 export type StepState = "wait" | "run" | "done" | "skip";
@@ -227,8 +248,10 @@ export async function startOptimize() {
   }
 
   mark("gpu", "run");
+  let vendor: string | undefined;
   try {
     const profile = initial?.profile ?? (await readProfile());
+    vendor = profile.vendor;
     if (profile.vendor === "nvidia" && profile.available) {
       const applied = await applyProfile();
       say(
@@ -237,12 +260,12 @@ export async function startOptimize() {
       mark("gpu", "done");
     } else if (profile.vendor === "amd") {
       say(
-        "Placa AMD: o Adrenalin não aceita escrita segura pelo painel. O plano completo está na aba Placa de vídeo."
+        "Placa AMD: o Adrenalin não aceita escrita segura pelo painel. O que o Windows controla (agendamento de GPU por hardware e prioridade MMCSS) entra na etapa de ajustes; o passo a passo do Adrenalin está na aba Placa de vídeo."
       );
       mark("gpu", "skip");
     } else if (profile.vendor === "intel") {
       say(
-        "Placa Intel: o ajuste fica no centro de controladores da Intel; o painel 3D automático não existe."
+        "Placa Intel: o ajuste fica no centro de controladores da Intel; o painel 3D automático não existe. O agendamento de GPU e o MMCSS do Windows entram na etapa de ajustes."
       );
       mark("gpu", "skip");
     } else {
@@ -331,8 +354,9 @@ export async function startOptimize() {
     );
     mark("optimize", "skip");
   } else {
+    const ids = bulkIdsFor(vendor);
     try {
-      const result: OptimizationRun = await applyOptimizations(APPROVED_IDS);
+      const result: OptimizationRun = await applyOptimizations(ids);
       if (result.canceled) {
         say(
           "Você fechou a janela de administração, então nenhum ajuste foi aplicado."
@@ -340,7 +364,7 @@ export async function startOptimize() {
         mark("optimize", "skip");
       } else {
         const failed = result.results.filter(row => !row.ok);
-        const considered = APPROVED_IDS.length - result.skipped.length;
+        const considered = ids.length - result.skipped.length;
         say(
           `${result.applied} de ${considered} ajustes aplicados${
             result.backedUp
@@ -348,6 +372,13 @@ export async function startOptimize() {
               : ""
           }.`
         );
+        if (vendor && vendor !== "nvidia") {
+          const skippedForDriver = APPROVED_IDS.length - ids.length;
+          if (skippedForDriver > 0)
+            say(
+              `${skippedForDriver} ajuste(s) que só valem em placa NVIDIA ficaram de fora nesta placa (${vendor === "amd" ? "AMD" : vendor === "intel" ? "Intel" : "sem NVIDIA"}).`
+            );
+        }
         if (result.skipped.length) {
           say(
             `${result.skipped.length} ajuste(s) pulados por não valerem para este PC:`

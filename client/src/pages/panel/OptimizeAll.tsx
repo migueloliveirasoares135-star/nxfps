@@ -9,13 +9,13 @@ import {
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import PanelConfirm from "@/components/PanelConfirm";
-import { CLEANUP_GROUPS } from "@/lib/native";
+import { CLEANUP_GROUPS, peekProfile, readProfile } from "@/lib/native";
 import { undoOptimizations } from "@/lib/desktopExecutor";
 import { optimizationManifest } from "@/data/optimizationManifest";
 import {
-  APPROVED_IDS,
   AUTO_CLEAN,
   appendOptimizeLine,
+  bulkIdsFor,
   checkHealth,
   getOptimizeSnapshot,
   setOptimizeNotifier,
@@ -24,17 +24,19 @@ import {
 } from "./optimizeRun";
 import HealthCard from "./HealthCard";
 
-const blueprint = [
-  {
-    key: "scan",
-    label: "Ler o PC",
-    detail: "Processador, vídeo, memória e disco",
-  },
-  {
-    key: "gpu",
-    label: "Ajustar o painel da placa",
-    detail: "NVIDIA aplica sozinho; AMD mostra o passo a passo",
-  },
+function buildBlueprint(count: number) {
+  return [
+    {
+      key: "scan",
+      label: "Ler o PC",
+      detail: "Processador, vídeo, memória e disco",
+    },
+    {
+      key: "gpu",
+      label: "Ajustar o painel da placa",
+      detail:
+        "NVIDIA aplica sozinho; AMD e Intel recebem os ajustes de GPU do Windows",
+    },
   {
     key: "clean",
     label: "Limpar temporários",
@@ -47,7 +49,7 @@ const blueprint = [
   },
   {
     key: "optimize",
-    label: `Aplicar ${APPROVED_IDS.length} ajustes aprovados`,
+    label: `Aplicar ${count} ajustes aprovados`,
     detail: "Registro e scripts revisados, com backup antes",
   },
   {
@@ -55,7 +57,8 @@ const blueprint = [
     label: "Medir cache do FiveM",
     detail: "Mostra o tamanho, não apaga",
   },
-];
+  ];
+}
 
 export default function OptimizeAll({
   onNotify,
@@ -70,10 +73,23 @@ export default function OptimizeAll({
   const backupDir = snapshot.backupDir;
   const [undoBusy, setUndoBusy] = useState(false);
   const [confirm, setConfirm] = useState<"run" | "undo" | null>(null);
+  // A placa decide se os dois .reg só de NVIDIA entram na contagem e na rodada.
+  const [vendor, setVendor] = useState<string | undefined>(
+    () => peekProfile()?.vendor
+  );
 
   useEffect(() => {
     setOptimizeNotifier(onNotify);
   }, [onNotify]);
+
+  useEffect(() => {
+    void readProfile()
+      .then(status => setVendor(status.vendor))
+      .catch(() => undefined);
+  }, []);
+
+  const idsCount = bulkIdsFor(vendor).length;
+  const blueprint = buildBlueprint(idsCount);
 
   const finishedCount = blueprint.filter(
     step => state[step.key] === "done"
@@ -127,8 +143,8 @@ export default function OptimizeAll({
           <div className="client-kicker">UMA PASSADA SÓ</div>
           <h2>Otimiza tudo</h2>
           <p>
-            Diagnóstico, painel da placa, temporários, serviços e os{" "}
-            {APPROVED_IDS.length} ajustes revisados em sequência.
+            Diagnóstico, painel da placa, temporários, serviços e os {idsCount}{" "}
+            ajustes revisados em sequência.
           </p>
         </div>
         <button
@@ -218,8 +234,8 @@ export default function OptimizeAll({
           {CLEANUP_GROUPS.length} grupos de limpeza existem; esta passada usou{" "}
           {AUTO_CLEAN.length} deles e deixou lixeira e C:\Windows\Temp para você
           decidir na página de limpeza. Os outros{" "}
-          {optimizationManifest.length - APPROVED_IDS.length} arquivos do
-          inventário seguem bloqueados.
+          {optimizationManifest.length - idsCount} arquivos do inventário
+          seguem bloqueados.
         </p>
       )}
 
@@ -230,14 +246,15 @@ export default function OptimizeAll({
         description={
           <>
             Vou ler o PC, ajustar o painel da placa, limpar os temporários do
-            seu usuário, reativar os serviços parados, aplicar os{" "}
-            {APPROVED_IDS.length} ajustes revisados (aparência, input lag,
-            debloat, remoção de IA, svchost por RAM, SSD/HDD e plano de energia)
-            e medir o cache do FiveM. O Windows vai pedir administração.
+            seu usuário, reativar os serviços parados, aplicar os {idsCount}{" "}
+            ajustes revisados (aparência, input lag, debloat, remoção de IA,
+            svchost por RAM, SSD/HDD e plano de energia) e medir o cache do
+            FiveM. O Windows vai pedir administração.
           </>
         }
         points={[
           "O painel NVIDIA é aplicado sozinho; na AMD o passo a passo do Adrenalin fica na aba Placa de vídeo.",
+          "Agendamento de GPU por hardware e prioridade MMCSS entram em qualquer placa (AMD, NVIDIA ou Intel).",
           "Só os temporários do seu usuário são apagados.",
           "Cada chave de registro é exportada para backup antes de escrever.",
           "Debloat e remoção de IA rodam uma vez; apps removidos voltam pela Microsoft Store.",

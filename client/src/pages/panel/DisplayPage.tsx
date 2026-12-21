@@ -104,7 +104,7 @@ export default function DisplayPage({
           </h1>
           <p>
             {profile?.vendor === "amd"
-              ? "Plano de ajustes do AMD Software: Adrenalin para buscar o máximo de FPS em todos os jogos, inclusive FiveM."
+              ? "Plano de ajustes do AMD Software: Adrenalin para buscar o máximo de FPS em todos os jogos, inclusive FiveM. O agendamento de GPU e o MMCSS do Windows entram na passada automática."
               : profile?.vendor === "intel"
                 ? "Painel de desempenho da placa e ajuste de cor. Em placa Intel o plano 3D automático não existe."
                 : "Deixa o painel 3D da placa no máximo desempenho e ajusta o Digital Vibrance. Vale para todos os jogos, inclusive FiveM."}
