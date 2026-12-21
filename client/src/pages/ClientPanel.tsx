@@ -60,6 +60,7 @@ import {
 import UpdatePanel from "@/components/UpdatePanel";
 import UpdateChip from "@/components/UpdateChip";
 import PanelConfirm from "@/components/PanelConfirm";
+import NxfpsIntro from "@/components/NxfpsIntro";
 import { checkForUpdate, getAppVersion, installUpdate } from "@/lib/updater";
 import { clearLicense } from "@/lib/license";
 import { useLicense } from "@/contexts/LicenseContext";
@@ -1394,6 +1395,7 @@ export default function ClientPanel() {
 
   return (
     <div className="client-shell">
+      <NxfpsIntro />
       <aside
         className={`client-sidebar ${menuOpen ? "open" : ""}`}
         data-tauri-drag-region="deep"
