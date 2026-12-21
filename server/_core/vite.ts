@@ -76,7 +76,17 @@ export function serveAdmin(app: Express) {
     console.warn(`Build do admin não encontrado em ${adminPath}; rode "pnpm build:admin".`);
     return;
   }
-  app.use("/admin", express.static(adminPath, { index: false }));
+  app.use("/admin", express.static(adminPath, {
+    index: false,
+    setHeaders(res, filePath) {
+      // Arquivos com hash no nome podem ficar em cache; imagens e o HTML do painel não.
+      if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+        res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+      } else {
+        res.setHeader("Cache-Control", "public, max-age=300");
+      }
+    },
+  }));
   app.get(["/admin", "/admin/*"], (_req, res) => {
     res.set("Cache-Control", "no-store").sendFile(path.resolve(adminPath, "index.html"));
   });

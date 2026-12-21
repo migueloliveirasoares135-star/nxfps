@@ -8,6 +8,7 @@ import { publicPlatformScript } from "./publicConfig";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { desktopCors } from "./cors";
+import { adminCsrfGuard, adminSecurityHeaders } from "./adminSecurity";
 import { serveAdmin, serveStatic, setupVite } from "./vite";
 import { findLicenseForReset, resetLicenseHwidByKey, writeAudit } from "../db";
 
@@ -33,9 +34,15 @@ async function startServer() {
   // Atrás de proxy/CDN com HTTPS, defina TRUST_PROXY=1 para o rate limit enxergar o IP real.
   app.set("trust proxy", Number(process.env.TRUST_PROXY ?? 0));
   app.disable("x-powered-by");
-  app.use((_req, res, next) => {
+  app.use((req, res, next) => {
     res.set({ "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin" });
+    // Respostas da API carregam dados de licença/sessão: nunca devem ficar em cache.
+    if (req.path.startsWith("/api/")) res.setHeader("Cache-Control", "no-store");
     next();
+  });
+  // O painel administrativo não deve ser indexado por buscadores.
+  app.get("/robots.txt", (_req, res) => {
+    res.type("text/plain").send("User-agent: *\nDisallow: /admin\n");
   });
   app.use(express.json({ limit: "1mb" }));
   app.use(express.urlencoded({ limit: "1mb", extended: true }));
@@ -110,15 +117,18 @@ async function startServer() {
     }
   });
   registerOAuthRoutes(app);
-  // tRPC API
+  // tRPC API (adminCsrfGuard bloqueia mutações com cookie do admin vindas de outro site).
   app.use(
     "/api/trpc",
+    adminCsrfGuard,
     desktopCors,
     createExpressMiddleware({
       router: appRouter,
       createContext,
     })
   );
+  // CSP, X-Frame-Options, noindex e HSTS valem para tudo em /admin (HTML e assets).
+  app.use("/admin", adminSecurityHeaders);
   // development mode uses Vite, production mode uses static files
   if (process.env.NODE_ENV === "development") {
     await setupVite(app, server);
