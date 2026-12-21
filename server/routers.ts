@@ -21,6 +21,7 @@ import {
   deactivateLicense,
   listAudit,
   listLicenses,
+  lockLicenseOnLogout,
   resetLicenseHwid,
   revokeLicense,
   writeAudit,
@@ -174,8 +175,30 @@ export const appRouter = router({
         }
         return { success: false as const, code: result.code };
       }),
-    // Compatibilidade com clientes antigos: o "sair da key" atual é só local.
-    // A rota não solta mais o HWID — apenas o reset do admin move a key de PC.
+    // "Sair da key" do app novo: trava o login mesmo neste PC até o admin resetar o HWID.
+    logoutKey: publicProcedure
+      .input(z.object({
+        key: z.string().trim().min(12).max(32),
+        hwid: z.string().trim().min(8).max(128),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const ip = clientIp(ctx.req);
+        if (!rateLimit(`logout-key:${ip}`, 10, 60 * 1000)) {
+          throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Muitas tentativas. Aguarde um minuto." });
+        }
+        const result = await lockLicenseOnLogout(input.key, input.hwid);
+        await writeAudit({
+          actor: "cliente",
+          action: result.ok ? "license.logout_lock" : `license.logout_lock_failed:${result.code}`,
+          licenseKey: input.key.trim().toUpperCase(),
+          detail: result.ok ? "saiu da key: login travado até reset do HWID pelo admin" : undefined,
+          ip,
+        });
+        if (result.ok) return { success: true as const };
+        return { success: false as const, code: result.code };
+      }),
+    // Compatibilidade com clientes antigos: o "sair da key" antigo era só local.
+    // A rota não solta o HWID — apenas o reset do admin move a key de PC.
     deactivate: publicProcedure
       .input(z.object({
         key: z.string().trim().min(12).max(32),

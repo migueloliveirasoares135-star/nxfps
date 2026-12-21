@@ -1,6 +1,7 @@
 import { and, desc, eq, isNull, ne, or } from "drizzle-orm";
 import { randomInt } from "node:crypto";
 import { drizzle } from "drizzle-orm/mysql2";
+import { LICENSE_LOGOUT_LOCK_HWID } from "@shared/const";
 import { InsertUser, auditLogs, licenses, users } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -94,7 +95,7 @@ export type License = typeof licenses.$inferSelect;
 
 export type ActivationResult =
   | { ok: true; license: License; released: string[] }
-  | { ok: false; code: "DATABASE_UNAVAILABLE" | "NOT_FOUND" | "REVOKED" | "EXPIRED" | "HWID_MISMATCH" };
+  | { ok: false; code: "DATABASE_UNAVAILABLE" | "NOT_FOUND" | "REVOKED" | "EXPIRED" | "HWID_MISMATCH" | "RESET_REQUIRED" };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -122,6 +123,8 @@ export async function activateLicense(rawKey: string, hwid: string): Promise<Act
     return { ok: false, code: "EXPIRED" };
   }
 
+  // Depois de "Sair da key", nem o mesmo PC volta a entrar sozinho: só o reset do admin libera.
+  if (license.hwid === LICENSE_LOGOUT_LOCK_HWID) return { ok: false, code: "RESET_REQUIRED" };
   if (license.hwid && license.hwid !== normalizedHwid) return { ok: false, code: "HWID_MISMATCH" };
 
   const expiresAt = license.expiresAt
@@ -196,6 +199,54 @@ export async function deactivateLicense(rawKey: string, hwid: string): Promise<D
   await db.update(licenses).set({ lastSeenAt: new Date() })
     .where(and(eq(licenses.id, license.id), eq(licenses.hwid, normalizedHwid)));
 
+  return { ok: true };
+}
+
+export type LogoutLockResult =
+  | { ok: true }
+  | { ok: false; code: "DATABASE_UNAVAILABLE" | "NOT_FOUND" | "REVOKED" | "EXPIRED" | "HWID_MISMATCH" };
+
+/**
+ * "Sair da key" de verdade: trava a key para login mesmo neste PC.
+ * O HWID original é trocado pela marca de reset pendente e o status volta a Pendente;
+ * a partir daí `activateLicense` responde RESET_REQUIRED até o admin resetar o HWID.
+ */
+export async function lockLicenseOnLogout(rawKey: string, hwid: string): Promise<LogoutLockResult> {
+  const db = await getDb();
+  if (!db) return { ok: false, code: "DATABASE_UNAVAILABLE" };
+
+  const normalizedKey = rawKey.trim().toUpperCase();
+  const normalizedHwid = hwid.trim().slice(0, 128);
+  const [license] = await db.select().from(licenses).where(eq(licenses.key, normalizedKey)).limit(1);
+
+  if (!license) return { ok: false, code: "NOT_FOUND" };
+  if (license.status === "Revogada") return { ok: false, code: "REVOKED" };
+
+  const now = new Date();
+  if (license.expiresAt && license.expiresAt.getTime() <= now.getTime()) {
+    await db.update(licenses).set({ status: "Expirada", lastSeenAt: now })
+      .where(and(eq(licenses.id, license.id), ne(licenses.status, "Revogada")));
+    return { ok: false, code: "EXPIRED" };
+  }
+
+  // Já travada por um clique anterior: idempotente.
+  if (license.hwid === LICENSE_LOGOUT_LOCK_HWID) return { ok: true };
+  // Só o PC que está com a key pode sair dela. Sem HWID (key resetada pelo admin) também trava.
+  if (license.hwid && license.hwid !== normalizedHwid) return { ok: false, code: "HWID_MISMATCH" };
+
+  await db.update(licenses).set({
+    status: "Pendente",
+    hwid: LICENSE_LOGOUT_LOCK_HWID,
+    lastSeenAt: now,
+  }).where(and(
+    eq(licenses.id, license.id),
+    ne(licenses.status, "Revogada"),
+    or(isNull(licenses.hwid), eq(licenses.hwid, normalizedHwid), eq(licenses.hwid, LICENSE_LOGOUT_LOCK_HWID)),
+  ));
+
+  const [updated] = await db.select().from(licenses).where(eq(licenses.id, license.id)).limit(1);
+  if (!updated) return { ok: false, code: "NOT_FOUND" };
+  if (updated.hwid !== LICENSE_LOGOUT_LOCK_HWID) return { ok: false, code: "HWID_MISMATCH" };
   return { ok: true };
 }
 
