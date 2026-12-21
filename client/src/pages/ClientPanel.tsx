@@ -63,6 +63,7 @@ import PanelConfirm from "@/components/PanelConfirm";
 import NxfpsIntro from "@/components/NxfpsIntro";
 import { checkForUpdate, getAppVersion, installUpdate } from "@/lib/updater";
 import { clearLicense } from "@/lib/license";
+import { trpc } from "@/lib/trpc";
 import { useLicense } from "@/contexts/LicenseContext";
 import { SUPPORT_URL, openSupport } from "@/lib/support";
 import {
@@ -142,6 +143,8 @@ export default function ClientPanel() {
   useDragScroll();
   const optimize = useSyncExternalStore(subscribeOptimize, getOptimizeSnapshot);
   const { license, refresh } = useLicense();
+  const logoutLock = trpc.license.logoutKey.useMutation();
+  const [exitingKey, setExitingKey] = useState(false);
   const [appVersion, setAppVersion] = useState("");
   const [confirmExit, setConfirmExit] = useState(false);
   const [pendingConfirm, setPendingConfirm] = useState<
@@ -432,17 +435,50 @@ export default function ClientPanel() {
     }
   };
 
-  // Logout só local: a key continua vinculada a este PC. Para usar em outro,
-  // o suporte precisa liberar o HWID pelo painel admin.
+  // Sair da key trava o login no servidor: nem este PC entra de novo sem reset do HWID.
+  // Fechar o app sem clicar em "Sair da key" continua mantendo o login pelo mesmo HWID.
   const exitKey = () => {
-    if (!license) return;
-    clearLicense();
-    void refresh();
-    setConfirmExit(false);
-    toast.success("Saída concluída", {
-      description:
-        "A key continua vinculada a este PC. Para trocar de computador, peça a liberação do HWID ao suporte.",
-    });
+    if (!license || exitingKey) return;
+    setExitingKey(true);
+    logoutLock.mutate(
+      { key: license.key, hwid: license.hwid },
+      {
+        onSuccess: async result => {
+          if (result.success) {
+            clearLicense();
+            void refresh();
+            setConfirmExit(false);
+            toast.success("Saída concluída", {
+              description:
+                "A key ficou bloqueada para login, mesmo neste PC. Para entrar de novo, peça o reset do HWID ao suporte.",
+            });
+            return;
+          }
+          if (["NOT_FOUND", "REVOKED", "EXPIRED"].includes(result.code)) {
+            clearLicense();
+            void refresh();
+            setConfirmExit(false);
+            toast.info("Licença já não estava válida", {
+              description: "O painel voltou para a tela de ativação.",
+            });
+            return;
+          }
+          toast.error("Não deu para sair da key", {
+            description:
+              result.code === "HWID_MISMATCH"
+                ? "Esta key está vinculada a outro HWID no servidor. Fale com o suporte."
+                : "O serviço de licenças não respondeu. Tente de novo.",
+          });
+        },
+        onError: () => {
+          toast.error("Não deu para sair da key", {
+            description:
+              "Sem conexão com o serviço de licenças. Verifique sua internet e tente de novo.",
+          });
+        },
+        onSettled: () => setExitingKey(false),
+      }
+    );
   };
 
   const toggleAutostart = async () => {
@@ -577,27 +613,34 @@ export default function ClientPanel() {
           <div className="client-card activation-status-card">
             <div className="client-kicker">SAIR DA KEY</div>
             <p className="activation-exit-warning">
-              Ao sair, o painel volta para a tela de ativação, mas a key
-              <strong> continua vinculada a este PC</strong>. Para usar a mesma
-              key em outro computador, peça ao suporte a liberação do HWID.
+              Ao sair, a key fica <strong>bloqueada para login, mesmo neste PC</strong>.
+              Para usar a mesma key de novo, peça ao suporte o reset do HWID.
             </p>
             {!confirmExit ? (
               <button
                 className="activation-button"
                 onClick={() => setConfirmExit(true)}
+                disabled={exitingKey}
               >
                 <LogOut size={16} /> Sair da key
               </button>
             ) : (
               <div className="activation-exit-confirm">
-                <strong>Tem certeza que quer sair da key?</strong>
+                <strong>
+                  {exitingKey ? "Travando a key no servidor…" : "Tem certeza que quer sair da key?"}
+                </strong>
                 <small>
-                  Você poderá ativar de novo neste mesmo PC. Em outro PC, só
-                  depois do reset de HWID pelo suporte.
+                  Você não conseguirá entrar de novo com esta key neste ou em
+                  outro PC até o suporte resetar o HWID.
                 </small>
                 <div className="activation-exit-actions">
-                  <button onClick={exitKey}>Sim, sair</button>
-                  <button onClick={() => setConfirmExit(false)}>
+                  <button onClick={exitKey} disabled={exitingKey}>
+                    Sim, sair
+                  </button>
+                  <button
+                    onClick={() => setConfirmExit(false)}
+                    disabled={exitingKey}
+                  >
                     Cancelar
                   </button>
                 </div>

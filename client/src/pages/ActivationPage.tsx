@@ -138,6 +138,8 @@ export default function ActivationPage() {
             REVOKED: "Essa key foi cancelada.",
             EXPIRED: "Essa key está expirada.",
             HWID_MISMATCH: "Essa key já está vinculada a outro dispositivo.",
+            RESET_REQUIRED:
+              "Essa key saiu do painel e precisa do reset de HWID. Fale com o suporte para liberar de novo.",
           };
           toast.error("Não foi possível ativar", {
             description:
