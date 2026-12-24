@@ -1,4 +1,4 @@
-import { Check, ChevronRight, CircleHelp, Lock, Minus, UserRound, X } from "lucide-react";
+import { Check, ChevronRight, CircleHelp, KeyRound, Lock, Minus, ShieldCheck, Smartphone, UserRound, X } from "lucide-react";
 import { useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import AdminHome from "@/admin/AdminHome";
@@ -82,20 +82,99 @@ function AccessWindow({ tab, children }: { tab: string; children: ReactNode }) {
 function AdminLogin({ configured, onSuccess }: { configured: boolean; onSuccess: () => void }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [challengeToken, setChallengeToken] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [recoveryMode, setRecoveryMode] = useState(false);
   const login = trpc.adminAuth.login.useMutation();
+  const verifyCode = trpc.adminAuth.loginTwoFactor.useMutation();
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     login.mutate({ username, password }, {
-      onSuccess: () => { setPassword(""); onSuccess(); },
+      onSuccess: (result) => {
+        if (result.requiresTwoFactor) {
+          // A senha conferiu: agora pede o código do app antes de abrir a sessão.
+          setChallengeToken(result.challengeToken);
+          setCode("");
+          setRecoveryMode(false);
+          setPassword("");
+          return;
+        }
+        setPassword("");
+        onSuccess();
+      },
       onError: (error) => toast.error("Não foi possível entrar", { description: error.message }),
     });
+  };
+
+  const submitCode = (event: FormEvent) => {
+    event.preventDefault();
+    if (!challengeToken) return;
+    verifyCode.mutate({ challengeToken, code: code.trim() }, {
+      onSuccess: () => {
+        setChallengeToken(null);
+        setCode("");
+        setRecoveryMode(false);
+        onSuccess();
+      },
+      onError: (error) => toast.error("Código não aceito", { description: error.message }),
+    });
+  };
+
+  const resetChallenge = () => {
+    setChallengeToken(null);
+    setCode("");
+    setRecoveryMode(false);
+  };
+
+  const handleCodeChange = (value: string) => {
+    if (recoveryMode) setCode(value.toUpperCase().replace(/[^A-Z0-9\s-]/g, "").slice(0, 20));
+    else setCode(value.replace(/\D/g, "").slice(0, 6));
   };
 
   if (!configured) {
     return (
       <AccessWindow tab="Entrar no gerenciador">
         <p className="recover-copy">O servidor ainda não tem o admin configurado. Defina <strong>ADMIN_USERNAME</strong>, <strong>ADMIN_PASSWORD_HASH</strong> e <strong>ADMIN_JWT_SECRET</strong> no <code>.env</code> e reinicie a API.</p>
+      </AccessWindow>
+    );
+  }
+
+  if (challengeToken) {
+    const codeReady = recoveryMode
+      ? code.replace(/[\s-]/g, "").length === 10
+      : /^\d{6}$/.test(code);
+    return (
+      <AccessWindow tab="Verificação em duas etapas">
+        <form onSubmit={submitCode}>
+          <p className="recover-copy admin-twofa-copy">
+            {recoveryMode
+              ? <>Digite um dos <strong>códigos de recuperação</strong> que você salvou ao ativar. Cada um funciona uma vez.</>
+              : <>Abra o app autenticador no celular e digite o <strong>código de 6 dígitos</strong> do NXFPS Admin.</>}
+          </p>
+          <label className="compact-field flat-field admin-twofa-field">
+            {recoveryMode ? <KeyRound size={14} /> : <ShieldCheck size={14} />}
+            <input
+              autoFocus
+              inputMode={recoveryMode ? "text" : "numeric"}
+              autoComplete="one-time-code"
+              placeholder={recoveryMode ? "Código de recuperação" : "Código de 6 dígitos"}
+              value={code}
+              onChange={(event) => handleCodeChange(event.target.value)}
+              maxLength={recoveryMode ? 20 : 6}
+            />
+          </label>
+          <button className="compact-primary flat-primary admin-twofa-submit" type="submit" disabled={verifyCode.isPending || !codeReady}>
+            {verifyCode.isPending ? "Conferindo..." : "Confirmar código"} <ChevronRight size={15} />
+          </button>
+        </form>
+        <div className="admin-twofa-links">
+          <button type="button" onClick={() => { setRecoveryMode((value) => !value); setCode(""); }}>
+            {recoveryMode ? "Usar código do app" : "Usar código de recuperação"}
+          </button>
+          <button type="button" onClick={resetChallenge}>Voltar para o login</button>
+        </div>
+        <div className="activation-help-link flat-help admin-twofa-help"><span><Smartphone size={14} /></span><small><strong>O código muda a cada 30 s</strong>Confira se o horário do celular está automático.</small></div>
       </AccessWindow>
     );
   }
@@ -107,7 +186,7 @@ function AdminLogin({ configured, onSuccess }: { configured: boolean; onSuccess:
         <label className="compact-field flat-field"><Lock size={14} /><input type="password" autoComplete="current-password" placeholder="Senha" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
         <button className="compact-primary flat-primary" type="submit" disabled={login.isPending || !username || !password}>{login.isPending ? "Entrando..." : "Entrar no painel"} <ChevronRight size={15} /></button>
       </form>
-      <div className="compact-benefits"><span><Check size={13} /> Geração e revogação de keys</span><span><Check size={13} /> Reset de HWID por licença</span><span><Check size={13} /> Troca de senha e auditoria</span></div>
+      <div className="compact-benefits"><span><Check size={13} /> Geração e revogação de keys</span><span><Check size={13} /> Reset de HWID por licença</span><span><Check size={13} /> Troca de senha, 2FA e auditoria</span></div>
       <div className="activation-help-link flat-help"><span><CircleHelp size={14} /></span><small><strong>Acesso restrito</strong>A sessão expira em 12 horas.</small></div>
     </AccessWindow>
   );
