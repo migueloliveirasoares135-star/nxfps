@@ -29,6 +29,7 @@ import {
   Settings,
   ShieldCheck,
   SlidersHorizontal,
+  Smartphone,
   Sparkles,
   Trash2,
   UserRound,
@@ -234,6 +235,11 @@ export default function AdminHome({ username, onLogout }: { username: string; on
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPasswords, setShowPasswords] = useState(false);
+  const [totpSetup, setTotpSetup] = useState<{ secret: string; qrSvg: string } | null>(null);
+  const [totpCode, setTotpCode] = useState("");
+  const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
+  const [disablePassword, setDisablePassword] = useState("");
+  const [showDisableTwoFactor, setShowDisableTwoFactor] = useState(false);
   const licenseListQuery = trpc.license.list.useQuery(undefined, { retry: false });
   const auditQuery = trpc.audit.list.useQuery({ limit: 100 }, { retry: false });
   const securityQuery = trpc.adminAuth.security.useQuery(undefined, { retry: false });
@@ -242,6 +248,9 @@ export default function AdminHome({ username, onLogout }: { username: string; on
   const revokeLicenseMutation = trpc.license.revoke.useMutation();
   const changePasswordMutation = trpc.adminAuth.changePassword.useMutation();
   const revokeSessionsMutation = trpc.adminAuth.revokeOtherSessions.useMutation();
+  const beginTwoFactorMutation = trpc.adminAuth.twoFactorSetup.useMutation();
+  const confirmTwoFactorMutation = trpc.adminAuth.twoFactorConfirm.useMutation();
+  const disableTwoFactorMutation = trpc.adminAuth.twoFactorDisable.useMutation();
 
   // Se a sessão expirar ou for invalidada (outro navegador trocou a senha), volta para o login.
   const sessionExpired = useMemo(
@@ -418,6 +427,58 @@ export default function AdminHome({ username, onLogout }: { username: string; on
     });
   };
 
+  const copyText = async (value: string, title: string, description?: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success(title, description ? { description } : undefined);
+    } catch {
+      toast.error("Não foi possível copiar", { description: "Selecione o texto e copie manualmente." });
+    }
+  };
+
+  const startTwoFactorSetup = () => {
+    setRecoveryCodes(null);
+    beginTwoFactorMutation.mutate(undefined, {
+      onSuccess: (data) => {
+        setTotpSetup({ secret: data.secret, qrSvg: data.qrSvg });
+        setTotpCode("");
+      },
+      onError: (error) => handleActionError(error, "Não foi possível iniciar a verificação em duas etapas", error.message),
+    });
+  };
+
+  const confirmTwoFactor = (event: FormEvent) => {
+    event.preventDefault();
+    if (!/^\d{6}$/.test(totpCode.trim())) {
+      toast.error("Digite os 6 números do código");
+      return;
+    }
+    confirmTwoFactorMutation.mutate({ code: totpCode.trim() }, {
+      onSuccess: (data) => {
+        setRecoveryCodes(data.recoveryCodes);
+        setTotpSetup(null);
+        setTotpCode("");
+        void securityQuery.refetch();
+        toast.success("Verificação em duas etapas ativada", { description: "Guarde os códigos de recuperação que apareceram." });
+      },
+      onError: (error) => handleActionError(error, "Não foi possível ativar a verificação em duas etapas", error.message),
+    });
+  };
+
+  const disableTwoFactor = (event: FormEvent) => {
+    event.preventDefault();
+    if (!disablePassword) return;
+    disableTwoFactorMutation.mutate({ password: disablePassword }, {
+      onSuccess: () => {
+        setDisablePassword("");
+        setShowDisableTwoFactor(false);
+        void securityQuery.refetch();
+        toast.success("Verificação em duas etapas desativada", { description: "O login voltou a pedir só usuário e senha." });
+      },
+      onError: (error) => handleActionError(error, "Não foi possível desativar a verificação em duas etapas", error.message),
+    });
+  };
+
   const renderOverview = () => (
     <>
       <section className="welcome-row">
@@ -537,6 +598,74 @@ export default function AdminHome({ username, onLogout }: { username: string; on
               </div>
               <div className="modal-actions"><button className="primary-button" type="submit" disabled={changePasswordMutation.isPending || !currentPassword || !newPassword || !confirmPassword}>{changePasswordMutation.isPending ? "Salvando..." : "Alterar senha"} <ChevronRight size={15} /></button></div>
             </form>
+          </div>
+
+          <div className="panel admin-settings-card admin-settings-card-wide">
+            <div className="panel-heading">
+              <div><div className="eyebrow">VERIFICAÇÃO EM DUAS ETAPAS</div><h2>Proteção extra no login</h2><p>Além da senha, o painel pede um código de 6 dígitos gerado no celular.</p></div>
+              <span className={`admin-security-badge${security?.twoFactorEnabled ? " is-on" : ""}`}><Smartphone size={14} /> {security?.twoFactorEnabled ? "Ativada" : "Desativada"}</span>
+            </div>
+            {recoveryCodes ? (
+              <div className="admin-totp-recovery">
+                <div className="admin-security-note"><AlertTriangle size={15} /><span><strong>Guarde estes códigos agora.</strong> Cada um entra no lugar do código do app se você perder o celular. Eles não serão mostrados de novo.</span></div>
+                <div className="admin-recovery-grid">{recoveryCodes.map((recoveryCode) => <code key={recoveryCode}>{recoveryCode}</code>)}</div>
+                <div className="admin-totp-actions">
+                  <button className="outline-button" onClick={() => copyText(recoveryCodes.join("\n"), "Códigos copiados", "Cole e salve em um lugar seguro.")}><Copy size={15} /> Copiar códigos</button>
+                  <button className="primary-button" onClick={() => setRecoveryCodes(null)}><Check size={15} /> Já salvei, fechar</button>
+                </div>
+              </div>
+            ) : totpSetup ? (
+              <div className="admin-totp-setup">
+                <div className="admin-totp-steps">
+                  <div><strong>1. Instale um app autenticador</strong><span>Google Authenticator, Microsoft Authenticator ou Authy no celular.</span></div>
+                  <div><strong>2. Escaneie o QR Code</strong><span>No app, toque em “+” → “Ler QR Code” e aponte para o código ao lado. Se preferir, digite a chave manualmente.</span></div>
+                  <div><strong>3. Digite o código gerado</strong><span>O app mostra um código novo de 6 dígitos a cada 30 segundos.</span></div>
+                </div>
+                <div className="admin-totp-scan">
+                  <div className="admin-totp-qr" dangerouslySetInnerHTML={{ __html: totpSetup.qrSvg }} />
+                  <div className="admin-totp-manual">
+                    <span>Chave manual (se não conseguir escanear)</span>
+                    <code>{totpSetup.secret.replace(/(.{4})/g, "$1 ").trim()}</code>
+                    <button type="button" className="outline-button" onClick={() => copyText(totpSetup.secret, "Chave copiada", "Digite ou cole no app autenticador.")}><Copy size={14} /> Copiar chave</button>
+                  </div>
+                </div>
+                <form className="admin-totp-confirm" onSubmit={confirmTwoFactor}>
+                  <label>Código do app
+                    <div className="admin-password-field"><ShieldCheck size={15} /><input inputMode="numeric" autoComplete="one-time-code" value={totpCode} onChange={(event) => setTotpCode(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="000000" maxLength={6} required /></div>
+                  </label>
+                  <div className="admin-totp-actions">
+                    <button type="button" className="ghost-button" onClick={() => { setTotpSetup(null); setTotpCode(""); }} disabled={confirmTwoFactorMutation.isPending}>Cancelar</button>
+                    <button type="submit" className="primary-button" disabled={confirmTwoFactorMutation.isPending || totpCode.length !== 6}>{confirmTwoFactorMutation.isPending ? "Ativando..." : "Confirmar e ativar"} <ChevronRight size={15} /></button>
+                  </div>
+                </form>
+              </div>
+            ) : security?.twoFactorEnabled ? (
+              <div className="admin-totp-enabled">
+                <div className="admin-security-note"><ShieldCheck size={15} /><span><strong>Verificação em duas etapas ativada.</strong> No próximo login, depois da senha, será pedido o código do app. Códigos de recuperação restantes: <strong>{security.recoveryCodesRemaining}</strong>.</span></div>
+                {showDisableTwoFactor ? (
+                  <form className="admin-totp-confirm" onSubmit={disableTwoFactor}>
+                    <label>Confirme sua senha atual para desativar
+                      <div className="admin-password-field"><LockKeyhole size={15} /><input type={showPasswords ? "text" : "password"} autoComplete="current-password" value={disablePassword} onChange={(event) => setDisablePassword(event.target.value)} placeholder="Senha atual" maxLength={security.passwordMaxLength} required /></div>
+                    </label>
+                    <div className="admin-totp-actions">
+                      <button type="button" className="ghost-button" onClick={() => { setShowDisableTwoFactor(false); setDisablePassword(""); }} disabled={disableTwoFactorMutation.isPending}>Cancelar</button>
+                      <button type="submit" className="danger-button" disabled={disableTwoFactorMutation.isPending || !disablePassword}>{disableTwoFactorMutation.isPending ? "Desativando..." : "Desativar verificação"}</button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="admin-totp-actions">
+                    <button className="outline-button" onClick={() => setShowDisableTwoFactor(true)}><Smartphone size={15} /> Desativar verificação em duas etapas</button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="admin-totp-disabled">
+                <div className="admin-security-note"><AlertTriangle size={15} /><span>Sem a verificação em duas etapas, quem descobrir sua senha consegue entrar. Com ela ativada, também será exigido um código que só aparece no seu celular.</span></div>
+                <div className="admin-totp-actions">
+                  <button className="primary-button" onClick={startTwoFactorSetup} disabled={beginTwoFactorMutation.isPending}><ShieldCheck size={15} /> {beginTwoFactorMutation.isPending ? "Gerando QR Code..." : "Ativar verificação em duas etapas"}</button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </section>
