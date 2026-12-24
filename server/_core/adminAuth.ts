@@ -16,6 +16,7 @@ export const ADMIN_COOKIE = ENV.isProduction ? `__Host-${COOKIE_BASE_NAME}` : CO
 export const LEGACY_ADMIN_COOKIE = COOKIE_BASE_NAME;
 
 const ADMIN_SESSION_SECONDS = 60 * 60 * 12;
+const TWO_FACTOR_CHALLENGE_SECONDS = 5 * 60;
 const KEY_LENGTH = 64;
 export const ADMIN_PASSWORD_MIN_LENGTH = 12;
 export const ADMIN_PASSWORD_MAX_LENGTH = 256;
@@ -185,6 +186,42 @@ export async function signAdminSession(username: string, passwordVersion: string
     .setIssuedAt()
     .setExpirationTime(`${ADMIN_SESSION_SECONDS}s`)
     .sign(secretKey());
+}
+
+/**
+ * Token temporário (5 min) emitido depois que a senha confere quando a verificação em duas
+ * etapas está ativa. Não dá acesso ao painel: só serve para enviar o código do app.
+ * Fica preso à versão da senha, então trocar a senha ou encerrar sessões o invalida.
+ */
+export async function signTwoFactorChallenge(username: string, passwordVersion: string): Promise<string> {
+  return new SignJWT({ role: "admin-2fa", pwv: passwordVersion })
+    .setProtectedHeader({ alg: "HS256", typ: "JWT" })
+    .setSubject(username)
+    .setJti(randomUUID())
+    .setIssuedAt()
+    .setExpirationTime(`${TWO_FACTOR_CHALLENGE_SECONDS}s`)
+    .sign(secretKey());
+}
+
+export async function verifyTwoFactorChallenge(token: string): Promise<{ username: string; passwordVersion: string } | null> {
+  if (!adminConfigured() || !token) return null;
+  let payload: Awaited<ReturnType<typeof jwtVerify>>["payload"];
+  try {
+    ({ payload } = await jwtVerify(token, secretKey(), { algorithms: ["HS256"] }));
+  } catch {
+    return null;
+  }
+  if (payload.role !== "admin-2fa" || typeof payload.sub !== "string" || !payload.sub) return null;
+  if (typeof payload.pwv !== "string" || !payload.pwv) return null;
+  let cred: AdminCredentialState;
+  try {
+    cred = await getAdminCredentialState();
+  } catch {
+    return null;
+  }
+  if (cred.username && payload.sub !== cred.username) return null;
+  if (payload.pwv !== cred.passwordVersion) return null;
+  return { username: payload.sub, passwordVersion: payload.pwv };
 }
 
 export type AdminSessionInfo = { username: string; expiresAt: number };
