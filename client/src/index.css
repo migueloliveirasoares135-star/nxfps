@@ -4944,7 +4944,6 @@ html.tauri-app .client-shell > .nxfps-intro {
   }
 }
 
-
 /* Máscara e brilho nos indicadores menores (mesmo acabamento do site). */
 .white-dot {
   position: relative;
@@ -5494,5 +5493,112 @@ html.tauri-app .client-shell > .nxfps-intro {
   }
   .admin-recovery-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Aviso de execução como administrador: explicação antes do UAC e faixa durante a rodada. */
+.admin-run-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 11px 12px;
+  border: 1px solid rgba(var(--confirm-accent-rgb, 255, 255, 255), 0.16);
+  border-radius: 10px;
+  color: #b9b9b9;
+  background: rgba(var(--confirm-accent-rgb, 255, 255, 255), 0.045);
+  font-size: 10px;
+  line-height: 1.55;
+  text-align: left;
+}
+.admin-run-hint > svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: var(--confirm-accent, #f2f2f2);
+}
+.admin-run-hint > div {
+  min-width: 0;
+}
+.admin-run-hint strong {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--confirm-accent, #f4f4f4);
+  font-size: 10px;
+  font-weight: 700;
+}
+.admin-run-hint span {
+  display: block;
+  color: #a3a3a3;
+}
+.admin-run-hint b {
+  color: #ededed;
+  font-weight: 700;
+}
+.admin-run-banner {
+  position: fixed;
+  top: 62px;
+  left: 50%;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: min(560px, calc(100vw - 28px));
+  padding: 11px 13px;
+  border: 1px solid #4b4b4b;
+  border-radius: 12px;
+  color: #e5e5e5;
+  background: rgba(15, 15, 15, 0.97);
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: admin-run-banner-in 0.22s ease-out both;
+}
+.admin-run-banner-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border: 1px solid #4a4a4a;
+  border-radius: 9px;
+  color: #f2f2f2;
+  background: #1a1a1a;
+}
+.admin-run-banner > div {
+  flex: 1;
+  min-width: 0;
+}
+.admin-run-banner strong {
+  display: block;
+  color: #f4f4f4;
+  font-size: 10px;
+  font-weight: 700;
+}
+.admin-run-banner small {
+  display: block;
+  margin-top: 3px;
+  color: #9a9a9a;
+  font-size: 8.5px;
+  line-height: 1.45;
+}
+.admin-run-banner > svg {
+  flex: 0 0 auto;
+  color: #e5e5e5;
+}
+@keyframes admin-run-banner-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -7px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-run-banner {
+    animation: none;
   }
 }

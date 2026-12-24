@@ -23,6 +23,7 @@ import {
   MonitorSmartphone,
   Play,
   RefreshCw,
+  Rocket,
   Server,
   Settings,
   SlidersHorizontal,
@@ -60,6 +61,7 @@ import {
 import UpdatePanel from "@/components/UpdatePanel";
 import UpdateChip from "@/components/UpdateChip";
 import PanelConfirm from "@/components/PanelConfirm";
+import AdminRunBanner, { AdminRunHint } from "@/components/AdminRunNotice";
 import NxfpsIntro from "@/components/NxfpsIntro";
 import { checkForUpdate, getAppVersion, installUpdate } from "@/lib/updater";
 import { clearLicense } from "@/lib/license";
@@ -82,6 +84,7 @@ import DisplayPage from "./panel/DisplayPage";
 import GamesPage from "./panel/GamesPage";
 import PcInfoPage, { analysisSteps } from "./panel/PcInfoPage";
 import ServicesPage from "./panel/ServicesPage";
+import StartupPage from "./panel/StartupPage";
 import OptimizeAll from "./panel/OptimizeAll";
 import InputLagPack from "./panel/InputLagPack";
 import { getOptimizeSnapshot, subscribeOptimize } from "./panel/optimizeRun";
@@ -93,6 +96,7 @@ const navItems = [
   { label: "Display", icon: MonitorSmartphone },
   { label: "Jogos", icon: Gamepad2 },
   { label: "Serviços", icon: Server },
+  { label: "Inicialização", icon: Rocket },
   { label: "Informações do PC", icon: MonitorCheck },
   { label: "Atualizações", icon: CircleGauge },
   { label: "Licença", icon: KeyRound },
@@ -104,9 +108,15 @@ const AUTO_UPDATE_KEY = "nxfps.auto-update";
 // O catálogo é fixo (vem do manifesto gerado junto com o instalador): estes números e listas
 // valem para a vida do app. Ficavam dentro do componente e eram recalculados a cada redesenho.
 const liveCount = optimizationManifest.filter(item => item.approved).length;
-const batCount = optimizationManifest.filter(item => item.type === "bat").length;
-const regCount = optimizationManifest.filter(item => item.type === "reg").length;
-const ps1Count = optimizationManifest.filter(item => item.type === "ps1").length;
+const batCount = optimizationManifest.filter(
+  item => item.type === "bat"
+).length;
+const regCount = optimizationManifest.filter(
+  item => item.type === "reg"
+).length;
+const ps1Count = optimizationManifest.filter(
+  item => item.type === "ps1"
+).length;
 const inventoryCategories = [
   "Todas",
   ...Array.from(new Set(optimizationManifest.map(item => item.category))),
@@ -560,8 +570,9 @@ export default function ClientPanel() {
           <div className="client-card activation-status-card">
             <div className="client-kicker">SAIR DA KEY</div>
             <p className="activation-exit-warning">
-              Ao sair, a key fica <strong>bloqueada para login, mesmo neste PC</strong>.
-              Para usar a mesma key de novo, peça ao suporte o reset do HWID.
+              Ao sair, a key fica{" "}
+              <strong>bloqueada para login, mesmo neste PC</strong>. Para usar a
+              mesma key de novo, peça ao suporte o reset do HWID.
             </p>
             {!confirmExit ? (
               <button
@@ -574,7 +585,9 @@ export default function ClientPanel() {
             ) : (
               <div className="activation-exit-confirm">
                 <strong>
-                  {exitingKey ? "Travando a key no servidor…" : "Tem certeza que quer sair da key?"}
+                  {exitingKey
+                    ? "Travando a key no servidor…"
+                    : "Tem certeza que quer sair da key?"}
                 </strong>
                 <small>
                   Você não conseguirá entrar de novo com esta key neste ou em
@@ -732,9 +745,10 @@ export default function ClientPanel() {
           <span>
             O painel confere o SHA-256 do arquivo dentro do instalador, exporta
             para uma pasta de backup todas as chaves de registro que aquele
-            ajuste escreve, e só então roda o script. O Windows pede
-            administração uma vez por rodada, o resultado aparece linha por
-            linha e o "desfazer" reimporta o backup.
+            ajuste escreve, e só então roda o script. O NXFPS executa os
+            arquivos como administrador uma vez por rodada — o Windows só pede o
+            seu Sim. O resultado aparece linha por linha e o "desfazer"
+            reimporta o backup.
           </span>
         </div>
       </section>
@@ -849,7 +863,8 @@ export default function ClientPanel() {
                 <div>
                   <small>Permissão</small>
                   <strong>
-                    {selectedOptimization.requiresAdmin
+                    {selectedOptimization.requiresAdmin ||
+                    selectedOptimization.type === "bat"
                       ? "Administrador"
                       : "Usuário"}
                   </strong>
@@ -1317,6 +1332,21 @@ export default function ClientPanel() {
             </span>
             <ArrowRight size={18} />
           </button>
+          <button
+            className="client-card action-card"
+            onClick={() => setActive("Inicialização")}
+          >
+            <span className="action-icon">
+              <Rocket size={19} />
+            </span>
+            <span>
+              <strong>Aplicativos de Inicialização</strong>
+              <small>
+                Desative o que você quer que não abra junto com o PC.
+              </small>
+            </span>
+            <ArrowRight size={18} />
+          </button>
         </section>
 
         <section className="client-tip">
@@ -1343,6 +1373,7 @@ export default function ClientPanel() {
     if (active === "Display") return <DisplayPage onNotify={pushNote} />;
     if (active === "Jogos") return <GamesPage onNotify={pushNote} />;
     if (active === "Serviços") return <ServicesPage onNotify={pushNote} />;
+    if (active === "Inicialização") return <StartupPage onNotify={pushNote} />;
     if (active === "Atualizações") return renderUpdates();
     if (active === "Configurações") return renderSettings();
     return renderHome();
@@ -1351,6 +1382,7 @@ export default function ClientPanel() {
   return (
     <div className="client-shell">
       <NxfpsIntro />
+      <AdminRunBanner />
       <aside
         className={`client-sidebar ${menuOpen ? "open" : ""}`}
         data-tauri-drag-region="deep"
@@ -1485,7 +1517,18 @@ export default function ClientPanel() {
               ? `Aplicar "${pendingConfirm.name}"?`
               : ""
           }
-          description="As chaves de registro que este arquivo escreve são exportadas para uma pasta de backup antes de qualquer mudança. O Windows vai pedir administração uma vez."
+          description={
+            <>
+              Vou aplicar{" "}
+              {pendingConfirm?.kind === "apply"
+                ? `"${pendingConfirm.name}"`
+                : "este ajuste"}{" "}
+              como administrador do Windows. As chaves de registro que este
+              arquivo escreve são exportadas para uma pasta de backup antes de
+              qualquer mudança.
+              <AdminRunHint />
+            </>
+          }
           points={[
             "O arquivo é conferido pelo hash antes de rodar.",
             "Cada chave de registro tocada é salva antes da escrita.",

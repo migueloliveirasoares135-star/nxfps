@@ -9,6 +9,7 @@ import {
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import PanelConfirm from "@/components/PanelConfirm";
+import { AdminRunHint } from "@/components/AdminRunNotice";
 import { CLEANUP_GROUPS, peekProfile, readProfile } from "@/lib/native";
 import { undoOptimizations } from "@/lib/desktopExecutor";
 import { optimizationManifest } from "@/data/optimizationManifest";
@@ -37,26 +38,26 @@ function buildBlueprint(count: number) {
       detail:
         "NVIDIA aplica sozinho; AMD e Intel recebem os ajustes de GPU do Windows",
     },
-  {
-    key: "clean",
-    label: "Limpar temporários",
-    detail: "Só o que é descartável do seu usuário",
-  },
-  {
-    key: "services",
-    label: "Acender serviços parados",
-    detail: "O Windows pede administração",
-  },
-  {
-    key: "optimize",
-    label: `Aplicar ${count} ajustes aprovados`,
-    detail: "Registro e scripts revisados, com backup antes",
-  },
-  {
-    key: "fivem",
-    label: "Medir cache do FiveM",
-    detail: "Mostra o tamanho, não apaga",
-  },
+    {
+      key: "clean",
+      label: "Limpar temporários",
+      detail: "Só o que é descartável do seu usuário",
+    },
+    {
+      key: "services",
+      label: "Acender serviços parados",
+      detail: "Executa como administrador uma vez",
+    },
+    {
+      key: "optimize",
+      label: `Aplicar ${count} ajustes aprovados`,
+      detail: "Executa como administrador, com backup antes",
+    },
+    {
+      key: "fivem",
+      label: "Medir cache do FiveM",
+      detail: "Mostra o tamanho, não apaga",
+    },
   ];
 }
 
@@ -118,7 +119,7 @@ export default function OptimizeAll({
       } else {
         toast.info("Nada foi reimportado", {
           description:
-            "Você cancelou a janela de administração ou o backup já tinha sido usado.",
+            "Você não autorizou o administrador do Windows ou o backup já tinha sido usado.",
         });
       }
     } catch (error) {
@@ -234,8 +235,8 @@ export default function OptimizeAll({
           {CLEANUP_GROUPS.length} grupos de limpeza existem; esta passada usou{" "}
           {AUTO_CLEAN.length} deles e deixou lixeira e C:\Windows\Temp para você
           decidir na página de limpeza. Os outros{" "}
-          {optimizationManifest.length - idsCount} arquivos do inventário
-          seguem bloqueados.
+          {optimizationManifest.length - idsCount} arquivos do inventário seguem
+          bloqueados.
         </p>
       )}
 
@@ -249,7 +250,9 @@ export default function OptimizeAll({
             seu usuário, reativar os serviços parados, aplicar os {idsCount}{" "}
             ajustes revisados (aparência, input lag, debloat, remoção de IA,
             svchost por RAM, SSD/HDD e plano de energia) e medir o cache do
-            FiveM. O Windows vai pedir administração.
+            FiveM. Tudo roda como administrador uma vez, com o seu Sim no
+            Windows.
+            <AdminRunHint />
           </>
         }
         points={[
@@ -290,7 +293,7 @@ export default function OptimizeAll({
           "Ajustes que não escrevem registro, como a limpeza de DNS, não voltam sozinhos.",
           "A limpeza dos arquivos temporários não é desfeita por este botão.",
         ]}
-        footnote="O Windows vai pedir administração uma vez para reimportar o backup."
+        footnote="O NXFPS vai reimportar o backup como administrador. Quando o Windows pedir permissão, clique em Sim."
         confirmLabel="Desfazer agora"
         cancelLabel="Manter como está"
         onCancel={() => setConfirm(null)}

@@ -1,5 +1,5 @@
 {
-  "version": 21,
+  "version": 22,
   "executionPolicy": "allow-approved",
   "items": [
     {
@@ -37,7 +37,7 @@
       "name": "15 - Clear DNS Cache (Ping Improve).cmd",
       "type": "bat",
       "category": "Limpeza",
-      "requiresAdmin": false,
+      "requiresAdmin": true,
       "approved": true,
       "sourcePath": "bat-cmd/15 - Clear DNS Cache (Ping Improve).cmd",
       "sha256": "ceea282669ffa42045c575cb3eaf84ac18265d13d12752222f7f48e25403feda"
@@ -97,7 +97,7 @@
       "name": "26 - Internet boost 1.cmd",
       "type": "bat",
       "category": "Rede",
-      "requiresAdmin": false,
+      "requiresAdmin": true,
       "approved": true,
       "sourcePath": "bat-cmd/26 - Internet boost 1.cmd",
       "sha256": "3c3918fd171b7e617b06d4974f6f9108205bb5c9cf231b119b695f7e3db931ef"
@@ -107,7 +107,7 @@
       "name": "27 - Internet boost 2.bat",
       "type": "bat",
       "category": "Rede",
-      "requiresAdmin": false,
+      "requiresAdmin": true,
       "approved": false,
       "sourcePath": "bat-cmd/27 - Internet boost 2.bat",
       "sha256": "9404790e54aea021b5e3e0316ca6ddf95eef0707e243a69d72d4c41532f7109f"
@@ -117,7 +117,7 @@
       "name": "35 - Melhorar Internet.cmd",
       "type": "bat",
       "category": "Rede",
-      "requiresAdmin": false,
+      "requiresAdmin": true,
       "approved": true,
       "sourcePath": "bat-cmd/35 - Melhorar Internet.cmd",
       "sha256": "309f9a11817cc5b0bfd1565e528493154c58c4c1743ae7b64c05c0dbaa8f28c4"
@@ -127,7 +127,7 @@
       "name": "42 - cpu maximo desempenho.bat",
       "type": "bat",
       "category": "Avançado",
-      "requiresAdmin": false,
+      "requiresAdmin": true,
       "approved": true,
       "sourcePath": "bat-cmd/42 - cpu maximo desempenho.bat",
       "sha256": "03a009403904493c6e5f4e07bb37bf3cced40abb568141f56b275cd68eb85fd5"
@@ -477,7 +477,7 @@
       "name": "Desativar Anúncios e sugestoes.bat",
       "type": "bat",
       "category": "Debloater",
-      "requiresAdmin": false,
+      "requiresAdmin": true,
       "approved": false,
       "sourcePath": "bat-cmd/Desativar Anúncios e sugestoes.bat",
       "sha256": "4cd8c5adac9c0163fdd6bce01859c0316cea5c062bbe204b0ed11b91b0bd61fd"
@@ -757,7 +757,7 @@
       "name": "Ajustar Mascara de Efeitos Visuais do Usuario.bat",
       "type": "bat",
       "category": "Windows",
-      "requiresAdmin": false,
+      "requiresAdmin": true,
       "approved": true,
       "sourcePath": "bat-cmd/Ajustar Mascara de Efeitos Visuais do Usuario.bat",
       "sha256": "65cbccdfbce6fa0da697aa9c6d083e8e3068e34b7f53655c3fa89295b99908d0"
@@ -767,7 +767,7 @@
       "name": "Desativar Bing e Cortana na Pesquisa.bat",
       "type": "bat",
       "category": "Windows",
-      "requiresAdmin": false,
+      "requiresAdmin": true,
       "approved": true,
       "sourcePath": "bat-cmd/Desativar Bing e Cortana na Pesquisa.bat",
       "sha256": "1b91aeae796ae3473d6fc2f978759e0db16e4d28cabc253703b3f05dc9a4f10e"
@@ -797,7 +797,7 @@
       "name": "Desativar Historico de Pesquisa do Windows.bat",
       "type": "bat",
       "category": "Windows",
-      "requiresAdmin": false,
+      "requiresAdmin": true,
       "approved": true,
       "sourcePath": "bat-cmd/Desativar Historico de Pesquisa do Windows.bat",
       "sha256": "5e100c8d87b050a8a3d1ea27b7cf25b261f83463cb67fd189794fb86f87cbf2d"
@@ -807,7 +807,7 @@
       "name": "Desativar Transparencia do Windows.bat",
       "type": "bat",
       "category": "Windows",
-      "requiresAdmin": false,
+      "requiresAdmin": true,
       "approved": true,
       "sourcePath": "bat-cmd/Desativar Transparencia do Windows.bat",
       "sha256": "a8a0ca686c96915ff347a2c4caa36e3bc6a4a9008358b2cc33569d90fd4ff2a1"
@@ -817,7 +817,7 @@
       "name": "Reduzir Efeitos Visuais e Animacoes do Windows.bat",
       "type": "bat",
       "category": "Windows",
-      "requiresAdmin": false,
+      "requiresAdmin": true,
       "approved": true,
       "sourcePath": "bat-cmd/Reduzir Efeitos Visuais e Animacoes do Windows.bat",
       "sha256": "0853a0048c3bf1b646020caa29dd14a3e951077fe5180eaed9ef585e445c59e3"
@@ -837,7 +837,7 @@
       "name": "Sem Alteracoes - Indexacao.bat",
       "type": "bat",
       "category": "Windows",
-      "requiresAdmin": false,
+      "requiresAdmin": true,
       "approved": true,
       "sourcePath": "bat-cmd/Sem Alteracoes - Indexacao.bat",
       "sha256": "bb66eb20dc72957d042f82cc0ec9f4b7565e53ed5053249d7559ee7146ede11c"
@@ -847,7 +847,7 @@
       "name": "05 - Input Devices Panel.bat",
       "type": "bat",
       "category": "Jogos e latência",
-      "requiresAdmin": false,
+      "requiresAdmin": true,
       "approved": false,
       "sourcePath": "bat-cmd/05 - Input Devices Panel.bat",
       "sha256": "d14770aaa0eaed88617d2f421ba8419aee254e2f0c6b1ae66a10b03303642fc1"
@@ -857,7 +857,7 @@
       "name": "Inputlag do Mouse.bat",
       "type": "bat",
       "category": "Jogos e latência",
-      "requiresAdmin": false,
+      "requiresAdmin": true,
       "approved": true,
       "sourcePath": "bat-cmd/Inputlag do Mouse.bat",
       "sha256": "ea677f095ff1fde6b1161e9fdae8c62fdf4cbeff23313610527229e9fc7bbf50"
@@ -867,7 +867,7 @@
       "name": "Resposta do Houver do Mouse.bat",
       "type": "bat",
       "category": "Jogos e latência",
-      "requiresAdmin": false,
+      "requiresAdmin": true,
       "approved": true,
       "sourcePath": "bat-cmd/Resposta do Houver do Mouse.bat",
       "sha256": "4192675867e89d0972ab9d21d8c383fbdd719df30f2d01dd1c0467b0573c9620"
@@ -877,7 +877,7 @@
       "name": "Resposta do Teclado.bat",
       "type": "bat",
       "category": "Jogos e latência",
-      "requiresAdmin": false,
+      "requiresAdmin": true,
       "approved": true,
       "sourcePath": "bat-cmd/Resposta do Teclado.bat",
       "sha256": "cbfa7e8ad3bbf5c8b772b361f271448087db9df2439128e683ab0f0e51072887"
@@ -887,7 +887,7 @@
       "name": "Teclas de Aderencia.bat",
       "type": "bat",
       "category": "Jogos e latência",
-      "requiresAdmin": false,
+      "requiresAdmin": true,
       "approved": true,
       "sourcePath": "bat-cmd/Teclas de Aderencia.bat",
       "sha256": "153767d67fdc581ea3df2eb41b8a329e45d3f53276b1df93bd32b1f06aeba45a"
@@ -897,7 +897,7 @@
       "name": "Teclas de Alternancia.bat",
       "type": "bat",
       "category": "Jogos e latência",
-      "requiresAdmin": false,
+      "requiresAdmin": true,
       "approved": true,
       "sourcePath": "bat-cmd/Teclas de Alternancia.bat",
       "sha256": "d7e7ffec8823480c5903478858037c927323391de036a17165dd22416a69a280"
@@ -1047,7 +1047,7 @@
       "name": "02 - Clean FiveM Main Cache.bat",
       "type": "bat",
       "category": "Jogos e latência",
-      "requiresAdmin": false,
+      "requiresAdmin": true,
       "approved": false,
       "sourcePath": "bat-cmd/02 - Clean FiveM Main Cache.bat",
       "sha256": "03674b491547c6cdc377ab9c9887e4f5f9f5585509130f7d9aab1b23ca0929d4"
@@ -1057,7 +1057,7 @@
       "name": "03 - Clean FiveM Server Cache.bat",
       "type": "bat",
       "category": "Jogos e latência",
-      "requiresAdmin": false,
+      "requiresAdmin": true,
       "approved": false,
       "sourcePath": "bat-cmd/03 - Clean FiveM Server Cache.bat",
       "sha256": "2245e4c378faad98e59b4e80a620459f1cc7d5caead300bc3724125872d3c9f7"
@@ -1067,7 +1067,7 @@
       "name": "04 - Clean FiveM Logs and Crashes.bat",
       "type": "bat",
       "category": "Jogos e latência",
-      "requiresAdmin": false,
+      "requiresAdmin": true,
       "approved": false,
       "sourcePath": "bat-cmd/04 - Clean FiveM Logs and Crashes.bat",
       "sha256": "245ff36abe64e58564f89f7f71264efe41c61ced4c00086f9979e9a27ad61f13"
@@ -1077,7 +1077,7 @@
       "name": "05 - Open FiveM Data Folder.bat",
       "type": "bat",
       "category": "Jogos e latência",
-      "requiresAdmin": false,
+      "requiresAdmin": true,
       "approved": false,
       "sourcePath": "bat-cmd/05 - Open FiveM Data Folder.bat",
       "sha256": "bb5774c49695834fbff79bf51ec62220fdc2ea6e04714dfb2aaf583574e2530b"
@@ -1327,7 +1327,7 @@
       "name": "01 - Desativar GameDVR.bat",
       "type": "bat",
       "category": "Jogos e latência",
-      "requiresAdmin": false,
+      "requiresAdmin": true,
       "approved": true,
       "sourcePath": "bat-cmd/01 - Desativar GameDVR.bat",
       "sha256": "324f5b04e5b0126c91153be39afba63c430b47b8d66bcff6d8b7e836641a29b9",
@@ -1339,7 +1339,7 @@
       "name": "04 - Game Fluidity.bat",
       "type": "bat",
       "category": "Jogos e latência",
-      "requiresAdmin": false,
+      "requiresAdmin": true,
       "approved": true,
       "sourcePath": "bat-cmd/04 - Game Fluidity.bat",
       "sha256": "0c4a7854fa56757557646b75266bf77813f2875ea0b952b31455c70411f5dc94",

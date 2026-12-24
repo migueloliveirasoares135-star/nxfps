@@ -2,6 +2,7 @@
 // cada leitura devolve dados de demonstração e cada ação responde com um aviso, nunca com um
 // número inventado apresentado como real.
 import { invoke } from "@tauri-apps/api/core";
+import { ADMIN_RUN_DETAIL, ADMIN_RUN_TITLE, withAdminRun } from "./adminRun";
 import { isDesktopApp } from "./desktopExecutor";
 
 export const nativeAvailable = isDesktopApp();
@@ -84,6 +85,20 @@ export type ServiceRow = {
   result: string;
 };
 export type ServiceReport = { canceled: boolean; services: ServiceRow[] };
+export type StartupApp = {
+  id: string;
+  name: string;
+  command: string;
+  location: string;
+  enabled: boolean;
+  requiresAdmin: boolean;
+};
+export type StartupReport = { apps: StartupApp[] };
+export type StartupToggleResult = {
+  ok: boolean;
+  canceled: boolean;
+  message: string;
+};
 export type CacheItem = {
   name: string;
   path: string;
@@ -210,6 +225,35 @@ const DEMO_SERVICES: ServiceRow[] = [
     before: "Running",
     after: "Running",
     result: "seen",
+  },
+];
+
+const DEMO_STARTUP: StartupApp[] = [
+  {
+    id: "demo:discord",
+    name: "Discord",
+    command:
+      '"C:\\Users\\voce\\AppData\\Local\\Discord\\Update.exe" --processStart Discord.exe',
+    location: "user",
+    enabled: true,
+    requiresAdmin: false,
+  },
+  {
+    id: "demo:steam",
+    name: "Steam",
+    command: '"C:\\Program Files (x86)\\Steam\\steam.exe" -silent',
+    location: "machine",
+    enabled: true,
+    requiresAdmin: true,
+  },
+  {
+    id: "demo:spotify",
+    name: "Spotify",
+    command:
+      '"C:\\Users\\voce\\AppData\\Roaming\\Spotify\\Spotify.exe" --autostart',
+    location: "startup-user",
+    enabled: false,
+    requiresAdmin: false,
   },
 ];
 
@@ -439,7 +483,22 @@ export function repairServices(): Promise<ServiceReport> {
       canceled: false,
       services: DEMO_SERVICES.map(row => ({ ...row, result: "seen" })),
     });
-  return invoke<ServiceReport>("fix_services");
+  return withAdminRun(ADMIN_RUN_TITLE, ADMIN_RUN_DETAIL, () =>
+    invoke<ServiceReport>("fix_services")
+  );
+}
+
+export function readStartupApps(): Promise<StartupReport> {
+  if (!nativeAvailable) return Promise.resolve({ apps: DEMO_STARTUP });
+  return invoke<StartupReport>("list_startup_apps");
+}
+
+export function writeStartupApp(
+  id: string,
+  enabled: boolean
+): Promise<StartupToggleResult> {
+  if (!nativeAvailable) return Promise.reject(new Error(WEB_ONLY));
+  return invoke<StartupToggleResult>("set_startup_app", { id, enabled });
 }
 
 export function readFiveM(): Promise<FiveMInfo> {

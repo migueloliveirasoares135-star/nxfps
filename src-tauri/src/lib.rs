@@ -9,6 +9,7 @@ mod nvapi;
 mod pwsh;
 mod services;
 mod settings;
+mod startup;
 mod support;
 mod system;
 mod vibrance;
@@ -42,6 +43,8 @@ pub fn run() {
             games::clear_fivem_cache,
             maintenance::scan_temp_files,
             maintenance::clean_temp_files,
+            startup::list_startup_apps,
+            startup::set_startup_app,
             settings::get_autostart,
             settings::set_autostart,
             settings::create_restore_point,

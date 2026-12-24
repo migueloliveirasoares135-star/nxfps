@@ -324,7 +324,7 @@ export async function startOptimize() {
       const report = await repairServices();
       if (report.canceled) {
         say(
-          "Você cancelou a janela de administração, então nenhum serviço foi mexido."
+          "Você não autorizou o administrador do Windows, então nenhum serviço foi mexido."
         );
         mark("services", "skip");
       } else {
@@ -359,7 +359,7 @@ export async function startOptimize() {
       const result: OptimizationRun = await applyOptimizations(ids);
       if (result.canceled) {
         say(
-          "Você fechou a janela de administração, então nenhum ajuste foi aplicado."
+          "Você não autorizou o administrador do Windows, então nenhum ajuste foi aplicado."
         );
         mark("optimize", "skip");
       } else {

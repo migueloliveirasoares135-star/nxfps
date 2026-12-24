@@ -8,6 +8,7 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import PanelConfirm from "@/components/PanelConfirm";
+import { AdminRunHint } from "@/components/AdminRunNotice";
 import {
   applyOptimizations,
   undoOptimizations,
@@ -60,7 +61,7 @@ export default function InputLagPack({
       if (result.canceled) {
         toast.info("Nada foi aplicado", {
           description:
-            "A janela de administração foi fechada antes de o Windows liberar as chaves.",
+            "Você não autorizou o administrador do Windows, então as chaves não foram liberadas.",
         });
         return;
       }
@@ -103,7 +104,7 @@ export default function InputLagPack({
       } else {
         toast.info("Nada foi reimportado", {
           description:
-            "A janela de administração foi fechada ou o backup já tinha sido usado.",
+            "Você não autorizou o administrador do Windows ou o backup já tinha sido usado.",
         });
       }
     } catch (error) {
@@ -128,9 +129,8 @@ export default function InputLagPack({
           <div className="client-kicker">RESPOSTA IMEDIATA</div>
           <h2>Tirar input lag</h2>
           <p>
-            Teclado, mouse e USB de uma vez: fila do driver, atraso e
-            repetição, aceleração, teclas de acessibilidade e suspensão
-            seletiva.
+            Teclado, mouse e USB de uma vez: fila do driver, atraso e repetição,
+            aceleração, teclas de acessibilidade e suspensão seletiva.
           </p>
         </div>
         <button
@@ -145,8 +145,8 @@ export default function InputLagPack({
 
       {!nativeAvailable && (
         <p className="optimize-all-note">
-          Os {INPUT_LAG_IDS.length} ajustes ficam para o aplicativo Windows —
-          no Preview nada é aplicado.
+          Os {INPUT_LAG_IDS.length} ajustes ficam para o aplicativo Windows — no
+          Preview nada é aplicado.
         </p>
       )}
 
@@ -203,8 +203,9 @@ export default function InputLagPack({
         description={
           <>
             Vou aplicar {INPUT_LAG_IDS.length} ajustes revisados de teclado,
-            mouse e USB. O Windows pede administração uma vez e cada chave de
-            registro é exportada antes de mudar.
+            mouse e USB como administrador do Windows. Cada chave de registro é
+            exportada antes de mudar.
+            <AdminRunHint />
           </>
         }
         points={[

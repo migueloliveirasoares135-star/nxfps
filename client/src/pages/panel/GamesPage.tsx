@@ -13,6 +13,7 @@ import {
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import PanelConfirm from "@/components/PanelConfirm";
+import { AdminRunHint } from "@/components/AdminRunNotice";
 import { optimizationManifest } from "@/data/optimizationManifest";
 import {
   applyOptimizations,
@@ -152,7 +153,7 @@ export default function GamesPage({
       if (result.canceled) {
         toast.info("Nada foi aplicado", {
           description:
-            "A janela de administração foi fechada antes de o Windows liberar as chaves.",
+            "Você não autorizou o administrador do Windows, então as chaves não foram liberadas.",
         });
         return;
       }
@@ -198,7 +199,7 @@ export default function GamesPage({
       } else {
         toast.info("Nada foi reimportado", {
           description:
-            "A janela de administração foi fechada ou o backup já tinha sido usado.",
+            "Você não autorizou o administrador do Windows ou o backup já tinha sido usado.",
         });
       }
     } catch (error) {
@@ -369,8 +370,8 @@ export default function GamesPage({
                 <div className="client-kicker">FIVEM +FPS</div>
                 <h2>Otimizações do FiveM</h2>
                 <p>
-                  Prioridade alta no processo e Game DVR desligado para o
-                  FiveM, com backup antes de escrever no registro.
+                  Prioridade alta no processo e Game DVR desligado para o FiveM,
+                  com backup antes de escrever no registro.
                 </p>
               </div>
               <button
@@ -407,7 +408,11 @@ export default function GamesPage({
             </div>
 
             {fivemRun && !fivemRun.canceled && (
-              <div className="optimize-all-done" role="status" aria-live="polite">
+              <div
+                className="optimize-all-done"
+                role="status"
+                aria-live="polite"
+              >
                 <span className="optimize-all-done-mark">
                   <Check size={18} />
                 </span>
@@ -463,8 +468,9 @@ export default function GamesPage({
               description={
                 <>
                   Vou aplicar {fivemOptimizations.length} ajustes revisados do
-                  FiveM. O Windows pede administração uma vez; as chaves de
+                  FiveM como administrador do Windows uma vez; as chaves de
                   registro são exportadas antes de mudar.
+                  <AdminRunHint />
                 </>
               }
               points={[

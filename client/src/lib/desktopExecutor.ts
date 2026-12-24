@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { ADMIN_RUN_DETAIL, ADMIN_RUN_TITLE, withAdminRun } from "./adminRun";
 
 export type OptimizationPlan = {
   id: string;
@@ -51,18 +52,24 @@ export async function prepareOptimization(
   return invoke<OptimizationPlan>("prepare_optimization", { id });
 }
 
-/** Aplica a rodada inteira com uma única elevação. O retorno diz linha por linha o que pegou. */
+/** Aplica a rodada inteira como administrador, com uma única elevação. O retorno diz linha por linha o que pegou. */
 export async function applyOptimizations(
   ids: string[]
 ): Promise<OptimizationRun> {
   onlyDesktop();
-  return invoke<OptimizationRun>("apply_optimizations", { ids });
+  return withAdminRun(ADMIN_RUN_TITLE, ADMIN_RUN_DETAIL, () =>
+    invoke<OptimizationRun>("apply_optimizations", { ids })
+  );
 }
 
 /** Reimporta os backups da rodada. Devolve quantas chaves voltaram. */
 export async function undoOptimizations(backupDir: string): Promise<number> {
   onlyDesktop();
-  return invoke<number>("undo_optimizations", { backupDir });
+  return withAdminRun(
+    "Reimportando o backup como administrador…",
+    "Se o Windows pedir permissão, clique em Sim. É o NXFPS restaurando as chaves de registro.",
+    () => invoke<number>("undo_optimizations", { backupDir })
+  );
 }
 
 /** Quantos módulos o binário instalado realmente liberou, sem contar a mão na interface. */

@@ -135,8 +135,19 @@ const FORBIDDEN = [
 // (bcdedit), troca permissão (takeown, icacls) ou desliga serviço à força (sc config) continua
 // barrado mesmo com pino.
 const VETOS = [
-  "bcdedit", "del /", "rd /", "rmdir", "takeown", "icacls", "reg delete", "netsh",
-  "dism", "diskpart", "shutdown", "taskkill", "sc config",
+  "bcdedit",
+  "del /",
+  "rd /",
+  "rmdir",
+  "takeown",
+  "icacls",
+  "reg delete",
+  "netsh",
+  "dism",
+  "diskpart",
+  "shutdown",
+  "taskkill",
+  "sc config",
 ];
 
 // `reg_dword /d` não é `rd /` e "ClearPageFileAtShutdown" não é `shutdown`: o verbo só conta no
@@ -148,8 +159,11 @@ const usaVeto = (text, comando) => {
     if (index === 0) return true;
     const byte = body.charCodeAt(index - 1);
     const dentroDePalavra =
-      (byte >= 97 && byte <= 122) || (byte >= 65 && byte <= 90) ||
-      (byte >= 48 && byte <= 57) || byte === 95 || byte === 46;
+      (byte >= 97 && byte <= 122) ||
+      (byte >= 65 && byte <= 90) ||
+      (byte >= 48 && byte <= 57) ||
+      byte === 95 ||
+      byte === 46;
     if (!dentroDePalavra) return true;
     index = body.indexOf(comando, index + 1);
   }
@@ -248,7 +262,9 @@ function reviewRegistry(text) {
     // (foi o caso do 14 - Escalonamento de Baixa Latencia). Sem chave-mae o arquivo e inutil.
     if (/^\[hkey/i.test(line)) hasKey = true;
     else if (/^"/.test(line) && !hasKey)
-      reasons.push("valor de registro sem chave-mae (o Windows ignora o arquivo)");
+      reasons.push(
+        "valor de registro sem chave-mae (o Windows ignora o arquivo)"
+      );
     if (/^\[-hkey/i.test(line))
       reasons.push("apaga uma chave inteira do registro");
     else if (/^"[^"]+"-\s*?=/.test(line))
@@ -305,8 +321,15 @@ const items = previous.items.map(item => {
   // O reg.exe recusa .reg com BOM UTF-8 ("não é um arquivo do Registro") e a rodada inteira
   // marcaria falha. UTF-16LE e ANSI passam; o guarda evita publicar um arquivo que só quebra
   // na máquina do cliente.
-  if (item.type === "reg" && buffer[0] === 0xef && buffer[1] === 0xbb && buffer[2] === 0xbf)
-    throw new Error(`${item.sourcePath}: .reg com BOM UTF-8; salve em UTF-16LE ou ANSI`);
+  if (
+    item.type === "reg" &&
+    buffer[0] === 0xef &&
+    buffer[1] === 0xbb &&
+    buffer[2] === 0xbf
+  )
+    throw new Error(
+      `${item.sourcePath}: .reg com BOM UTF-8; salve em UTF-16LE ou ANSI`
+    );
   const sha256 = createHash("sha256").update(buffer).digest("hex");
   const text = decode(buffer);
   const reasons =
@@ -315,7 +338,8 @@ const items = previous.items.map(item => {
   // Varrido no texto inteiro, igual ao teste em Rust: um `del` dentro de um `if (del /q x)` também
   // vetoa, e pino nenhum salva.
   const vetos = VETOS.filter(bad => usaVeto(text, bad));
-  const nominal = pin !== undefined && pin.sha256 === sha256 && vetos.length === 0;
+  const nominal =
+    pin !== undefined && pin.sha256 === sha256 && vetos.length === 0;
   if (pin !== undefined && vetos.length)
     reasons.push(
       `veto do executor: usa ${vetos.join(", ")} (liberacao nominal nao cobre)`
@@ -326,13 +350,13 @@ const items = previous.items.map(item => {
     );
   // Só existe backup onde há chave de registro: o executor exporta antes de aplicar, e um .bat que
   // roda powercfg ou apaga temp não tem chave nenhuma para exportar.
-  if (
-    item.type === "reg" ||
-    /reg\s+add|regedit\s/i.test(text)
-  )
+  if (item.type === "reg" || /reg\s+add|regedit\s/i.test(text))
     registryBacked.add(item.id);
   return {
     ...item,
+    // Todo .bat/.cmd aprovado roda no bloco elevado do executor, mesmo quando só mexe em HKCU:
+    // a ficha mostra "Administrador" para o cliente entender a confirmação do Windows.
+    requiresAdmin: item.type === "bat" ? true : item.requiresAdmin,
     sha256,
     approved: nominal || reasons.length === 0,
     blockReasons: reasons,

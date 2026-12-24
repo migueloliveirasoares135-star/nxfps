@@ -5,7 +5,8 @@
 //! antes de qualquer coisa rodar. Antes de aplicar, cada chave de registro que o script escreve é
 //! exportada para uma pasta de backup, e é essa pasta que o "desfazer" reimporta.
 //!
-//! A elevação acontece uma única vez por rodada, não uma por script.
+//! A elevação acontece uma única vez por rodada, não uma por script: todos os .bat/.cmd, .reg e
+//! .ps1 aprovados rodam no mesmo processo elevado, inclusive os que originalmente só pedem HKCU.
 use crate::pwsh;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -745,7 +746,7 @@ fn run_ids(app: tauri::AppHandle, ids: Vec<String>) -> Result<OptimizationRun, S
 
         let mut ok = !canceled && code == Some(0);
         let mut detail = if canceled {
-            "Você fechou a janela de administração, então nada foi aplicado.".to_string()
+            "Você não autorizou o administrador do Windows, então nada foi aplicado.".to_string()
         } else if code.is_none() {
             "O Windows não confirmou esta otimização".to_string()
         } else if ok {
@@ -1000,6 +1001,25 @@ mod tests {
         assert!(body.contains("$jobs += @{ kind = 'reg';"));
         assert!(body.contains("-Verb RunAs"));
         assert!(body.contains("cwd = 'C:\\Recursos'"));
+        // A elevação vem antes do laço: nenhum .bat/.reg/.ps1 roda fora do processo elevado.
+        let elevation = body.find("-Verb RunAs").expect("elevacao no runner");
+        let loop_pos = body.find("foreach ($job in $jobs)").expect("laco de jobs no runner");
+        let bat_exec = body
+            .find("Start-Process -FilePath $job.path")
+            .expect("execucao de .bat no runner");
+        assert!(elevation < loop_pos && loop_pos < bat_exec);
+    }
+
+    #[test]
+    fn todo_bat_aprovado_aparece_como_administrador() {
+        let data = manifest().expect("manifest.json valido");
+        for item in data
+            .items
+            .iter()
+            .filter(|item| item.approved && item.asset_type == "bat")
+        {
+            assert!(item.requires_admin, "{} deveria aparecer como administrador", item.name);
+        }
     }
 
     #[test]
