@@ -4382,16 +4382,39 @@ button.action-card {
   }
 }
 
-/* Janela desktop Tauri: viewport fixo, arraste e controles próprios. */
+/* Janela desktop Tauri: viewport fixo, arraste e controles próprios.
+   No navegador (painel /admin) a página rola normalmente na vertical e na horizontal. */
 html,
 body,
 #root {
   width: 100%;
   min-height: 100%;
 }
-html,
-body {
+html.tauri-app,
+html.tauri-app body {
   overflow: hidden;
+}
+html:not(.tauri-app) {
+  scrollbar-color: #454545 #0b0b0b;
+  scrollbar-width: thin;
+}
+html:not(.tauri-app) ::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+}
+html:not(.tauri-app) ::-webkit-scrollbar-track {
+  background: #0b0b0b;
+}
+html:not(.tauri-app) ::-webkit-scrollbar-thumb {
+  border: 2px solid #0b0b0b;
+  border-radius: 999px;
+  background: #454545;
+}
+html:not(.tauri-app) ::-webkit-scrollbar-thumb:hover {
+  background: #666;
+}
+html:not(.tauri-app) ::-webkit-scrollbar-corner {
+  background: #0b0b0b;
 }
 .activation-window-page {
   height: 100vh;
@@ -4498,9 +4521,9 @@ body {
 }
 
 /* Acabamento final da ativação desktop. */
-body,
-button,
-.activation-window-page {
+html.tauri-app body,
+html.tauri-app button,
+html.tauri-app .activation-window-page {
   -webkit-user-select: none;
   user-select: none;
 }
@@ -5293,5 +5316,183 @@ html.tauri-app .client-shell > .nxfps-intro {
 @media (max-width: 980px) {
   .admin-settings-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Login do admin: segunda etapa (código do app autenticador / recuperação). */
+.admin-twofa-copy {
+  margin-top: 10px;
+}
+.admin-login-body .admin-twofa-field {
+  margin-top: 11px;
+}
+.admin-login-body .admin-twofa-submit {
+  margin-top: 12px;
+}
+.admin-twofa-links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+.admin-twofa-links button {
+  padding: 0;
+  color: #9a9a9a;
+  background: transparent;
+  font-size: 8px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.admin-twofa-links button:hover {
+  color: #ededed;
+}
+.admin-login-body .admin-twofa-help {
+  margin-top: 10px;
+  padding-top: 9px;
+}
+
+/* Configurações: verificação em duas etapas (QR Code, códigos de recuperação). */
+.admin-settings-card-wide {
+  grid-column: 1 / -1;
+}
+.admin-security-badge.is-on {
+  color: #f1f3f4;
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.13);
+}
+.admin-totp-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+.admin-totp-steps > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+}
+.admin-totp-steps strong {
+  color: #e8edef;
+  font-size: 10px;
+}
+.admin-totp-steps span {
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.5;
+}
+.admin-totp-scan {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-top: 15px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.admin-totp-qr {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 184px;
+  height: 184px;
+  padding: 9px;
+  border-radius: 12px;
+  background: #ffffff;
+}
+.admin-totp-qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.admin-totp-manual {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+}
+.admin-totp-manual > span {
+  color: var(--muted);
+  font-size: 10px;
+}
+.admin-totp-manual code {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  color: #e8edef;
+  background: #181d21;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: 1.2px;
+  word-break: break-all;
+}
+.admin-totp-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 15px;
+}
+.admin-totp-confirm label {
+  display: block;
+  color: #aeb7ba;
+  font-size: 10px;
+  font-weight: 700;
+}
+.admin-totp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 14px;
+}
+.admin-totp-actions .primary-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.admin-totp-enabled,
+.admin-totp-disabled,
+.admin-totp-recovery {
+  margin-top: 4px;
+}
+.admin-totp-recovery .admin-security-note strong {
+  color: #e8edef;
+}
+.admin-recovery-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 13px;
+}
+.admin-recovery-grid code {
+  padding: 10px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  color: #f1f3f4;
+  background: #181d21;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: 0.6px;
+  text-align: center;
+}
+@media (max-width: 800px) {
+  .admin-totp-steps {
+    grid-template-columns: 1fr;
+  }
+  .admin-totp-scan {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .admin-recovery-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
