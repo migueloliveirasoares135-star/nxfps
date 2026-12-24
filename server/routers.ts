@@ -15,10 +15,19 @@ import {
   revokeAdminSessionFromRequest,
   rotateAdminSessionVersion,
   signAdminSession,
+  signTwoFactorChallenge,
   updateAdminPassword,
   validateNewAdminPassword,
   verifyPassword,
+  verifyTwoFactorChallenge,
 } from "./_core/adminAuth";
+import {
+  beginTwoFactorSetup,
+  confirmTwoFactorSetup,
+  disableTwoFactor,
+  getTwoFactorStatus,
+  verifyTwoFactorLogin,
+} from "./_core/adminTwoFactor";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { licensePublicKeyFingerprint, licenseSigningConfigured, signLicenseToken } from "./_core/licenseToken";
 import { rateLimit, resetRateLimit } from "./_core/rateLimit";
@@ -89,10 +98,96 @@ export const appRouter = router({
         }
         resetRateLimit(userKey);
         resetRateLimit(ipKey);
+        let twoFactor: Awaited<ReturnType<typeof getTwoFactorStatus>>;
+        try {
+          twoFactor = await getTwoFactorStatus();
+        } catch (error) {
+          console.error("[Admin] Falha ao verificar 2FA:", error);
+          throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Não foi possível verificar a verificação em duas etapas agora. Tente novamente." });
+        }
+        if (twoFactor.enabled) {
+          // A senha confere, mas o cookie de sessão só é emitido depois do código do app.
+          const challengeToken = await signTwoFactorChallenge(credential.username, credential.passwordVersion);
+          return { requiresTwoFactor: true as const, challengeToken };
+        }
         const token = await signAdminSession(credential.username, credential.passwordVersion);
         ctx.res.cookie(ADMIN_COOKIE, token, adminCookieOptions());
         await writeAudit({ actor: credential.username, action: "admin.login", ip });
-        return { username: credential.username };
+        return { requiresTwoFactor: false as const, username: credential.username };
+      }),
+    // Segunda etapa do login: confere o código do app autenticador ou um código de recuperação.
+    loginTwoFactor: publicProcedure
+      .input(z.object({
+        challengeToken: z.string().min(20).max(4096),
+        code: z.string().trim().min(1).max(32),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        if (!adminConfigured()) {
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Admin não configurado no servidor." });
+        }
+        const ip = clientIp(ctx.req);
+        let challenge: Awaited<ReturnType<typeof verifyTwoFactorChallenge>>;
+        try {
+          challenge = await verifyTwoFactorChallenge(input.challengeToken);
+        } catch (error) {
+          console.error("[Admin] Falha ao validar desafio 2FA:", error);
+          throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Não foi possível validar o login agora. Tente novamente em instantes." });
+        }
+        if (!challenge) {
+          throw new TRPCError({ code: "UNAUTHORIZED", message: "A verificação expirou. Entre com a senha novamente." });
+        }
+        const ipKey = `admin-2fa-login:${ip}`;
+        const userKey = `admin-2fa-login-user:${challenge.username.toLowerCase()}`;
+        if (!rateLimit(ipKey, 5, 5 * 60 * 1000) || !rateLimit(userKey, 5, 5 * 60 * 1000)) {
+          await writeAudit({ actor: challenge.username, action: "admin.login_2fa_blocked", ip });
+          throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Muitos códigos incorretos. Aguarde 5 minutos e tente novamente." });
+        }
+        let result: Awaited<ReturnType<typeof verifyTwoFactorLogin>>;
+        try {
+          result = await verifyTwoFactorLogin(input.code);
+        } catch (error) {
+          console.error("[Admin] Falha ao conferir código 2FA:", error);
+          throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Não foi possível conferir o código agora. Tente novamente." });
+        }
+        if (!result.ok) {
+          await writeAudit({
+            actor: challenge.username,
+            action: "admin.login_2fa_failed",
+            detail: result.reason === "replay" ? "código 2FA já usado" : result.reason === "not_enabled" ? "2FA foi desativada durante o login" : "código 2FA inválido",
+            ip,
+          });
+          if (result.reason === "not_enabled") {
+            throw new TRPCError({ code: "CONFLICT", message: "A verificação em duas etapas mudou. Entre novamente com a senha." });
+          }
+          if (result.reason === "format") {
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Digite os 6 números do código do app ou um código de recuperação." });
+          }
+          if (result.reason === "replay") {
+            throw new TRPCError({ code: "UNAUTHORIZED", message: "Esse código já foi usado. Aguarde o próximo código aparecer no app e tente de novo." });
+          }
+          throw new TRPCError({ code: "UNAUTHORIZED", message: "Código inválido ou expirado. Use o código atual do app." });
+        }
+        resetRateLimit(ipKey);
+        resetRateLimit(userKey);
+        let credential: Awaited<ReturnType<typeof getAdminCredentialState>>;
+        try {
+          credential = await getAdminCredentialState();
+        } catch (error) {
+          console.error("[Admin] Falha ao renovar credencial após 2FA:", error);
+          throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Não foi possível concluir o login agora. Tente novamente." });
+        }
+        if (credential.username && credential.username !== challenge.username) {
+          throw new TRPCError({ code: "UNAUTHORIZED", message: "A conta do admin mudou. Entre novamente com a senha." });
+        }
+        const token = await signAdminSession(challenge.username, credential.passwordVersion);
+        ctx.res.cookie(ADMIN_COOKIE, token, adminCookieOptions());
+        await writeAudit({
+          actor: challenge.username,
+          action: "admin.login",
+          detail: result.method === "recovery" ? `2FA por código de recuperação (restam ${result.remaining})` : "2FA por app autenticador",
+          ip,
+        });
+        return { username: challenge.username, method: result.method };
       }),
     logout: publicProcedure.mutation(async ({ ctx }) => {
       await revokeAdminSessionFromRequest(ctx.req);
@@ -107,6 +202,12 @@ export const appRouter = router({
       } catch {
         credential = null;
       }
+      let twoFactor: { enabled: boolean; recoveryCodesRemaining: number } = { enabled: false, recoveryCodesRemaining: 0 };
+      try {
+        twoFactor = await getTwoFactorStatus();
+      } catch (error) {
+        console.error("[Admin] Falha ao ler status do 2FA:", error);
+      }
       return {
         username: ctx.admin.username,
         passwordSource: credential?.source ?? ("env" as const),
@@ -115,6 +216,8 @@ export const appRouter = router({
         sessionHours: ADMIN_SESSION_HOURS,
         passwordMinLength: ADMIN_PASSWORD_MIN_LENGTH,
         passwordMaxLength: ADMIN_PASSWORD_MAX_LENGTH,
+        twoFactorEnabled: twoFactor.enabled,
+        recoveryCodesRemaining: twoFactor.recoveryCodesRemaining,
       };
     }),
     changePassword: adminProcedure
@@ -139,7 +242,7 @@ export const appRouter = router({
         }
         if (!currentOk) {
           await writeAudit({ actor, action: "admin.password_change_failed", detail: "senha atual incorreta", ip });
-          throw new TRPCError({ code: "UNAUTHORIZED", message: "A senha atual está incorreta." });
+          throw new TRPCError({ code: "BAD_REQUEST", message: "A senha atual está incorreta." });
         }
         const problem = validateNewAdminPassword(input.newPassword, actor);
         if (problem) throw new TRPCError({ code: "BAD_REQUEST", message: problem });
@@ -165,6 +268,85 @@ export const appRouter = router({
           ip,
         });
         return { success: true as const, updatedAt: updated.updatedAt.toISOString() };
+      }),
+    // ===== Verificação em duas etapas (código de 6 dígitos de app autenticador) =====
+    twoFactorSetup: adminProcedure.mutation(async ({ ctx }) => {
+      const ip = clientIp(ctx.req);
+      const actor = ctx.admin.username;
+      const ipKey = `admin-2fa-setup:${ip}`;
+      if (!rateLimit(ipKey, 10, 15 * 60 * 1000)) {
+        await writeAudit({ actor, action: "admin.2fa_setup_blocked", ip });
+        throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Muitas tentativas. Aguarde 15 minutos e tente novamente." });
+      }
+      try {
+        const status = await getTwoFactorStatus();
+        if (status.enabled) {
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "A verificação em duas etapas já está ativada. Desative antes de configurar de novo." });
+        }
+        const setup = await beginTwoFactorSetup(actor);
+        resetRateLimit(ipKey);
+        await writeAudit({ actor, action: "admin.2fa_setup_started", ip });
+        return setup;
+      } catch (error) {
+        if (error instanceof TRPCError) throw error;
+        console.error("[Admin] Falha ao iniciar 2FA:", error);
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Não foi possível gerar o QR Code agora. Tente novamente." });
+      }
+    }),
+    twoFactorConfirm: adminProcedure
+      .input(z.object({ code: z.string().trim().min(1).max(32) }))
+      .mutation(async ({ input, ctx }) => {
+        const ip = clientIp(ctx.req);
+        const actor = ctx.admin.username;
+        const ipKey = `admin-2fa-confirm:${ip}`;
+        const actorKey = `admin-2fa-confirm:${actor}`;
+        if (!rateLimit(ipKey, 8, 15 * 60 * 1000) || !rateLimit(actorKey, 8, 15 * 60 * 1000)) {
+          await writeAudit({ actor, action: "admin.2fa_confirm_blocked", ip });
+          throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Muitas tentativas de código. Aguarde 15 minutos e tente novamente." });
+        }
+        let result: Awaited<ReturnType<typeof confirmTwoFactorSetup>>;
+        try {
+          result = await confirmTwoFactorSetup(input.code);
+        } catch (error) {
+          console.error("[Admin] Falha ao ativar 2FA:", error);
+          throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Não foi possível ativar a verificação em duas etapas agora. Tente novamente." });
+        }
+        if (!result.ok) {
+          await writeAudit({ actor, action: "admin.2fa_enable_failed", detail: result.error, ip });
+          throw new TRPCError({ code: "BAD_REQUEST", message: result.error });
+        }
+        resetRateLimit(ipKey);
+        resetRateLimit(actorKey);
+        await writeAudit({ actor, action: "admin.2fa_enabled", detail: "verificação em duas etapas ativada; códigos de recuperação gerados", ip });
+        return { success: true as const, recoveryCodes: result.recoveryCodes };
+      }),
+    twoFactorDisable: adminProcedure
+      .input(z.object({ password: z.string().min(1).max(ADMIN_PASSWORD_MAX_LENGTH) }))
+      .mutation(async ({ input, ctx }) => {
+        const ip = clientIp(ctx.req);
+        const actor = ctx.admin.username;
+        const ipKey = `admin-2fa-disable:${ip}`;
+        const actorKey = `admin-2fa-disable:${actor}`;
+        if (!rateLimit(ipKey, 5, 15 * 60 * 1000) || !rateLimit(actorKey, 5, 15 * 60 * 1000)) {
+          await writeAudit({ actor, action: "admin.2fa_disable_blocked", ip });
+          throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Muitas tentativas. Aguarde 15 minutos e tente novamente." });
+        }
+        try {
+          const credential = await getAdminCredentialState();
+          if (!(await verifyPassword(input.password, credential.passwordHash))) {
+            await writeAudit({ actor, action: "admin.2fa_disable_failed", detail: "senha atual incorreta", ip });
+            throw new TRPCError({ code: "BAD_REQUEST", message: "A senha atual está incorreta." });
+          }
+          await disableTwoFactor();
+        } catch (error) {
+          if (error instanceof TRPCError) throw error;
+          console.error("[Admin] Falha ao desativar 2FA:", error);
+          throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Não foi possível desativar a verificação em duas etapas agora. Tente novamente." });
+        }
+        resetRateLimit(ipKey);
+        resetRateLimit(actorKey);
+        await writeAudit({ actor, action: "admin.2fa_disabled", detail: "verificação em duas etapas desativada pelo painel", ip });
+        return { success: true as const };
       }),
     revokeOtherSessions: adminProcedure.mutation(async ({ ctx }) => {
       const ip = clientIp(ctx.req);

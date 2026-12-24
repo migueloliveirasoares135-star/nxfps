@@ -23,8 +23,10 @@ import {
   invalidateAdminCredentialCache,
   rotateAdminSessionVersion,
   signAdminSession,
+  signTwoFactorChallenge,
   updateAdminPassword,
   verifyAdminSessionToken,
+  verifyTwoFactorChallenge,
 } from "./_core/adminAuth";
 
 const ENV_PASSWORD = "SenhaDoServidor123";
@@ -42,6 +44,24 @@ afterEach(() => {
   vi.unstubAllEnvs();
   invalidateAdminCredentialCache();
   store.clear();
+});
+
+describe("desafio de duas etapas", () => {
+  it("o token de desafio não vira sessão e deixa de valer quando a senha muda", async () => {
+    await setEnvPassword(ENV_PASSWORD);
+    const cred = await getAdminCredentialState();
+    const challenge = await signTwoFactorChallenge(cred.username, cred.passwordVersion);
+
+    expect(await verifyTwoFactorChallenge(challenge)).toEqual({ username: "admin", passwordVersion: cred.passwordVersion });
+    expect(await verifyAdminSessionToken(challenge)).toBeNull();
+    expect(await verifyTwoFactorChallenge(`${challenge}x`)).toBeNull();
+
+    // Trocar a senha invalida desafios pendentes.
+    const changed = await updateAdminPassword(NEXT_PASSWORD);
+    expect(changed.passwordVersion).not.toBe(cred.passwordVersion);
+    expect(await verifyTwoFactorChallenge(challenge)).toBeNull();
+    expect(await verifyTwoFactorChallenge(await signTwoFactorChallenge("admin", changed.passwordVersion))).not.toBeNull();
+  });
 });
 
 describe("troca de senha pelo painel", () => {
