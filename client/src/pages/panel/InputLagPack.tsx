@@ -15,6 +15,8 @@ import {
   type OptimizationRun,
 } from "@/lib/desktopExecutor";
 import { nativeAvailable } from "@/lib/native";
+import { useI18n } from "@/i18n/core";
+import { translateBackend } from "@/i18n/backend";
 
 // Ordem de propósito: os arquivos escrevem chaves diferentes, mas quando dois tocam o mesmo
 // valor (MouseSpeed, sensibilidade) o que roda depois vence.
@@ -39,6 +41,7 @@ export default function InputLagPack({
 }: {
   onNotify: (title: string, body: string) => void;
 }) {
+  const { t, lang } = useI18n();
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [undoBusy, setUndoBusy] = useState(false);
@@ -59,9 +62,10 @@ export default function InputLagPack({
       const result = await applyOptimizations(INPUT_LAG_IDS);
       setRun(result);
       if (result.canceled) {
-        toast.info("Nada foi aplicado", {
-          description:
-            "Você não autorizou o administrador do Windows, então as chaves não foram liberadas.",
+        toast.info(t("Nada foi aplicado"), {
+          description: t(
+            "Você não autorizou o administrador do Windows, então as chaves não foram liberadas."
+          ),
         });
         return;
       }
@@ -70,21 +74,31 @@ export default function InputLagPack({
         setBackupDir(result.backupDir);
       }
       const good = result.results.filter(row => row.ok).length;
-      toast.success("Input lag ajustado", {
-        description: `${good} de ${INPUT_LAG_IDS.length} ajustes aplicados${
-          result.backedUp ? ` · ${result.backedUp} chave(s) no backup` : ""
-        }.`,
+      toast.success(t("Input lag ajustado"), {
+        description: t(
+          "{good} de {total} ajustes aplicados{backup}.",
+          {
+            good,
+            total: INPUT_LAG_IDS.length,
+            backup: result.backedUp
+              ? ` · ${t("{count} chave(s) no backup", { count: result.backedUp })}`
+              : "",
+          }
+        ),
       });
       onNotify(
-        "Input lag ajustado",
-        `${good} de ${INPUT_LAG_IDS.length} ajustes de teclado, mouse e USB.`
+        t("Input lag ajustado"),
+        t("{good} de {total} ajustes de teclado, mouse e USB.", {
+          good,
+          total: INPUT_LAG_IDS.length,
+        })
       );
     } catch (error) {
-      toast.error("Não deu para aplicar", {
+      toast.error(t("Não deu para aplicar"), {
         description:
           error instanceof Error
-            ? error.message
-            : "O executor recusou a rodada antes de rodar.",
+            ? translateBackend(error.message, lang, t)
+            : t("O executor recusou a rodada antes de rodar."),
       });
     } finally {
       setBusy(false);
@@ -97,22 +111,29 @@ export default function InputLagPack({
     try {
       const restored = await undoOptimizations(backupDir);
       if (restored > 0) {
-        toast.success("Backup reimportado", {
-          description: `${restored} chave(s) voltaram ao valor anterior.`,
+        toast.success(t("Backup reimportado"), {
+          description: t(
+            "{restored} chave(s) voltaram ao valor anterior.",
+            { restored }
+          ),
         });
-        onNotify("Input lag desfeito", `${restored} chave(s) restauradas.`);
+        onNotify(
+          t("Input lag desfeito"),
+          t("{restored} chave(s) restauradas.", { restored })
+        );
       } else {
-        toast.info("Nada foi reimportado", {
-          description:
-            "Você não autorizou o administrador do Windows ou o backup já tinha sido usado.",
+        toast.info(t("Nada foi reimportado"), {
+          description: t(
+            "Você não autorizou o administrador do Windows ou o backup já tinha sido usado."
+          ),
         });
       }
     } catch (error) {
-      toast.error("Não deu para desfazer", {
+      toast.error(t("Não deu para desfazer"), {
         description:
           error instanceof Error
-            ? error.message
-            : "A pasta de backup não existe mais neste PC.",
+            ? translateBackend(error.message, lang, t)
+            : t("A pasta de backup não existe mais neste PC."),
       });
     } finally {
       setUndoBusy(false);
@@ -126,11 +147,12 @@ export default function InputLagPack({
           <MousePointer2 size={21} />
         </div>
         <div>
-          <div className="client-kicker">RESPOSTA IMEDIATA</div>
-          <h2>Tirar input lag</h2>
+          <div className="client-kicker">{t("RESPOSTA IMEDIATA")}</div>
+          <h2>{t("Tirar input lag")}</h2>
           <p>
-            Teclado, mouse e USB de uma vez: fila do driver, atraso e repetição,
-            aceleração, teclas de acessibilidade e suspensão seletiva.
+            {t(
+              "Teclado, mouse e USB de uma vez: fila do driver, atraso e repetição, aceleração, teclas de acessibilidade e suspensão seletiva."
+            )}
           </p>
         </div>
         <button
@@ -139,14 +161,20 @@ export default function InputLagPack({
           disabled={busy || !nativeAvailable}
         >
           {busy ? <Loader className="spin" size={16} /> : <Check size={16} />}{" "}
-          {busy ? "Aplicando" : done ? "Aplicar de novo" : "Aplicar agora"}
+          {busy
+            ? t("Aplicando")
+            : done
+              ? t("Aplicar de novo")
+              : t("Aplicar agora")}
         </button>
       </div>
 
       {!nativeAvailable && (
         <p className="optimize-all-note">
-          Os {INPUT_LAG_IDS.length} ajustes ficam para o aplicativo Windows — no
-          Preview nada é aplicado.
+          {t(
+            "Os {count} ajustes ficam para o aplicativo Windows — no Preview nada é aplicado.",
+            { count: INPUT_LAG_IDS.length }
+          )}
         </p>
       )}
 
@@ -157,12 +185,20 @@ export default function InputLagPack({
           </span>
           <div>
             <strong>
-              {applied} de {INPUT_LAG_IDS.length} ajustes aplicados
+              {t("{applied} de {total} ajustes aplicados", {
+                applied,
+                total: INPUT_LAG_IDS.length,
+              })}
             </strong>
             <small>
               {failed.length
-                ? `${failed.length} ficaram de fora — o motivo está na lista abaixo.`
-                : "Teclado, mouse e USB já estão no modo de resposta rápida."}
+                ? t(
+                    "{count} ficaram de fora — o motivo está na lista abaixo.",
+                    { count: failed.length }
+                  )
+                : t(
+                    "Teclado, mouse e USB já estão no modo de resposta rápida."
+                  )}
             </small>
           </div>
         </div>
@@ -173,7 +209,7 @@ export default function InputLagPack({
           {rows.map(row => (
             <li key={row.id}>
               {row.ok ? <Check size={12} /> : <AlertTriangle size={12} />}{" "}
-              <strong>{row.name}</strong>: {row.detail}
+              <strong>{row.name}</strong>: {translateBackend(row.detail, lang, t)}
             </li>
           ))}
         </ul>
@@ -182,7 +218,7 @@ export default function InputLagPack({
       {backupDir && (
         <div className="optimize-all-undo">
           <div>
-            <strong>Última rodada de input lag guardada</strong>
+            <strong>{t("Última rodada de input lag guardada")}</strong>
             <small>{backupDir}</small>
           </div>
           <button onClick={() => void undo()} disabled={undoBusy}>
@@ -191,31 +227,40 @@ export default function InputLagPack({
             ) : (
               <Undo2 size={13} />
             )}{" "}
-            {undoBusy ? "Desfazendo" : "Desfazer registro"}
+            {undoBusy ? t("Desfazendo") : t("Desfazer registro")}
           </button>
         </div>
       )}
 
       <PanelConfirm
         open={confirm}
-        kicker="TIRAR INPUT LAG"
-        title="Aplicar os ajustes de resposta agora?"
+        kicker={t("TIRAR INPUT LAG")}
+        title={t("Aplicar os ajustes de resposta agora?")}
         description={
           <>
-            Vou aplicar {INPUT_LAG_IDS.length} ajustes revisados de teclado,
-            mouse e USB como administrador do Windows. Cada chave de registro é
-            exportada antes de mudar.
+            {t(
+              "Vou aplicar {count} ajustes revisados de teclado, mouse e USB como administrador do Windows. Cada chave de registro é exportada antes de mudar.",
+              { count: INPUT_LAG_IDS.length }
+            )}
             <AdminRunHint />
           </>
         }
         points={[
-          "Teclado: fila do driver, atraso, repetição e teclas de acessibilidade.",
-          "Mouse: aceleração, fila do driver, hover, sensibilidade e rastreamento.",
-          "USB: suspensão seletiva desligada.",
-          "Nada apaga arquivo: só valores de registro, com backup para desfazer.",
+          t(
+            "Teclado: fila do driver, atraso, repetição e teclas de acessibilidade."
+          ),
+          t(
+            "Mouse: aceleração, fila do driver, hover, sensibilidade e rastreamento."
+          ),
+          t("USB: suspensão seletiva desligada."),
+          t(
+            "Nada apaga arquivo: só valores de registro, com backup para desfazer."
+          ),
         ]}
-        footnote="O botão Desfazer registro reimporta o backup desta rodada."
-        confirmLabel="Aplicar agora"
+        footnote={t(
+          "O botão Desfazer registro reimporta o backup desta rodada."
+        )}
+        confirmLabel={t("Aplicar agora")}
         onCancel={() => setConfirm(false)}
         onConfirm={() => {
           setConfirm(false);

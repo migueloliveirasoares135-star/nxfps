@@ -25,8 +25,11 @@ import {
   type UpdateInfo,
 } from "@/lib/updater";
 import { openSupport } from "@/lib/support";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
+import { useI18n } from "@/i18n/core";
 
 export default function ActivationPage() {
+  const { t, locale } = useI18n();
   const [key, setKey] = useState("");
   const [hwid, setHwid] = useState<string | null>(null);
   const [pendingUpdate, setPendingUpdate] = useState<UpdateInfo | null>(null);
@@ -47,8 +50,8 @@ export default function ActivationPage() {
       // Na ativação ainda não há painel rodando: aqui o X fecha mesmo.
       await runWindowAction(action, { ignoreClosePreference: true });
     } catch {
-      toast.error("Não foi possível controlar a janela", {
-        description: "Recompile o aplicativo usando o pacote mais recente.",
+      toast.error(t("Não foi possível controlar a janela"), {
+        description: t("Recompile o aplicativo usando o pacote mais recente."),
       });
     }
   };
@@ -58,8 +61,8 @@ export default function ActivationPage() {
     getHwid()
       .then(setHwid)
       .catch(() =>
-        toast.error("Não foi possível identificar este computador", {
-          description: "Reinstale o aplicativo ou fale com o suporte.",
+        toast.error(t("Não foi possível identificar este computador"), {
+          description: t("Reinstale o aplicativo ou fale com o suporte."),
         })
       );
     // A checagem também roda aqui: foi por causa dela faltar que a 1.0.1 quebrada não se curou sozinha.
@@ -78,23 +81,24 @@ export default function ActivationPage() {
       await installUpdate();
     } catch {
       setInstalling(false);
-      toast.error("Não foi possível atualizar", {
-        description:
-          "Baixe a versão mais recente no site e instale manualmente.",
+      toast.error(t("Não foi possível atualizar"), {
+        description: t(
+          "Baixe a versão mais recente no site e instale manualmente."
+        ),
       });
     }
   };
 
   const activate = () => {
     if (!hwid) {
-      toast.error("Identificando o computador", {
-        description: "Aguarde um instante e tente novamente.",
+      toast.error(t("Identificando o computador"), {
+        description: t("Aguarde um instante e tente novamente."),
       });
       return;
     }
     if (key.trim().length < 12) {
-      toast.error("Digite sua key de licença", {
-        description: "Insira a chave completa para ativar o painel.",
+      toast.error(t("Digite sua key de licença"), {
+        description: t("Insira a chave completa para ativar o painel."),
       });
       return;
     }
@@ -104,12 +108,17 @@ export default function ActivationPage() {
         onSuccess: async result => {
           if (result.success) {
             const expiresAt = result.expiresAt
-              ? new Intl.DateTimeFormat("pt-BR").format(
+              ? new Intl.DateTimeFormat(locale).format(
                   new Date(result.expiresAt)
                 )
-              : "Lifetime";
-            toast.success("Licença ativada", {
-              description: `${result.plan} ativo ${expiresAt === "Lifetime" ? "para sempre" : `até ${expiresAt}`}.`,
+              : null;
+            toast.success(t("Licença ativada"), {
+              description: expiresAt
+                ? t("{plan} ativo até {date}", {
+                    plan: result.plan,
+                    date: expiresAt,
+                  })
+                : t("{plan} ativo para sempre", { plan: result.plan }),
             });
             saveLicense({
               key: key.trim().toUpperCase(),
@@ -122,9 +131,10 @@ export default function ActivationPage() {
               activatedAt: new Date().toISOString(),
             });
             if (!(await refresh())) {
-              toast.error("Licença ativada, mas não validada neste app", {
-                description:
-                  "O servidor não enviou o token assinado ou o app está sem a chave pública. Fale com o suporte.",
+              toast.error(t("Licença ativada, mas não validada neste app"), {
+                description: t(
+                  "O servidor não enviou o token assinado ou o app está sem a chave pública. Fale com o suporte."
+                ),
               });
               return;
             }
@@ -133,22 +143,32 @@ export default function ActivationPage() {
             return;
           }
           const messages: Record<string, string> = {
-            DATABASE_UNAVAILABLE: "O serviço de licenças está indisponível.",
-            NOT_FOUND: "Essa key não existe ou foi digitada incorretamente.",
-            REVOKED: "Essa key foi cancelada.",
-            EXPIRED: "Essa key está expirada.",
-            HWID_MISMATCH: "Essa key já está vinculada a outro dispositivo.",
-            RESET_REQUIRED:
-              "Essa key saiu do painel e precisa do reset de HWID. Fale com o suporte para liberar de novo.",
+            DATABASE_UNAVAILABLE: t(
+              "O serviço de licenças está indisponível."
+            ),
+            NOT_FOUND: t(
+              "Essa key não existe ou foi digitada incorretamente."
+            ),
+            REVOKED: t("Essa key foi cancelada."),
+            EXPIRED: t("Essa key está expirada."),
+            HWID_MISMATCH: t(
+              "Essa key já está vinculada a outro dispositivo."
+            ),
+            RESET_REQUIRED: t(
+              "Essa key saiu do painel e precisa do reset de HWID. Fale com o suporte para liberar de novo."
+            ),
           };
-          toast.error("Não foi possível ativar", {
+          toast.error(t("Não foi possível ativar"), {
             description:
-              messages[result.code] ?? "Verifique os dados e tente novamente.",
+              messages[result.code] ??
+              t("Verifique os dados e tente novamente."),
           });
         },
         onError: () =>
-          toast.error("Falha ao conectar", {
-            description: "Não foi possível consultar o serviço de licenças.",
+          toast.error(t("Falha ao conectar"), {
+            description: t(
+              "Não foi possível consultar o serviço de licenças."
+            ),
           }),
       }
     );
@@ -173,35 +193,41 @@ export default function ActivationPage() {
             <span>NXFPS</span>
             {appVersion && <small>V{appVersion}</small>}
           </div>
-          {isDesktop && (
-            <div className="window-controls">
-              <button
-                onClick={() => windowAction("minimize")}
-                aria-label="Minimizar"
-              >
-                <Minus size={13} />
-              </button>
-              <button onClick={() => windowAction("close")} aria-label="Fechar">
-                <X size={13} />
-              </button>
-            </div>
-          )}
+          <div className="activation-window-actions">
+            <LanguageSwitcher />
+            {isDesktop && (
+              <div className="window-controls">
+                <button
+                  onClick={() => windowAction("minimize")}
+                  aria-label={t("Minimizar")}
+                >
+                  <Minus size={13} />
+                </button>
+                <button
+                  onClick={() => windowAction("close")}
+                  aria-label={t("Fechar")}
+                >
+                  <X size={13} />
+                </button>
+              </div>
+            )}
+          </div>
         </header>
         <div className="activation-window-body flat-window-body">
           <section className="activation-visual photo-visual">
             <div className="photo-visual-overlay" />
             <div className="photo-visual-copy">
-              <img src="/logo-square.png" alt="Logo da loja" />
-              <h1>ATIVAÇÃO DE LICENÇA</h1>
+              <img src="/logo-square.png" alt="NXFPS" />
+              <h1>{t("ATIVAÇÃO DE LICENÇA")}</h1>
               <p>
-                Digite sua chave para liberar
+                {t("Digite sua chave para liberar")}
                 <br />
-                todos os recursos do painel.
+                {t("todos os recursos do painel.")}
               </p>
             </div>
           </section>
           <section className="activation-form-panel flat-form-panel">
-            <div className="single-tab">Ativar Key</div>
+            <div className="single-tab">{t("Ativar Key")}</div>
             {pendingUpdate && (
               <button
                 className="activation-update-banner"
@@ -211,8 +237,12 @@ export default function ActivationPage() {
                 <Download size={14} />
                 <span>
                   {installing
-                    ? `Instalando a versão ${pendingUpdate.version}...`
-                    : `Nova versão ${pendingUpdate.version} pronta. Clique para atualizar.`}
+                    ? t("Instalando a versão {version}...", {
+                        version: pendingUpdate.version,
+                      })
+                    : t("Nova versão {version} pronta. Clique para atualizar.", {
+                        version: pendingUpdate.version,
+                      })}
                 </span>
               </button>
             )}
@@ -221,7 +251,7 @@ export default function ActivationPage() {
               <input
                 value={key}
                 onChange={event => setKey(event.target.value.toUpperCase())}
-                placeholder="Digite sua chave de licença"
+                placeholder={t("Digite sua chave de licença")}
                 spellCheck={false}
               />
             </div>
@@ -230,29 +260,31 @@ export default function ActivationPage() {
               onClick={activateMutation.isPending ? undefined : activate}
               disabled={activateMutation.isPending || !hwid}
             >
-              {activateMutation.isPending ? "Validando..." : "Ativar Agora"}{" "}
+              {activateMutation.isPending
+                ? t("Validando...")
+                : t("Ativar Agora")}{" "}
               <ChevronRight size={15} />
             </button>
             <div className="compact-benefits">
               <span>
-                <Check size={13} /> Acesso completo ao painel de otimização
+                <Check size={13} /> {t("Acesso completo ao painel de otimização")}
               </span>
               <span>
-                <Check size={13} /> Atualizações automáticas
+                <Check size={13} /> {t("Atualizações automáticas")}
               </span>
               <span>
-                <Check size={13} /> Suporte prioritário
+                <Check size={13} /> {t("Suporte prioritário")}
               </span>
               <span>
-                <Check size={13} /> Uso exclusivo no seu dispositivo (HWID)
+                <Check size={13} /> {t("Uso exclusivo no seu dispositivo (HWID)")}
               </span>
             </div>
             <button
               className="activation-help-link flat-help"
               onClick={() =>
                 openSupport().catch(() =>
-                  toast.error("Não foi possível abrir o suporte", {
-                    description: "Acesse discord.gg/PPv6nBhJzC pelo navegador.",
+                  toast.error(t("Não foi possível abrir o suporte"), {
+                    description: t("Acesse discord.gg/PPv6nBhJzC pelo navegador."),
                   })
                 )
               }
@@ -261,8 +293,8 @@ export default function ActivationPage() {
                 <CircleHelp size={14} />
               </span>
               <small>
-                <strong>Dúvidas na ativação?</strong>Entre em contato com o
-                suporte.
+                <strong>{t("Dúvidas na ativação?")}</strong>
+                {t("Entre em contato com o suporte.")}
               </small>
               <ChevronRight size={13} />
             </button>

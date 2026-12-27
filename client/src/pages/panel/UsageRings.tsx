@@ -9,6 +9,7 @@ import {
   type LiveUsage,
   type SystemInfo,
 } from "@/lib/native";
+import { useI18n } from "@/i18n/core";
 
 /** O varrimento é uma propriedade registrada no CSS: onde o WebView suporta, o anel gira suave. */
 function sweep(value: number) {
@@ -41,7 +42,7 @@ function UsageRing({
 
 /**
  * Os anéis de uso tinham o relógio dentro do ClientPanel: a cada 2 s o estado subia para a raiz e
- * redesenhava o painel inteiro, inclusive a aba aberta. Aqui o relógio mora só neste cartão — o
+ * redesenhava o painel inteiro, inclusive a aba aberta. Aqui o relógio mora só neste cartão - o
  * resto da tela fica parado até alguém clicar em algo.
  *
  * `refreshKey` muda quando o botão "Analisar PC" termina, para os anéis lerem na hora em vez de
@@ -54,6 +55,7 @@ export default function UsageRings({
   info: SystemInfo | null;
   refreshKey: number;
 }) {
+  const { t } = useI18n();
   const [usage, setUsage] = useState<LiveUsage | null>(null);
   const [gpu, setGpu] = useState<GpuStatus | null>(peekGpuStatus);
 
@@ -89,8 +91,8 @@ export default function UsageRings({
     <div className="client-card usage-card">
       <div className="client-card-header">
         <div>
-          <div className="client-kicker">USO ATUAL</div>
-          <h2>Recursos do sistema</h2>
+          <div className="client-kicker">{t("USO ATUAL")}</div>
+          <h2>{t("Recursos do sistema")}</h2>
         </div>
         <span className="live-pulse">
           <Activity size={17} />
@@ -100,7 +102,7 @@ export default function UsageRings({
         <UsageRing
           value={usage?.cpuPercent ?? 0}
           label="CPU"
-          detail={info ? `${info.cpuCores}C / ${info.cpuThreads}T` : "—"}
+          detail={info ? `${info.cpuCores}C / ${info.cpuThreads}T` : "-"}
         />
         <UsageRing
           value={usage?.ramPercent ?? 0}
@@ -108,14 +110,16 @@ export default function UsageRings({
           detail={
             usage
               ? `${formatBytes(usage.ramUsedMb * 1024 * 1024)} / ${Math.round(usage.ramTotalMb / 1024)} GB`
-              : "—"
+              : "-"
           }
         />
         <UsageRing
           value={gpu?.percent ?? 0}
           label="GPU"
           detail={
-            gpu && gpu.tempC >= 0 ? `${Math.round(gpu.tempC)} °C` : "sem leitura"
+            gpu && gpu.tempC >= 0
+              ? `${Math.round(gpu.tempC)} °C`
+              : t("sem leitura")
           }
         />
       </div>

@@ -19,6 +19,8 @@ import {
 } from "@/lib/desktopExecutor";
 import { scoreTuning, type TuningScore } from "@/lib/tuningScore";
 import { optimizationManifest } from "@/data/optimizationManifest";
+import { t } from "@/i18n/core";
+import { backend } from "@/i18n/backend";
 
 // A passada automática só toca no que é descartável por definição: temporários do próprio
 // usuário. Lixeira e C:\\Windows\\Temp ficam de fora.
@@ -222,12 +224,23 @@ export async function startOptimize() {
   try {
     const [info, usage] = await scanPromise;
     say(
-      `${info.cpuName} · ${Math.round(info.ramTotalMb / 1024)} GB de RAM, ${usage.ramPercent.toFixed(0)}% em uso · ${formatBytes(info.diskFreeMb * 1024 * 1024)} livres no C:.`
+      t(
+        "{cpu} · {ram} GB de RAM, {used}% em uso · {free} livres no C:.",
+        {
+          cpu: info.cpuName,
+          ram: Math.round(info.ramTotalMb / 1024),
+          used: usage.ramPercent.toFixed(0),
+          free: formatBytes(info.diskFreeMb * 1024 * 1024),
+        }
+      )
     );
     mark("scan", "done");
   } catch (error) {
     say(
-      `Não deu para ler o sistema: ${error instanceof Error ? error.message : "erro do Windows"}.`
+      t("Não deu para ler o sistema: {error}.", {
+        error:
+          error instanceof Error ? backend(error.message) : t("erro do Windows"),
+      })
     );
     mark("scan", "skip");
   }
@@ -255,28 +268,43 @@ export async function startOptimize() {
     if (profile.vendor === "nvidia" && profile.available) {
       const applied = await applyProfile();
       say(
-        `Painel NVIDIA: ${applied.appliedCount} de ${applied.items.length} ajustes 3D ativos, com backup para desfazer.`
+        t(
+          "Painel NVIDIA: {applied} de {total} ajustes 3D ativos, com backup para desfazer.",
+          {
+            applied: applied.appliedCount,
+            total: applied.items.length,
+          }
+        )
       );
       mark("gpu", "done");
     } else if (profile.vendor === "amd") {
       say(
-        "Placa AMD: o Adrenalin não aceita escrita segura pelo painel. O que o Windows controla (agendamento de GPU por hardware e prioridade MMCSS) entra na etapa de ajustes; o passo a passo do Adrenalin está na aba Placa de vídeo."
+        t(
+          "Placa AMD: o Adrenalin não aceita escrita segura pelo painel. O que o Windows controla (agendamento de GPU por hardware e prioridade MMCSS) entra na etapa de ajustes; o passo a passo do Adrenalin está na aba Display."
+        )
       );
       mark("gpu", "skip");
     } else if (profile.vendor === "intel") {
       say(
-        "Placa Intel: o ajuste fica no centro de controladores da Intel; o painel 3D automático não existe. O agendamento de GPU e o MMCSS do Windows entram na etapa de ajustes."
+        t(
+          "Placa Intel: o ajuste fica no centro de controladores da Intel; o painel 3D automático não existe. O agendamento de GPU e o MMCSS do Windows entram na etapa de ajustes."
+        )
       );
       mark("gpu", "skip");
     } else {
       say(
-        "Nenhuma placa NVIDIA ou AMD detectada para ajustar automaticamente."
+        t(
+          "Nenhuma placa NVIDIA ou AMD detectada para ajustar automaticamente."
+        )
       );
       mark("gpu", "skip");
     }
   } catch (error) {
     say(
-      `Painel da placa não ajustado: ${error instanceof Error ? error.message : "erro do Windows"}.`
+      t("Painel da placa não ajustado: {error}.", {
+        error:
+          error instanceof Error ? backend(error.message) : t("erro do Windows"),
+      })
     );
     mark("gpu", "skip");
   }
@@ -285,7 +313,7 @@ export async function startOptimize() {
   try {
     const measure = initial?.temp ?? (await measureTempFiles(AUTO_CLEAN));
     if (measure.totalBytes < 1024 * 1024) {
-      say("Temporários já estavam limpos — nada para apagar.");
+      say(t("Temporários já estavam limpos — nada para apagar."));
       mark("clean", "skip");
     } else {
       const report = await eraseTempFiles(AUTO_CLEAN);
@@ -295,13 +323,19 @@ export async function startOptimize() {
       );
       const files = report.groups.reduce((sum, group) => sum + group.files, 0);
       say(
-        `${formatBytes(freed)} liberados em ${files} arquivos. O que estava em uso ficou onde está.`
+        t(
+          "{freed} liberados em {files} arquivos. O que estava em uso ficou onde está.",
+          { freed: formatBytes(freed), files }
+        )
       );
       mark("clean", "done");
     }
   } catch (error) {
     say(
-      `Limpeza parada: ${error instanceof Error ? error.message : "erro do Windows"}.`
+      t("Limpeza parada: {error}.", {
+        error:
+          error instanceof Error ? backend(error.message) : t("erro do Windows"),
+      })
     );
     mark("clean", "skip");
   }
@@ -313,18 +347,23 @@ export async function startOptimize() {
       row => row.before !== "Running" && row.before !== "Absent"
     );
     if (!stopped.length) {
-      say("Todos os serviços do jogo já estavam rodando.");
+      say(t("Todos os serviços do jogo já estavam rodando."));
       mark("services", "skip");
     } else if (!nativeAvailable) {
       say(
-        `${stopped.length} serviço(s) parado(s): reative na aba Serviços do aplicativo Windows.`
+        t(
+          "{count} serviço(s) parado(s): reative na aba Serviços do aplicativo Windows.",
+          { count: stopped.length }
+        )
       );
       mark("services", "skip");
     } else {
       const report = await repairServices();
       if (report.canceled) {
         say(
-          "Você não autorizou o administrador do Windows, então nenhum serviço foi mexido."
+          t(
+            "Você não autorizou o administrador do Windows, então nenhum serviço foi mexido."
+          )
         );
         mark("services", "skip");
       } else {
@@ -335,14 +374,22 @@ export async function startOptimize() {
           row => row.result === "failed" || row.result === "absent"
         ).length;
         say(
-          `${fixed} serviço(s) aceso(s)${stuck ? ` e ${stuck} sem solução pelo Windows` : ""}.`
+          t("{fixed} serviço(s) aceso(s){stuck}.", {
+            fixed,
+            stuck: stuck
+              ? ` ${t("e {count} sem solução pelo Windows", { count: stuck })}`
+              : "",
+          })
         );
         mark("services", "done");
       }
     }
   } catch (error) {
     say(
-      `Serviços não conferidos: ${error instanceof Error ? error.message : "erro do Windows"}.`
+      t("Serviços não conferidos: {error}.", {
+        error:
+          error instanceof Error ? backend(error.message) : t("erro do Windows"),
+      })
     );
     mark("services", "skip");
   }
@@ -350,7 +397,10 @@ export async function startOptimize() {
   mark("optimize", "run");
   if (!nativeAvailable) {
     say(
-      `${APPROVED_IDS.length} ajustes aprovados ficam para o aplicativo Windows — no Preview nada é aplicado.`
+      t(
+        "{count} ajustes aprovados ficam para o aplicativo Windows — no Preview nada é aplicado.",
+        { count: APPROVED_IDS.length }
+      )
     );
     mark("optimize", "skip");
   } else {
@@ -359,51 +409,85 @@ export async function startOptimize() {
       const result: OptimizationRun = await applyOptimizations(ids);
       if (result.canceled) {
         say(
-          "Você não autorizou o administrador do Windows, então nenhum ajuste foi aplicado."
+          t(
+            "Você não autorizou o administrador do Windows, então nenhum ajuste foi aplicado."
+          )
         );
         mark("optimize", "skip");
       } else {
         const failed = result.results.filter(row => !row.ok);
         const considered = ids.length - result.skipped.length;
         say(
-          `${result.applied} de ${considered} ajustes aplicados${
-            result.backedUp
-              ? `, com ${result.backedUp} chave(s) de registro salvas antes`
-              : ""
-          }.`
+          t("{applied} de {considered} ajustes aplicados{backup}.", {
+            applied: result.applied,
+            considered,
+            backup: result.backedUp
+              ? t(", com {count} chave(s) de registro salvas antes", {
+                  count: result.backedUp,
+                })
+              : "",
+          })
         );
         if (vendor && vendor !== "nvidia") {
           const skippedForDriver = APPROVED_IDS.length - ids.length;
           if (skippedForDriver > 0)
             say(
-              `${skippedForDriver} ajuste(s) que só valem em placa NVIDIA ficaram de fora nesta placa (${vendor === "amd" ? "AMD" : vendor === "intel" ? "Intel" : "sem NVIDIA"}).`
+              t(
+                "{count} ajuste(s) que só valem em placa NVIDIA ficaram de fora nesta placa ({vendor}).",
+                {
+                  count: skippedForDriver,
+                  vendor:
+                    vendor === "amd"
+                      ? "AMD"
+                      : vendor === "intel"
+                        ? "Intel"
+                        : t("sem NVIDIA"),
+                }
+              )
             );
         }
         if (result.skipped.length) {
           say(
-            `${result.skipped.length} ajuste(s) pulados por não valerem para este PC:`
+            t(
+              "{count} ajuste(s) pulados por não valerem para este PC:",
+              { count: result.skipped.length }
+            )
           );
           for (const row of result.skipped.slice(0, 6)) {
-            say(`Pulado — ${row.name}: ${row.detail}`);
+            say(
+              t("Pulado — {name}: {detail}", {
+                name: row.name,
+                detail: backend(row.detail),
+              })
+            );
           }
           if (result.skipped.length > 6) {
             say(
-              `Outros ${result.skipped.length - 6} pulados pelo mesmo motivo.`
+              t("Outros {count} pulados pelo mesmo motivo.", {
+                count: result.skipped.length - 6,
+              })
             );
           }
         }
         for (const row of failed.slice(0, 4)) {
-          say(`${row.name}: ${row.detail}`);
+          say(`${row.name}: ${backend(row.detail)}`);
         }
         if (failed.length > 4) {
-          say(`Outros ${failed.length - 4} ajustes na ficha de cada arquivo.`);
+          say(
+            t("Outros {count} ajustes na ficha de cada arquivo.", {
+              count: failed.length - 4,
+            })
+          );
         }
         if (result.backupDir) saveBackup(result.backupDir);
         mark("optimize", result.applied ? "done" : "skip");
       }
     } catch (error) {
       say(
-        `Executor recusou a rodada: ${error instanceof Error ? error.message : "erro do Windows"}.`
+        t("Executor recusou a rodada: {error}.", {
+          error:
+            error instanceof Error ? backend(error.message) : t("erro do Windows"),
+        })
       );
       mark("optimize", "skip");
     }
@@ -413,16 +497,19 @@ export async function startOptimize() {
   try {
     const fiveM = await readFiveM();
     if (!fiveM.installed) {
-      say("FiveM não está instalado neste PC.");
+      say(t("FiveM não está instalado neste PC."));
       mark("fivem", "skip");
     } else {
       say(
-        `Cache do FiveM com ${formatBytes(fiveM.cacheBytes)}. Limpe na aba Jogos quando quiser.`
+        t(
+          "Cache do FiveM com {size}. Limpe na aba Jogos quando quiser.",
+          { size: formatBytes(fiveM.cacheBytes) }
+        )
       );
       mark("fivem", "done");
     }
   } catch {
-    say("FiveM não foi localizado.");
+    say(t("FiveM não foi localizado."));
     mark("fivem", "skip");
   }
 
@@ -443,8 +530,11 @@ export async function startOptimize() {
   }
 
   patch({ running: false, done: true });
-  notify?.("Otimiza tudo concluído", "Veja o relatório na aba Otimização.");
-  toast.success("Passada concluída", {
-    description: "O relatório ficou salvo nesta tela.",
+  notify?.(
+    t("Otimiza tudo concluído"),
+    t("Veja o relatório na aba Otimização.")
+  );
+  toast.success(t("Passada concluída"), {
+    description: t("O relatório ficou salvo nesta tela."),
   });
 }

@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { useI18n } from "@/i18n/core";
 import "./PanelConfirm.css";
 
 type Tone = "run" | "undo" | "shield";
@@ -21,7 +22,7 @@ export default function PanelConfirm({
   points,
   footnote,
   confirmLabel,
-  cancelLabel = "Agora não",
+  cancelLabel,
   onConfirm,
   onCancel,
 }: {
@@ -37,6 +38,8 @@ export default function PanelConfirm({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const { t } = useI18n();
+  const cancelText = cancelLabel ?? t("Agora não");
   const [closing, setClosing] = useState(false);
   const card = useRef<HTMLDivElement>(null);
   const confirmButton = useRef<HTMLButtonElement>(null);
@@ -124,7 +127,7 @@ export default function PanelConfirm({
         <button
           className="panel-confirm-close"
           type="button"
-          aria-label="Fechar"
+          aria-label={t("Fechar")}
           onClick={() => leave(onCancel)}
         >
           <X size={15} />
@@ -160,7 +163,7 @@ export default function PanelConfirm({
             type="button"
             onClick={() => leave(onCancel)}
           >
-            {cancelLabel}
+            {cancelText}
           </button>
           <button
             className="panel-confirm-go"

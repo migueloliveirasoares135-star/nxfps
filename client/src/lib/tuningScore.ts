@@ -14,7 +14,10 @@ export type TuningCheck = {
   id: TuningCheckId;
   label: string;
   hint: string;
+  hintParams?: Record<string, string | number>;
   value: string;
+  valueKey?: string;
+  valueParams?: Record<string, string | number>;
   weight: number;
   ratio: number;
   countable: boolean;
@@ -90,12 +93,36 @@ export function scoreTuning(input: TuningInputs): TuningScore {
     Boolean(input.tuning[item.key])
   );
 
+  const gpuValue = gpuCountable
+    ? `${gpu.appliedCount} de ${gpu.items.length}`
+    : gpu.vendor === "amd"
+      ? "manual (AMD)"
+      : gpu.vendor === "intel"
+        ? "manual (Intel)"
+        : "só no aplicativo";
+  const svchostValue = input.tuning.svchostKb
+    ? `${Math.round(input.tuning.svchostKb / KB_PER_GB)} GB`
+    : "padrão do Windows";
+  const stoppedCount = serviceRows.length - running;
+  const servicesValue = serviceRows.length
+    ? running === serviceRows.length
+      ? "todos rodando"
+      : `${stoppedCount} parado(s)`
+    : "sem leitura";
+  const inputValue =
+    inputMatched === INPUT_VALUES.length
+      ? "aplicado"
+      : inputMatched > 0
+        ? `${inputMatched} de ${INPUT_VALUES.length}`
+        : "não aplicado";
+
   const checks: TuningCheck[] = [
     {
       id: "power",
       label: "Plano de energia",
       hint: "Tempo de resposta e frequência da CPU",
       value: plan || "sem leitura",
+      valueKey: plan ? undefined : "sem leitura",
       weight: WEIGHTS.power,
       ratio: plan.toLowerCase().includes("nxfps") ? 1 : 0,
       countable: true,
@@ -104,13 +131,17 @@ export function scoreTuning(input: TuningInputs): TuningScore {
       id: "gpu",
       label: "Painel da placa",
       hint: "Ajustes 3D no máximo",
-      value: gpuCountable
-        ? `${gpu.appliedCount} de ${gpu.items.length}`
+      value: gpuValue,
+      valueKey: gpuCountable
+        ? "{applied} de {total}"
         : gpu.vendor === "amd"
           ? "manual (AMD)"
           : gpu.vendor === "intel"
             ? "manual (Intel)"
             : "só no aplicativo",
+      valueParams: gpuCountable
+        ? { applied: gpu.appliedCount, total: gpu.items.length }
+        : undefined,
       weight: WEIGHTS.gpu,
       ratio: gpuCountable ? gpu.appliedCount / gpu.items.length : 0,
       countable: gpuCountable,
@@ -118,10 +149,10 @@ export function scoreTuning(input: TuningInputs): TuningScore {
     {
       id: "svchost",
       label: "SvcHost",
-      hint: `Limite igual à RAM instalada (${ramGb} GB)`,
-      value: input.tuning.svchostKb
-        ? `${Math.round(input.tuning.svchostKb / KB_PER_GB)} GB`
-        : "padrão do Windows",
+      hint: "Limite igual à RAM instalada ({ramGb} GB)",
+      hintParams: { ramGb },
+      value: svchostValue,
+      valueKey: input.tuning.svchostKb ? undefined : "padrão do Windows",
       weight: WEIGHTS.svchost,
       ratio: expectedKb > 0 && input.tuning.svchostKb === expectedKb ? 1 : 0,
       countable: true,
@@ -130,11 +161,16 @@ export function scoreTuning(input: TuningInputs): TuningScore {
       id: "services",
       label: "Serviços do jogo",
       hint: "Serviços que o FiveM usa",
-      value: serviceRows.length
+      value: servicesValue,
+      valueKey: serviceRows.length
         ? running === serviceRows.length
           ? "todos rodando"
-          : `${serviceRows.length - running} parado(s)`
+          : "{count} parado(s)"
         : "sem leitura",
+      valueParams:
+        serviceRows.length && running !== serviceRows.length
+          ? { count: serviceRows.length - running }
+          : undefined,
       weight: WEIGHTS.services,
       ratio: serviceRows.length ? running / serviceRows.length : 0,
       countable: serviceRows.length > 0,
@@ -152,12 +188,17 @@ export function scoreTuning(input: TuningInputs): TuningScore {
       id: "input",
       label: "Input lag",
       hint: "Teclado, mouse e USB",
-      value:
+      value: inputValue,
+      valueKey:
         inputMatched === INPUT_VALUES.length
           ? "aplicado"
           : inputMatched > 0
-            ? `${inputMatched} de ${INPUT_VALUES.length}`
+            ? "{matched} de {total}"
             : "não aplicado",
+      valueParams:
+        inputMatched > 0 && inputMatched < INPUT_VALUES.length
+          ? { matched: inputMatched, total: INPUT_VALUES.length }
+          : undefined,
       weight: WEIGHTS.input,
       ratio: inputMatched / INPUT_VALUES.length,
       countable: inputCountable,

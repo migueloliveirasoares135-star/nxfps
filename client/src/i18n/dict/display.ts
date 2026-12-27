@@ -1,0 +1,223 @@
+import type { TranslationDictionary } from "../translations";
+
+// DisplayPage + textos do driver/Rust (gpu_profile.rs, vibrance.rs, nvapi.rs, native.ts) exibidos com t().
+export const displayTranslations: TranslationDictionary = {
+  // DisplayPage — estático
+  "PLACA DE VÍDEO": { en: "GRAPHICS CARD", es: "TARJETA GRÁFICA" },
+  "Display": { en: "Display", es: "Pantalla" },
+  "Plano de ajustes do AMD Software: Adrenalin para buscar o máximo de FPS em todos os jogos, inclusive FiveM. O agendamento de GPU e o MMCSS do Windows entram na passada automática.": {
+    en: "Adjustment plan for AMD Software: Adrenalin to seek maximum FPS in every game, including FiveM. GPU scheduling and Windows MMCSS are part of the automatic pass.",
+    es: "Plan de ajustes de AMD Software: Adrenalin para buscar los máximos FPS en todos los juegos, incluido FiveM. La programación de GPU y el MMCSS de Windows entran en la pasada automática.",
+  },
+  "Painel de desempenho da placa e ajuste de cor. Em placa Intel o plano 3D automático não existe.": {
+    en: "Card performance panel and color adjustment. On Intel cards there is no automatic 3D plan.",
+    es: "Panel de rendimiento de la tarjeta y ajuste de color. En tarjeta Intel no existe el plan 3D automático.",
+  },
+  "Deixa o painel 3D da placa no máximo desempenho e ajusta o Digital Vibrance. Vale para todos os jogos, inclusive FiveM.": {
+    en: "Puts the card's 3D panel at maximum performance and adjusts Digital Vibrance. Applies to every game, including FiveM.",
+    es: "Deja el panel 3D de la tarjeta al máximo rendimiento y ajusta el Digital Vibrance. Vale para todos los juegos, incluido FiveM.",
+  },
+  "Lendo a tela": { en: "Reading the screen", es: "Leyendo la pantalla" },
+  "AMD SOFTWARE — ADRENALIN": { en: "AMD SOFTWARE — ADRENALIN", es: "AMD SOFTWARE — ADRENALIN" },
+  "PAINEL DA PLACA": { en: "CARD PANEL", es: "PANEL DE LA TARJETA" },
+  "PAINEL 3D DA PLACA": { en: "CARD 3D PANEL", es: "PANEL 3D DE LA TARJETA" },
+  "Plano recomendado": { en: "Recommended plan", es: "Plan recomendado" },
+  "Desempenho máximo": { en: "Maximum performance", es: "Máximo rendimiento" },
+  "Lendo o painel 3D da placa de vídeo.": { en: "Reading the graphics card's 3D panel.", es: "Leyendo el panel 3D de la tarjeta gráfica." },
+  "{done} de {total} já em desempenho": { en: "{done} of {total} already at performance", es: "{done} de {total} ya en rendimiento" },
+  "PASSO A PASSO NO ADRENALIN": { en: "STEP BY STEP IN ADRENALIN", es: "PASO A PASO EN ADRENALIN" },
+  "Painel 3D no máximo": { en: "3D panel at maximum", es: "Panel 3D al máximo" },
+  "Perfil 3D aplicado em parte": { en: "3D profile partly applied", es: "Perfil 3D aplicado en parte" },
+  "Todas as {count} chaves estão em máximo desempenho.": {
+    en: "All {count} keys are at maximum performance.",
+    es: "Todas las {count} claves están al máximo rendimiento.",
+  },
+  "{applied} de {total} chaves entraram no máximo. As outras ficaram como estavam - o driver não aceita escrita nelas.": {
+    en: "{applied} of {total} keys reached maximum. The others stayed as they were - the driver does not accept writes to them.",
+    es: "{applied} de {total} claves entraron al máximo. Las demás quedaron como estaban - el controlador no acepta escritura en ellas.",
+  },
+  "Aplicar máximo desempenho": { en: "Apply maximum performance", es: "Aplicar máximo rendimiento" },
+  "Perfil 3D desfeito": { en: "3D profile undone", es: "Perfil 3D deshecho" },
+  "Cada chave voltou ao valor que estava antes do clique. Continuam no máximo {applied} de {total}.": {
+    en: "Each key returned to its value before the click. {applied} of {total} remain at maximum.",
+    es: "Cada clave volvió al valor que tenía antes del clic. Siguen al máximo {applied} de {total}.",
+  },
+  "Desfazer": { en: "Undo", es: "Deshacer" },
+  "Preview web: sem acesso ao driver": { en: "Web preview: no driver access", es: "Vista previa web: sin acceso al controlador" },
+  "Gravando no painel da placa.": { en: "Writing to the card panel.", es: "Grabando en el panel de la tarjeta." },
+  "Já está no máximo": { en: "Already at maximum", es: "Ya está al máximo" },
+  "Ajuste manual no Adrenalin": { en: "Manual adjustment in Adrenalin", es: "Ajuste manual en Adrenalin" },
+  "Ajuste manual no painel da placa": { en: "Manual adjustment in the card panel", es: "Ajuste manual en el panel de la tarjeta" },
+  "Pronto para aplicar": { en: "Ready to apply", es: "Listo para aplicar" },
+  "SATURAÇÃO": { en: "SATURATION", es: "SATURACIÓN" },
+  "Cor": { en: "Color", es: "Color" },
+  "Diminuir saturação": { en: "Decrease saturation", es: "Disminuir saturación" },
+  "Aumentar saturação": { en: "Increase saturation", es: "Aumentar saturación" },
+  "É o mesmo ajuste do Painel de Controle NVIDIA e do VibranceGUI, direto no driver. 50 % é a entrega de fábrica.": {
+    en: "It is the same adjustment as the NVIDIA Control Panel and VibranceGUI, straight in the driver. 50 % is the factory default.",
+    es: "Es el mismo ajuste del Panel de control de NVIDIA y de VibranceGUI, directo en el controlador. 50 % es el ajuste de fábrica.",
+  },
+  "Voltar ao padrão": { en: "Reset to default", es: "Volver al valor predeterminado" },
+  "MONITOR": { en: "MONITOR", es: "MONITOR" },
+  "Não identificado": { en: "Not identified", es: "No identificado" },
+  "Resolução": { en: "Resolution", es: "Resolución" },
+  "Atualização": { en: "Refresh rate", es: "Actualización" },
+  "Profundidade": { en: "Color depth", es: "Profundidad" },
+  "Adaptador": { en: "Adapter", es: "Adaptador" },
+  "{bits} bits": { en: "{bits} bits", es: "{bits} bits" },
+  "Na AMD as configurações do driver ficam num blob fechado do Adrenalin: escrever nele pode quebrar a saída de vídeo. Por isso o painel mostra o plano recomendado, na ordem, em vez de fingir que aplicou. Cada mudança é sua e pode ser desfeita no próprio Adrenalin.": {
+    en: "On AMD the driver settings live in a closed Adrenalin blob: writing to it can break video output. That's why the panel shows the recommended plan, in order, instead of pretending it applied it. Each change is yours and can be undone in Adrenalin itself.",
+    es: "En AMD la configuración del controlador está en un blob cerrado de Adrenalin: escribir en él puede romper la salida de vídeo. Por eso el panel muestra el plan recomendado, en orden, en vez de fingir que lo aplicó. Cada cambio es tuyo y se puede deshacer en el propio Adrenalin.",
+  },
+  "Placa Intel não tem um painel 3D automático equivalente ao da NVIDIA. O plano de FPS fica no Centro de Controladores Intel, que muda de nome conforme a geração da placa.": {
+    en: "Intel cards have no automatic 3D panel equivalent to NVIDIA's. The FPS plan lives in Intel Graphics Command Center, which changes name with the card generation.",
+    es: "Las tarjetas Intel no tienen un panel 3D automático equivalente al de NVIDIA. El plan de FPS está en el Centro de controladores Intel, que cambia de nombre según la generación de la tarjeta.",
+  },
+  "Em placa NVIDIA o painel grava as seis chaves de desempenho direto no driver - é o mesmo lugar onde o Painel de Controle NVIDIA guarda, então você pode conferir lá depois. O valor anterior fica guardado e o Desfazer devolve exatamente o que estava. Em AMD não existe API pública segura, por isso o painel mostra o caminho em vez de escrever no registro do driver.": {
+    en: "On NVIDIA cards the panel writes the six performance keys straight into the driver - it is the same place the NVIDIA Control Panel stores them, so you can check there later. The previous value is saved and Undo restores exactly what was there. On AMD there is no safe public API, so the panel shows the path instead of writing to the driver's registry.",
+    es: "En tarjeta NVIDIA el panel graba las seis claves de rendimiento directo en el controlador - es el mismo lugar donde las guarda el Panel de control de NVIDIA, así que puedes comprobarlo allí después. El valor anterior se guarda y Deshacer devuelve exactamente lo que había. En AMD no existe una API pública segura, por eso el panel muestra el camino en vez de escribir en el registro del controlador.",
+  },
+  "O driver não aceitou o Digital Vibrance": { en: "The driver did not accept Digital Vibrance", es: "El controlador no aceptó el Digital Vibrance" },
+  "O driver não deixou aplicar": { en: "The driver did not allow applying", es: "El controlador no dejó aplicar" },
+
+  // gpu_profile.rs — TARGETS labels/notes e rótulos de valores
+  "Modo de gerenciamento de energia": { en: "Power management mode", es: "Modo de administración de energía" },
+  "Segura o clock alto em vez de reduzir quando a carga cai.": {
+    en: "Holds the clock high instead of dropping it when load falls.",
+    es: "Mantiene el reloj alto en vez de bajarlo cuando baja la carga.",
+  },
+  "Máximo desempenho": { en: "Maximum performance", es: "Máximo rendimiento" },
+  "Adaptativo": { en: "Adaptive", es: "Adaptativo" },
+  "Controlado pelo driver": { en: "Driver controlled", es: "Controlado por el controlador" },
+  "Desempenho consistente": { en: "Consistent performance", es: "Rendimiento consistente" },
+  "Consumo mínimo": { en: "Minimum power", es: "Consumo mínimo" },
+  "Energia ótima": { en: "Optimal power", es: "Energía óptima" },
+  "Otimização em thread": { en: "Threaded optimization", es: "Optimización en subprocesos" },
+  "Deixa o driver dividir o trabalho entre os núcleos da CPU.": {
+    en: "Lets the driver split the work across CPU cores.",
+    es: "Deja que el controlador reparta el trabajo entre los núcleos de la CPU.",
+  },
+  "Ativada": { en: "Enabled", es: "Activada" },
+  "Automático": { en: "Automatic", es: "Automático" },
+  "Desativada": { en: "Disabled", es: "Desactivada" },
+  "Filtragem de textura - Qualidade": { en: "Texture filtering - Quality", es: "Filtrado de texturas - Calidad" },
+  "Troca a fidelidade do mipmapping por quadros por segundo.": {
+    en: "Trades mipmapping fidelity for frames per second.",
+    es: "Cambia la fidelidad del mipmapping por fotogramas por segundo.",
+  },
+  "Qualidade alta": { en: "High quality", es: "Alta calidad" },
+  "Qualidade": { en: "Quality", es: "Calidad" },
+  "Desempenho": { en: "Performance", es: "Rendimiento" },
+  "Cache de sombreadores": { en: "Shader cache", es: "Caché de sombreadores" },
+  "Reaproveita shaders compilados e reduz travada ao entrar num mapa novo.": {
+    en: "Reuses compiled shaders and reduces stutter when entering a new map.",
+    es: "Reutiliza sombreadores compilados y reduce el tirón al entrar en un mapa nuevo.",
+  },
+  "Ligado (driver)": { en: "On (driver)", es: "Activado (controlador)" },
+  "Desligado": { en: "Off", es: "Desactivado" },
+  "Taxa de atualização preferida": { en: "Preferred refresh rate", es: "Frecuencia de actualización preferida" },
+  "Usa o HZ máximo do monitor em vez de cair para 60 Hz.": {
+    en: "Uses the monitor's maximum Hz instead of dropping to 60 Hz.",
+    es: "Usa los Hz máximos del monitor en vez de bajar a 60 Hz.",
+  },
+  "Máxima disponível": { en: "Highest available", es: "Máxima disponible" },
+  "Controle do aplicativo": { en: "Application-controlled", es: "Control de la aplicación" },
+  "Sincronização vertical": { en: "Vertical sync", es: "Sincronización vertical" },
+  "Tira a espera do quadro e reduz o atraso entre mouse e tela.": {
+    en: "Removes frame waiting and reduces mouse-to-screen latency.",
+    es: "Quita la espera del fotograma y reduce el retraso entre ratón y pantalla.",
+  },
+  "Passiva": { en: "Passive", es: "Pasiva" },
+  "Ativada a cada 2 quadros": { en: "On, every 2 frames", es: "Activada cada 2 fotogramas" },
+  "Ativada a cada 3 quadros": { en: "On, every 3 frames", es: "Activada cada 3 fotogramas" },
+  "Ativada a cada 4 quadros": { en: "On, every 4 frames", es: "Activada cada 4 fotogramas" },
+  "Padrão do driver": { en: "Driver default", es: "Valor predeterminado del controlador" },
+  "Valor {value}": { en: "Value {value}", es: "Valor {value}" },
+
+  // gpu_profile.rs — AMD_STEPS
+  "Abra o AMD Software: Adrenalin Edition (Alt + R) e vá em Jogar > Gráficos.": {
+    en: "Open AMD Software: Adrenalin Edition (Alt + R) and go to Gaming > Graphics.",
+    es: "Abre AMD Software: Adrenalin Edition (Alt + R) y ve a Juegos > Gráficos.",
+  },
+  "Em Espera pela Sincronização Vertical, escolha Sempre desativada. Se o monitor tiver FreeSync, ative o FreeSync no monitor e no Adrenalin e limite o FPS 3 abaixo da taxa de atualização.": {
+    en: "Under Wait for Vertical Refresh, choose Always off. If the monitor supports FreeSync, enable FreeSync on the monitor and in Adrenalin and cap FPS 3 below the refresh rate.",
+    es: "En Esperar sincronización vertical, elige Siempre desactivada. Si el monitor tiene FreeSync, activa FreeSync en el monitor y en Adrenalin y limita los FPS 3 por debajo de la frecuencia de actualización.",
+  },
+  "Ative o Radeon Anti-Lag e desative o Radeon Chill e o Radeon Boost.": {
+    en: "Enable Radeon Anti-Lag and disable Radeon Chill and Radeon Boost.",
+    es: "Activa Radeon Anti-Lag y desactiva Radeon Chill y Radeon Boost.",
+  },
+  "Em Filtro anisotrópico use 16x e em Qualidade de filtro de textura escolha Desempenho. Deixe Antialiasing, Morphological AA e Tessellation em Configurações do aplicativo.": {
+    en: "Set Anisotropic Filtering to 16x and Texture Filtering Quality to Performance. Leave Anti-Aliasing, Morphological AA and Tessellation on Application Settings.",
+    es: "En Filtrado anisotrópico usa 16x y en Calidad de filtrado de texturas elige Rendimiento. Deja Antialiasing, Morphological AA y Teselación en Configuración de la aplicación.",
+  },
+  "Ative a Otimização de Formato de Superfície. Desative o Radeon Image Sharpening para o máximo de FPS; se preferir nitidez, use 80%.": {
+    en: "Enable Surface Format Optimization. Disable Radeon Image Sharpening for maximum FPS; if you prefer sharpness, use 80%.",
+    es: "Activa Optimización de formato de superficie. Desactiva Radeon Image Sharpening para los máximos FPS; si prefieres nitidez, usa 80%.",
+  },
+  "Em Desempenho > Sintonização, use Padrão ou Automático, mantenha o limite de energia em 0% e só aplique overclock/undervolt depois de testar estabilidade.": {
+    en: "Under Performance > Tuning, use Default or Automatic, keep the power limit at 0% and only apply overclock/undervolt after testing stability.",
+    es: "En Rendimiento > Ajuste, usa Predeterminado o Automático, mantén el límite de energía en 0% y solo aplica overclock/undervolt después de probar la estabilidad.",
+  },
+  "Em Exibição, confirme a resolução nativa e a maior taxa de atualização do monitor. Se o jogo roda na resolução nativa, desative o Escalonamento de GPU.": {
+    en: "Under Display, confirm the native resolution and the monitor's highest refresh rate. If the game runs at native resolution, disable GPU Scaling.",
+    es: "En Pantalla, confirma la resolución nativa y la frecuencia de actualización más alta del monitor. Si el juego corre en resolución nativa, desactiva Escalado de GPU.",
+  },
+  "No Windows, ative o Modo de Jogo e a Aceleração de GPU por Hardware (HAGS). Em notebook, defina o jogo como Alto desempenho em Configurações > Vídeo > Gráficos.": {
+    en: "In Windows, enable Game Mode and Hardware-Accelerated GPU Scheduling (HAGS). On a laptop, set the game to High performance under Settings > Video > Graphics.",
+    es: "En Windows, activa Modo de juego y Programación de GPU acelerada por hardware (HAGS). En un portátil, define el juego como Alto rendimiento en Configuración > Vídeo > Gráficos.",
+  },
+
+  // gpu_profile.rs — motivos e erros (translateReason cobre " ... (código {code})")
+  "A NVAPI recusou a inicialização (código {code})": { en: "NVAPI refused initialization (code {code})", es: "La NVAPI rechazó la inicialización (código {code})" },
+  "Não foi possível abrir o perfil 3D (código {code})": { en: "Could not open the 3D profile (code {code})", es: "No se pudo abrir el perfil 3D (código {code})" },
+  "O driver não deixou carregar as definições 3D (código {code})": { en: "The driver did not allow loading the 3D settings (code {code})", es: "El controlador no dejó cargar la configuración 3D (código {code})" },
+  "Este driver não tem Configurações Globais (código {code})": { en: "This driver has no Global Settings (code {code})", es: "Este controlador no tiene Configuración global (código {code})" },
+  "O driver recusou a nova definição (código {code})": { en: "The driver refused the new setting (code {code})", es: "El controlador rechazó la nueva definición (código {code})" },
+  "Não foi possível apagar a definição (código {code})": { en: "Could not delete the setting (code {code})", es: "No se pudo borrar la definición (código {code})" },
+  "O driver não salvou o perfil (código {code})": { en: "The driver did not save the profile (code {code})", es: "El controlador no guardó el perfil (código {code})" },
+  "O perfil global veio vazio": { en: "The global profile came back empty", es: "El perfil global vino vacío" },
+  "Em placa AMD o painel mostra o caminho: as chaves do driver ficam num blob fechado.": {
+    en: "On an AMD card the panel shows the path: the driver keys live in a closed blob.",
+    es: "En tarjeta AMD el panel muestra el camino: las claves del controlador están en un blob cerrado.",
+  },
+  "Em placa Intel o painel 3D automático não existe; use o centro de controladores dela.": {
+    en: "On an Intel card there is no automatic 3D panel; use its control center.",
+    es: "En tarjeta Intel no existe el panel 3D automático; usa su centro de controladores.",
+  },
+  "Este PC não tem uma placa NVIDIA detectável para o perfil 3D": {
+    en: "This PC has no detectable NVIDIA card for the 3D profile",
+    es: "Este PC no tiene una tarjeta NVIDIA detectable para el perfil 3D",
+  },
+  "Não foi possível achar a pasta local do usuário": { en: "Could not find the user's local folder", es: "No se pudo encontrar la carpeta local del usuario" },
+  "Não foi possível criar a pasta de segurança do painel": { en: "Could not create the panel's safety folder", es: "No se pudo crear la carpeta de seguridad del panel" },
+  "Não foi possível guardar o backup das configurações 3D": { en: "Could not save the backup of the 3D settings", es: "No se pudo guardar la copia de la configuración 3D" },
+  "Não foi possível ler o perfil 3D": { en: "Could not read the 3D profile", es: "No se pudo leer el perfil 3D" },
+  "O ajuste automático do painel 3D existe só em placa NVIDIA": {
+    en: "The automatic 3D panel tweak only exists on NVIDIA cards",
+    es: "El ajuste automático del panel 3D solo existe en tarjeta NVIDIA",
+  },
+  "Não foi possível aplicar o perfil 3D": { en: "Could not apply the 3D profile", es: "No se pudo aplicar el perfil 3D" },
+  "O painel não alterou nenhuma configuração 3D neste PC": {
+    en: "The panel has not changed any 3D setting on this PC",
+    es: "El panel no ha cambiado ninguna configuración 3D en este PC",
+  },
+  "Não foi possível desfazer o perfil 3D": { en: "Could not undo the 3D profile", es: "No se pudo deshacer el perfil 3D" },
+
+  // nvapi.rs / vibrance.rs / display.rs / native.ts
+  "Digital Vibrance e perfil 3D exigem placa NVIDIA": { en: "Digital Vibrance and the 3D profile require an NVIDIA card", es: "Digital Vibrance y el perfil 3D exigen tarjeta NVIDIA" },
+  "Não foi possível abrir a NVAPI do driver": { en: "Could not open the driver's NVAPI", es: "No se pudo abrir la NVAPI del controlador" },
+  "A NVAPI do driver não expõe nvapi_QueryInterface": { en: "The driver's NVAPI does not expose nvapi_QueryInterface", es: "La NVAPI del controlador no expone nvapi_QueryInterface" },
+  "Digital Vibrance exige placa NVIDIA": { en: "Digital Vibrance requires an NVIDIA card", es: "Digital Vibrance exige tarjeta NVIDIA" },
+  "A NVAPI do driver não pôde ser iniciada": { en: "The driver's NVAPI could not be started", es: "La NVAPI del controlador no pudo iniciarse" },
+  "O driver não expôs o Digital Vibrance desta tela": { en: "The driver did not expose Digital Vibrance for this screen", es: "El controlador no expuso el Digital Vibrance de esta pantalla" },
+  "Não foi possível ler o Digital Vibrance (código {code})": { en: "Could not read Digital Vibrance (code {code})", es: "No se pudo leer el Digital Vibrance (código {code})" },
+  "O driver não aplicou a saturação (código {code})": { en: "The driver did not apply saturation (code {code})", es: "El controlador no aplicó la saturación (código {code})" },
+  "A leitura da saturação não pôde ser terminada": { en: "Reading saturation could not be completed", es: "La lectura de la saturación no pudo terminarse" },
+  "O driver de vídeo recusou o Digital Vibrance desta tela": { en: "The video driver refused Digital Vibrance for this screen", es: "El controlador de vídeo rechazó el Digital Vibrance de esta pantalla" },
+  "A saturação não pôde ser aplicada": { en: "Saturation could not be applied", es: "La saturación no pudo aplicarse" },
+  "Não foi possível ler as configurações de tela": { en: "Could not read the display settings", es: "No se pudo leer la configuración de pantalla" },
+  "Digital Vibrance só existe em placas NVIDIA": { en: "Digital Vibrance only exists on NVIDIA cards", es: "Digital Vibrance solo existe en tarjetas NVIDIA" },
+  "O perfil 3D só existe dentro do app instalado": { en: "The 3D profile only exists inside the installed app", es: "El perfil 3D solo existe dentro de la app instalada" },
+  "Esta ação só executa no aplicativo Windows.": { en: "This action only runs in the Windows app.", es: "Esta acción solo se ejecuta en la aplicación de Windows." },
+};

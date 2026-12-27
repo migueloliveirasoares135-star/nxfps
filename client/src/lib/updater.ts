@@ -1,4 +1,5 @@
 import { isDesktopApp } from "./desktopExecutor";
+import { t } from "@/i18n/core";
 
 export type UpdateInfo = { version: string; notes: string | null; date: string | null };
 
@@ -28,7 +29,7 @@ export async function checkForUpdate(): Promise<UpdateInfo | null> {
 
 /** Baixa, instala (assinatura verificada pelo Tauri) e reinicia o app. */
 export async function installUpdate(onProgress?: (percent: number | null) => void): Promise<void> {
-  if (!pending) throw new Error("Nenhuma atualização pendente");
+  if (!pending) throw new Error(t("Nenhuma atualização pendente"));
   let total = 0;
   let received = 0;
   await pending.downloadAndInstall((event) => {

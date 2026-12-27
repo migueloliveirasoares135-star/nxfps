@@ -1,6 +1,6 @@
 [package]
 name = "nxfps"
-version = "1.0.24"
+version = "1.0.25"
 description = "NXFPS Windows optimization client"
 authors = ["NXFPS"]
 edition = "2021"

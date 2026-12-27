@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { isDesktopApp } from "@/lib/desktopExecutor";
 import { clearLicense, saveLicense, validateStoredLicense, type StoredLicense } from "@/lib/license";
 import { trpc } from "@/lib/trpc";
+import { useI18n } from "@/i18n/core";
 
 type LicenseState = { status: "loading" | "valid" | "invalid"; license: StoredLicense | null };
 
@@ -16,6 +17,7 @@ const LicenseContext = createContext<LicenseContextValue | null>(null);
 const REJECTED_CODES = ["NOT_FOUND", "REVOKED", "EXPIRED", "HWID_MISMATCH", "RESET_REQUIRED"];
 
 export function LicenseProvider({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
   const [state, setState] = useState<LicenseState>({ status: "loading", license: null });
   const activate = trpc.license.activate.useMutation();
   const revalidated = useRef(false);
@@ -48,12 +50,12 @@ export function LicenseProvider({ children }: { children: ReactNode }) {
           await refresh();
         } else if (REJECTED_CODES.includes(result.code)) {
           clearLicense();
-          toast.error("Licença não é mais válida", { description: "Ative uma nova key para continuar." });
+          toast.error(t("Licença não é mais válida"), { description: t("Ative uma nova key para continuar.") });
           await refresh();
         }
       },
     });
-  }, [state, activate, refresh]);
+  }, [state, activate, refresh, t]);
 
   return <LicenseContext.Provider value={{ ...state, refresh }}>{children}</LicenseContext.Provider>;
 }

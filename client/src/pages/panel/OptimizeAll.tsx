@@ -24,39 +24,44 @@ import {
   subscribeOptimize,
 } from "./optimizeRun";
 import HealthCard from "./HealthCard";
+import { translateBackend } from "@/i18n/backend";
+import { useI18n, type TranslationParams } from "@/i18n/core";
 
-function buildBlueprint(count: number) {
+type Translate = (text: string, params?: TranslationParams) => string;
+
+function buildBlueprint(count: number, t: Translate) {
   return [
     {
       key: "scan",
-      label: "Ler o PC",
-      detail: "Processador, vídeo, memória e disco",
+      label: t("Ler o PC"),
+      detail: t("Processador, vídeo, memória e disco"),
     },
     {
       key: "gpu",
-      label: "Ajustar o painel da placa",
-      detail:
-        "NVIDIA aplica sozinho; AMD e Intel recebem os ajustes de GPU do Windows",
+      label: t("Ajustar o painel da placa"),
+      detail: t(
+        "NVIDIA aplica sozinho; AMD e Intel recebem os ajustes de GPU do Windows"
+      ),
     },
     {
       key: "clean",
-      label: "Limpar temporários",
-      detail: "Só o que é descartável do seu usuário",
+      label: t("Limpar temporários"),
+      detail: t("Só o que é descartável do seu usuário"),
     },
     {
       key: "services",
-      label: "Acender serviços parados",
-      detail: "Executa como administrador uma vez",
+      label: t("Acender serviços parados"),
+      detail: t("Executa como administrador uma vez"),
     },
     {
       key: "optimize",
-      label: `Aplicar ${count} ajustes aprovados`,
-      detail: "Executa como administrador, com backup antes",
+      label: t("Aplicar {count} ajustes aprovados", { count }),
+      detail: t("Executa como administrador, com backup antes"),
     },
     {
       key: "fivem",
-      label: "Medir cache do FiveM",
-      detail: "Mostra o tamanho, não apaga",
+      label: t("Medir cache do FiveM"),
+      detail: t("Mostra o tamanho, não apaga"),
     },
   ];
 }
@@ -66,6 +71,7 @@ export default function OptimizeAll({
 }: {
   onNotify: (title: string, body: string) => void;
 }) {
+  const { t, lang } = useI18n();
   const snapshot = useSyncExternalStore(subscribeOptimize, getOptimizeSnapshot);
   const state = snapshot.steps;
   const lines = snapshot.lines;
@@ -90,7 +96,7 @@ export default function OptimizeAll({
   }, []);
 
   const idsCount = bulkIdsFor(vendor).length;
-  const blueprint = buildBlueprint(idsCount);
+  const blueprint = buildBlueprint(idsCount, t);
 
   const finishedCount = blueprint.filter(
     step => state[step.key] === "done"
@@ -109,25 +115,35 @@ export default function OptimizeAll({
     try {
       const restored = await undoOptimizations(backupDir);
       if (restored > 0) {
-        toast.success("Backup reimportado", {
-          description: `${restored} chave(s) de registro voltaram ao estado anterior.`,
+        toast.success(t("Backup reimportado"), {
+          description: t(
+            "{restored} chave(s) de registro voltaram ao estado anterior.",
+            { restored }
+          ),
         });
         appendOptimizeLine(
-          `Desfazer: ${restored} chave(s) reimportadas de ${backupDir}.`
+          t("Desfazer: {restored} chave(s) reimportadas de {dir}.", {
+            restored,
+            dir: backupDir,
+          })
         );
-        onNotify("Otimizações desfeitas", `${restored} chave(s) restauradas.`);
+        onNotify(
+          t("Otimizações desfeitas"),
+          t("{restored} chave(s) restauradas.", { restored })
+        );
       } else {
-        toast.info("Nada foi reimportado", {
-          description:
-            "Você não autorizou o administrador do Windows ou o backup já tinha sido usado.",
+        toast.info(t("Nada foi reimportado"), {
+          description: t(
+            "Você não autorizou o administrador do Windows ou o backup já tinha sido usado."
+          ),
         });
       }
     } catch (error) {
-      toast.error("Não deu para desfazer", {
+      toast.error(t("Não deu para desfazer"), {
         description:
           error instanceof Error
-            ? error.message
-            : "A pasta de backup não existe mais neste PC.",
+            ? translateBackend(error.message, lang, t)
+            : t("A pasta de backup não existe mais neste PC."),
       });
     } finally {
       setUndoBusy(false);
@@ -141,11 +157,13 @@ export default function OptimizeAll({
           <Zap size={21} />
         </div>
         <div>
-          <div className="client-kicker">UMA PASSADA SÓ</div>
-          <h2>Otimiza tudo</h2>
+          <div className="client-kicker">{t("UMA PASSADA SÓ")}</div>
+          <h2>{t("Otimiza tudo")}</h2>
           <p>
-            Diagnóstico, painel da placa, temporários, serviços e os {idsCount}{" "}
-            ajustes revisados em sequência.
+            {t(
+              "Diagnóstico, painel da placa, temporários, serviços e os {count} ajustes revisados em sequência.",
+              { count: idsCount }
+            )}
           </p>
         </div>
         <button
@@ -158,7 +176,11 @@ export default function OptimizeAll({
           ) : (
             <ChevronRight size={17} />
           )}{" "}
-          {running ? "Rodando" : done ? "Rodar de novo" : "Rodar agora"}
+          {running
+            ? t("Rodando")
+            : done
+              ? t("Rodar de novo")
+              : t("Rodar agora")}
         </button>
       </div>
 
@@ -168,11 +190,18 @@ export default function OptimizeAll({
             <Check size={18} />
           </span>
           <div>
-            <strong>Otimização completa</strong>
+            <strong>{t("Otimização completa")}</strong>
             <small>
-              {finishedCount} de {blueprint.length} etapas concluídas
-              {skippedCount ? ` · ${skippedCount} sem ação neste PC` : ""}. O
-              relatório da rodada está logo abaixo.
+              {t(
+                "{finished} de {total} etapas concluídas{skipped}. O relatório da rodada está logo abaixo.",
+                {
+                  finished: finishedCount,
+                  total: blueprint.length,
+                  skipped: skippedCount
+                    ? ` · ${t("{count} sem ação neste PC", { count: skippedCount })}`
+                    : "",
+                }
+              )}
             </small>
           </div>
         </div>
@@ -217,7 +246,7 @@ export default function OptimizeAll({
       {backupDir && (
         <div className="optimize-all-undo">
           <div>
-            <strong>Última rodada guardada</strong>
+            <strong>{t("Última rodada guardada")}</strong>
             <small>{backupDir}</small>
           </div>
           <button onClick={() => setConfirm("undo")} disabled={undoBusy}>
@@ -226,50 +255,62 @@ export default function OptimizeAll({
             ) : (
               <Undo2 size={13} />
             )}{" "}
-            {undoBusy ? "Desfazendo" : "Desfazer registro"}
+            {undoBusy ? t("Desfazendo") : t("Desfazer registro")}
           </button>
         </div>
       )}
       {done && (
         <p className="optimize-all-note">
-          {CLEANUP_GROUPS.length} grupos de limpeza existem; esta passada usou{" "}
-          {AUTO_CLEAN.length} deles e deixou lixeira e C:\Windows\Temp para você
-          decidir na página de limpeza. Os outros{" "}
-          {optimizationManifest.length - idsCount} arquivos do inventário seguem
-          bloqueados.
+          {t(
+            "{groups} grupos de limpeza existem; esta passada usou {used} deles e deixou lixeira e C:\\Windows\\Temp para você decidir na página de limpeza. Os outros {others} arquivos do inventário seguem bloqueados.",
+            {
+              groups: CLEANUP_GROUPS.length,
+              used: AUTO_CLEAN.length,
+              others: optimizationManifest.length - idsCount,
+            }
+          )}
         </p>
       )}
 
       <PanelConfirm
         open={confirm === "run"}
-        kicker="UMA PASSADA SÓ"
-        title="Deixar o PC no máximo?"
+        kicker={t("UMA PASSADA SÓ")}
+        title={t("Deixar o PC no máximo?")}
         description={
           <>
-            Vou ler o PC, ajustar o painel da placa, limpar os temporários do
-            seu usuário, reativar os serviços parados, aplicar os {idsCount}{" "}
-            ajustes revisados (aparência, input lag, debloat, remoção de IA,
-            svchost por RAM, SSD/HDD e plano de energia) e medir o cache do
-            FiveM. Tudo roda como administrador uma vez, com o seu Sim no
-            Windows.
+            {t(
+              "Vou ler o PC, ajustar o painel da placa, limpar os temporários do seu usuário, reativar os serviços parados, aplicar os {count} ajustes revisados (aparência, input lag, debloat, remoção de IA, svchost por RAM, SSD/HDD e plano de energia) e medir o cache do FiveM. Tudo roda como administrador uma vez, com o seu Sim no Windows.",
+              { count: idsCount }
+            )}
             <AdminRunHint />
           </>
         }
         points={[
-          "O painel NVIDIA é aplicado sozinho; na AMD o passo a passo do Adrenalin fica na aba Placa de vídeo.",
-          "Agendamento de GPU por hardware e prioridade MMCSS entram em qualquer placa (AMD, NVIDIA ou Intel).",
-          "Só os temporários do seu usuário são apagados.",
-          "Cada chave de registro é exportada para backup antes de escrever.",
-          "Debloat e remoção de IA rodam uma vez; apps removidos voltam pela Microsoft Store.",
-          "O cache do FiveM é medido, nunca apagado por esta passada.",
+          t(
+            "O painel NVIDIA é aplicado sozinho; na AMD o passo a passo do Adrenalin fica na aba Display."
+          ),
+          t(
+            "Agendamento de GPU por hardware e prioridade MMCSS entram em qualquer placa (AMD, NVIDIA ou Intel)."
+          ),
+          t("Só os temporários do seu usuário são apagados."),
+          t("Cada chave de registro é exportada para backup antes de escrever."),
+          t(
+            "Debloat e remoção de IA rodam uma vez; apps removidos voltam pela Microsoft Store."
+          ),
+          t(
+            "O cache do FiveM é medido, nunca apagado por esta passada."
+          ),
         ]}
         footnote={
           <>
-            Se algo não entrar, o relatório mostra exatamente o que falhou. O
-            botão <strong>Desfazer registro</strong> reimporta o backup depois.
+            {t(
+              "Se algo não entrar, o relatório mostra exatamente o que falhou. O botão"
+            )}{" "}
+            <strong>{t("Desfazer registro")}</strong>{" "}
+            {t("reimporta o backup depois.")}
           </>
         }
-        confirmLabel="Começar agora"
+        confirmLabel={t("Começar agora")}
         onCancel={() => setConfirm(null)}
         onConfirm={() => {
           setConfirm(null);
@@ -280,22 +321,30 @@ export default function OptimizeAll({
       <PanelConfirm
         open={confirm === "undo"}
         tone="undo"
-        kicker="DESFAZER A ÚLTIMA RODADA"
-        title="Voltar o registro ao que era antes?"
+        kicker={t("DESFAZER A ÚLTIMA RODADA")}
+        title={t("Voltar o registro ao que era antes?")}
         description={
           <>
-            O backup guardado em <code>{backupDir}</code> será reimportado. As
-            chaves de registro voltam exatamente ao valor da passada anterior.
+            {t("O backup guardado em")} <code>{backupDir}</code>{" "}
+            {t(
+              "será reimportado. As chaves de registro voltam exatamente ao valor da passada anterior."
+            )}
           </>
         }
         points={[
-          "Reimporta cada chave de registro exportada no backup.",
-          "Ajustes que não escrevem registro, como a limpeza de DNS, não voltam sozinhos.",
-          "A limpeza dos arquivos temporários não é desfeita por este botão.",
+          t("Reimporta cada chave de registro exportada no backup."),
+          t(
+            "Ajustes que não escrevem registro, como a limpeza de DNS, não voltam sozinhos."
+          ),
+          t(
+            "A limpeza dos arquivos temporários não é desfeita por este botão."
+          ),
         ]}
-        footnote="O NXFPS vai reimportar o backup como administrador. Quando o Windows pedir permissão, clique em Sim."
-        confirmLabel="Desfazer agora"
-        cancelLabel="Manter como está"
+        footnote={t(
+          "O NXFPS vai reimportar o backup como administrador. Quando o Windows pedir permissão, clique em Sim."
+        )}
+        confirmLabel={t("Desfazer agora")}
+        cancelLabel={t("Manter como está")}
         onCancel={() => setConfirm(null)}
         onConfirm={() => {
           setConfirm(null);

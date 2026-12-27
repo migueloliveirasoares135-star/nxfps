@@ -15,6 +15,10 @@ import {
   repairServices,
 } from "@/lib/native";
 import type { ServiceRow } from "@/lib/native";
+import { translateBackend } from "@/i18n/backend";
+import { useI18n, type TranslationParams } from "@/i18n/core";
+
+type Translate = (text: string, params?: TranslationParams) => string;
 
 const stateLabel: Record<string, string> = {
   Running: "Executando",
@@ -22,21 +26,31 @@ const stateLabel: Record<string, string> = {
   Absent: "Não existe",
 };
 
-function outcome(row: ServiceRow): { text: string; tone: string } {
+function outcome(
+  row: ServiceRow,
+  t: Translate
+): { text: string; tone: string } {
   if (row.result === "seen") {
     if (row.before === "Running")
-      return { text: "Já estava ativo", tone: "ok" };
+      return { text: t("Já estava ativo"), tone: "ok" };
     if (row.before === "Absent")
-      return { text: "Sem solução: serviço não está no Windows", tone: "off" };
-    return { text: "Precisa ser ativado", tone: "warn" };
+      return {
+        text: t("Sem solução: serviço não está no Windows"),
+        tone: "off",
+      };
+    return { text: t("Precisa ser ativado"), tone: "warn" };
   }
-  if (row.result === "started") return { text: "Ativado agora", tone: "ok" };
+  if (row.result === "started")
+    return { text: t("Ativado agora"), tone: "ok" };
   if (row.result === "already-running")
-    return { text: "Já estava ativo", tone: "ok" };
+    return { text: t("Já estava ativo"), tone: "ok" };
   if (row.result === "absent")
-    return { text: "Sem solução: não existe neste Windows", tone: "off" };
+    return {
+      text: t("Sem solução: não existe neste Windows"),
+      tone: "off",
+    };
   return {
-    text: "Sem solução: o Windows recusou a inicialização",
+    text: t("Sem solução: o Windows recusou a inicialização"),
     tone: "off",
   };
 }
@@ -46,6 +60,7 @@ export default function ServicesPage({
 }: {
   onNotify: (title: string, body: string) => void;
 }) {
+  const { t, lang } = useI18n();
   const [rows, setRows] = useState<ServiceRow[]>(
     peekServices()?.services ?? []
   );
@@ -56,7 +71,7 @@ export default function ServicesPage({
     setLoading(true);
     readServices()
       .then(report => setRows(report.services))
-      .catch(() => toast.error("Não foi possível ler os serviços do Windows"))
+      .catch(() => toast.error(t("Não foi possível ler os serviços do Windows")))
       .finally(() => setLoading(false));
   };
 
@@ -72,8 +87,8 @@ export default function ServicesPage({
     try {
       const report = await repairServices();
       if (report.canceled) {
-        toast.info("Autorização cancelada", {
-          description: "Sem o sim do Windows, nenhum serviço é ativado.",
+        toast.info(t("Autorização cancelada"), {
+          description: t("Sem o sim do Windows, nenhum serviço é ativado."),
         });
       } else {
         setRows(report.services);
@@ -83,19 +98,20 @@ export default function ServicesPage({
         const stuck = report.services.filter(
           row => row.result === "failed" || row.result === "absent"
         ).length;
-        toast.success(`${fixed} serviço(s) ativado(s)`, {
+        toast.success(t("{fixed} serviço(s) ativado(s)", { fixed }), {
           description: stuck
-            ? `${stuck} sem solução.`
-            : "Todos os que dava para acender foram acendidos.",
+            ? t("{stuck} sem solução.", { stuck })
+            : t("Todos os que dava para acender foram acendidos."),
         });
         onNotify(
-          "Serviços revisados",
-          `${fixed} ativados, ${stuck} sem solução.`
+          t("Serviços revisados"),
+          t("{fixed} ativados, {stuck} sem solução.", { fixed, stuck })
         );
       }
     } catch (error) {
-      toast.error("A revisão falhou", {
-        description: error instanceof Error ? error.message : undefined,
+      toast.error(t("A revisão falhou"), {
+        description:
+          error instanceof Error ? translateBackend(error.message, lang, t) : undefined,
       });
     } finally {
       setRepairing(false);
@@ -106,37 +122,48 @@ export default function ServicesPage({
     <div className="client-content module-content">
       <section className="module-heading">
         <div>
-          <div className="client-kicker">SERVIÇOS DO WINDOWS</div>
+          <div className="client-kicker">{t("SERVIÇOS DO WINDOWS")}</div>
           <h1>
-            Serviços do sistema<span>.</span>
+            {t("Serviços do sistema")}
+            <span>.</span>
           </h1>
           <p>
-            Veja o que está desligado e reacenda só o que faz falta para jogar.
+            {t(
+              "Veja o que está desligado e reacenda só o que faz falta para jogar."
+            )}
           </p>
         </div>
         <span className="module-status">
-          <i /> {running.length} de {rows.length} ativos
+          <i />{" "}
+          {t("{running} de {total} ativos", {
+            running: running.length,
+            total: rows.length,
+          })}
         </span>
       </section>
 
       <section className="client-card services-card">
         <div className="client-card-header">
           <div>
-            <div className="client-kicker">STATUS</div>
+            <div className="client-kicker">{t("STATUS")}</div>
             <h2>
-              {stopped.length ? `${stopped.length} parado(s)` : "Tudo rodando"}
+              {stopped.length
+                ? t("{count} parado(s)", { count: stopped.length })
+                : t("Tudo rodando")}
             </h2>
             <p>
               {nativeAvailable
-                ? "O NXFPS executa como administrador uma vez; o Windows só pede o seu Sim."
-                : "Preview web: lista de demonstração."}
+                ? t(
+                    "O NXFPS executa como administrador uma vez; o Windows só pede o seu Sim."
+                  )
+                : t("Preview web: lista de demonstração.")}
             </p>
           </div>
           <Activity size={19} />
         </div>
         <div className="services-list">
           {rows.map(row => {
-            const result = outcome(row);
+            const result = outcome(row, t);
             return (
               <div className={`service-row ${result.tone}`} key={row.name}>
                 <div className="service-state">
@@ -145,7 +172,7 @@ export default function ServicesPage({
                 <div className="service-info">
                   <strong>{row.displayName || row.name}</strong>
                   <small>
-                    {row.name} · {stateLabel[row.before] ?? row.before}
+                    {row.name} · {t(stateLabel[row.before] ?? row.before)}
                   </small>
                 </div>
                 <div className="service-result">
@@ -162,7 +189,9 @@ export default function ServicesPage({
             );
           })}
           {loading && !rows.length && (
-            <div className="services-loading">Lendo os serviços…</div>
+            <div className="services-loading">
+              {t("Lendo os serviços…")}
+            </div>
           )}
         </div>
         <div className="services-footer">
@@ -174,13 +203,13 @@ export default function ServicesPage({
             >
               <Power size={15} />{" "}
               {repairing
-                ? "Executando como administrador…"
-                : `Ativar os ${stopped.length} parados`}
+                ? t("Executando como administrador…")
+                : t("Ativar os {count} parados", { count: stopped.length })}
             </button>
           ) : (
             <span className="services-clear">
               <CheckCircle2 size={14} />{" "}
-              {loading ? "Lendo os serviços…" : "Nenhum serviço parado"}
+              {loading ? t("Lendo os serviços…") : t("Nenhum serviço parado")}
             </span>
           )}
           <button
@@ -189,7 +218,7 @@ export default function ServicesPage({
             disabled={loading || repairing}
           >
             <RefreshCw className={loading ? "spin" : undefined} size={14} />{" "}
-            Atualizar lista
+            {t("Atualizar lista")}
           </button>
         </div>
       </section>
@@ -197,10 +226,9 @@ export default function ServicesPage({
       <div className="module-tip">
         <ShieldCheck size={15} />
         <span>
-          Fica de fora o instalador de monitoramento (Sysmon) que o script
-          antigo baixava da internet: ele precisa ser baixado, é reversível só
-          por desinstalação e manda eventos para o log do Windows. Nada aqui
-          baixa arquivo de internet.
+          {t(
+            "Fica de fora o instalador de monitoramento (Sysmon) que o script antigo baixava da internet: ele precisa ser baixado, é reversível só por desinstalação e manda eventos para o log do Windows. Nada aqui baixa arquivo de internet."
+          )}
         </span>
       </div>
     </div>

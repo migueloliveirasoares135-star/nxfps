@@ -107,7 +107,8 @@ describe("scoreTuning", () => {
     });
     const svchost = result.checks.find(check => check.id === "svchost");
     expect(svchost?.ratio).toBe(0);
-    expect(svchost?.hint).toContain("16 GB");
+    expect(svchost?.hint).toContain("{ramGb}");
+    expect(svchost?.hintParams?.ramGb).toBe(16);
   });
 
   it("serviço parado dá crédito parcial", () => {

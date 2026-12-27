@@ -14,6 +14,8 @@ import {
   writeStartupApp,
 } from "@/lib/native";
 import type { StartupApp } from "@/lib/native";
+import { translateBackend } from "@/i18n/backend";
+import { useI18n } from "@/i18n/core";
 
 const locationLabel: Record<string, string> = {
   user: "Só para você",
@@ -36,6 +38,7 @@ export default function StartupPage({
 }: {
   onNotify: (title: string, body: string) => void;
 }) {
+  const { t, lang, locale } = useI18n();
   const [apps, setApps] = useState<StartupApp[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -47,11 +50,11 @@ export default function StartupPage({
     readStartupApps()
       .then(report => setApps(report.apps))
       .catch(reason => {
-        const detail =
+        setError(
           reason instanceof Error
             ? reason.message
-            : "Não foi possível ler os aplicativos de inicialização";
-        setError(detail);
+            : "Não foi possível ler os aplicativos de inicialização"
+        );
       })
       .finally(() => setLoading(false));
   };
@@ -63,9 +66,9 @@ export default function StartupPage({
       [...apps].sort(
         (left, right) =>
           Number(right.enabled) - Number(left.enabled) ||
-          left.name.localeCompare(right.name, "pt-BR")
+          left.name.localeCompare(right.name, locale)
       ),
-    [apps]
+    [apps, locale]
   );
   const activeCount = apps.filter(app => app.enabled).length;
   const disabledCount = apps.length - activeCount;
@@ -77,15 +80,16 @@ export default function StartupPage({
     try {
       const result = await writeStartupApp(app.id, wanted);
       if (result.canceled) {
-        toast.info("Autorização cancelada", {
-          description: "Sem o sim do Windows, nada foi alterado.",
+        toast.info(t("Autorização cancelada"), {
+          description: t("Sem o sim do Windows, nada foi alterado."),
         });
         return;
       }
       if (!result.ok) {
-        toast.error("O Windows não deixou alterar este aplicativo", {
-          description:
-            "Nada foi mudado. Tente de novo ou use o Gerenciador de Tarefas.",
+        toast.error(t("O Windows não deixou alterar este aplicativo"), {
+          description: t(
+            "Nada foi mudado. Tente de novo ou use o Gerenciador de Tarefas."
+          ),
         });
         return;
       }
@@ -95,25 +99,28 @@ export default function StartupPage({
         )
       );
       if (wanted) {
-        toast.success(`${app.name} reativado`, {
-          description: "Ele voltou a abrir junto com o PC.",
+        toast.success(t("{name} reativado", { name: app.name }), {
+          description: t("Ele voltou a abrir junto com o PC."),
         });
         onNotify(
-          "Inicialização alterada",
-          `${app.name} volta a abrir junto com o PC.`
+          t("Inicialização alterada"),
+          t("{name} volta a abrir junto com o PC.", { name: app.name })
         );
       } else {
-        toast.success(`${app.name} desativado`, {
-          description: "Ele não abre mais sozinho quando o PC liga.",
+        toast.success(t("{name} desativado", { name: app.name }), {
+          description: t("Ele não abre mais sozinho quando o PC liga."),
         });
         onNotify(
-          "Inicialização alterada",
-          `${app.name} não abre mais junto com o PC.`
+          t("Inicialização alterada"),
+          t("{name} não abre mais junto com o PC.", { name: app.name })
         );
       }
     } catch (reason) {
-      toast.error("Não foi possível alterar a inicialização", {
-        description: reason instanceof Error ? reason.message : undefined,
+      toast.error(t("Não foi possível alterar a inicialização"), {
+        description:
+          reason instanceof Error
+            ? translateBackend(reason.message, lang, t)
+            : undefined,
       });
     } finally {
       setBusyId(null);
@@ -124,39 +131,49 @@ export default function StartupPage({
     <div className="client-content module-content">
       <section className="module-heading">
         <div>
-          <div className="client-kicker">INICIALIZAÇÃO DO WINDOWS</div>
+          <div className="client-kicker">{t("INICIALIZAÇÃO DO WINDOWS")}</div>
           <h1>
-            Aplicativos de inicialização<span>.</span>
+            {t("Aplicativos de inicialização")}
+            <span>.</span>
           </h1>
-          <p>Desative o que você quer que não abra junto com o PC.</p>
+          <p>
+            {t("Desative o que você quer que não abra junto com o PC.")}
+          </p>
         </div>
         <span className="module-status">
           <i />{" "}
           {loading
-            ? "Lendo o que abre junto…"
-            : `${activeCount} de ${apps.length} ativos`}
+            ? t("Lendo o que abre junto…")
+            : t("{active} de {total} ativos", {
+                active: activeCount,
+                total: apps.length,
+              })}
         </span>
       </section>
 
       <section className="client-card startup-card">
         <div className="client-card-header">
           <div>
-            <div className="client-kicker">ABREM JUNTO COM O WINDOWS</div>
+            <div className="client-kicker">
+              {t("ABREM JUNTO COM O WINDOWS")}
+            </div>
             <h2>
               {error
-                ? "Não deu para ler a lista"
+                ? t("Não deu para ler a lista")
                 : loading && !apps.length
-                  ? "Lendo a lista…"
+                  ? t("Lendo a lista…")
                   : !apps.length
-                    ? "Nenhum aplicativo encontrado"
+                    ? t("Nenhum aplicativo encontrado")
                     : disabledCount
-                      ? `${disabledCount} desativado(s)`
-                      : "Todos ativos"}
+                      ? t("{count} desativado(s)", { count: disabledCount })
+                      : t("Todos ativos")}
             </h2>
             <p>
               {nativeAvailable
-                ? "O botão Desativar usa o mesmo controle do Gerenciador de Tarefas. Nada é desinstalado."
-                : "Preview web: lista de demonstração."}
+                ? t(
+                    "O botão Desativar usa o mesmo controle do Gerenciador de Tarefas. Nada é desinstalado."
+                  )
+                : t("Preview web: lista de demonstração.")}
             </p>
           </div>
           <Rocket size={19} />
@@ -165,7 +182,7 @@ export default function StartupPage({
         {error ? (
           <div className="startup-error">
             <AlertTriangle size={15} />
-            <span>{error}</span>
+            <span>{translateBackend(error, lang, t)}</span>
           </div>
         ) : (
           <div className="startup-list">
@@ -178,8 +195,8 @@ export default function StartupPage({
                 <div className="startup-info">
                   <strong>{app.name}</strong>
                   <small title={app.command}>
-                    {locationLabel[app.location] ?? app.location}
-                    {app.requiresAdmin ? " · pede administrador" : ""}
+                    {t(locationLabel[app.location] ?? app.location)}
+                    {app.requiresAdmin ? ` · ${t("pede administrador")}` : ""}
                     {" · "}
                     {commandLabel(app.command)}
                   </small>
@@ -189,7 +206,9 @@ export default function StartupPage({
                   onClick={() => void toggle(app)}
                   disabled={busyId !== null || loading}
                   aria-label={
-                    app.enabled ? `Desativar ${app.name}` : `Ativar ${app.name}`
+                    app.enabled
+                      ? t("Desativar {name}", { name: app.name })
+                      : t("Ativar {name}", { name: app.name })
                   }
                 >
                   {busyId === app.id ? (
@@ -199,23 +218,23 @@ export default function StartupPage({
                   )}
                   <span>
                     {busyId === app.id
-                      ? "Salvando…"
+                      ? t("Salvando…")
                       : app.enabled
-                        ? "Desativar"
-                        : "Ativar"}
+                        ? t("Desativar")
+                        : t("Ativar")}
                   </span>
                 </button>
               </div>
             ))}
             {loading && !sorted.length && (
               <div className="startup-loading">
-                Lendo o que abre junto com o Windows…
+                {t("Lendo o que abre junto com o Windows…")}
               </div>
             )}
             {!loading && !sorted.length && !error && (
               <div className="startup-empty">
-                <CheckCircle2 size={15} /> Nenhum aplicativo marcado para abrir
-                sozinho.
+                <CheckCircle2 size={15} />{" "}
+                {t("Nenhum aplicativo marcado para abrir sozinho.")}
               </div>
             )}
           </div>
@@ -228,11 +247,13 @@ export default function StartupPage({
             disabled={loading || busyId !== null}
           >
             <RefreshCw className={loading ? "spin" : undefined} size={14} />{" "}
-            Atualizar lista
+            {t("Atualizar lista")}
           </button>
           <span className="startup-note">
-            <ShieldCheck size={13} /> Desligar aqui não desinstala nada: o
-            aplicativo só deixa de abrir sozinho.
+            <ShieldCheck size={13} />{" "}
+            {t(
+              "Desligar aqui não desinstala nada: o aplicativo só deixa de abrir sozinho."
+            )}
           </span>
         </div>
       </section>
@@ -240,10 +261,9 @@ export default function StartupPage({
       <div className="module-tip">
         <ShieldCheck size={15} />
         <span>
-          A lista mostra os programas registrados para abrir junto com o
-          Windows. O ajuste pode ser desfeito a qualquer momento pelo botão
-          Ativar. Itens de todos os usuários pedem autorização de administrador
-          do Windows.
+          {t(
+            "A lista mostra os programas registrados para abrir junto com o Windows. O ajuste pode ser desfeito a qualquer momento pelo botão Ativar. Itens de todos os usuários pedem autorização de administrador do Windows."
+          )}
         </span>
       </div>
     </div>

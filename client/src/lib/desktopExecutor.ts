@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { ADMIN_RUN_DETAIL, ADMIN_RUN_TITLE, withAdminRun } from "./adminRun";
+import { t } from "@/i18n/core";
 
 export type OptimizationPlan = {
   id: string;
@@ -40,7 +41,7 @@ export function isDesktopApp() {
 const onlyDesktop = () => {
   if (!isDesktopApp())
     throw new Error(
-      "O executor fica disponível somente no aplicativo Windows."
+      t("O executor fica disponível somente no aplicativo Windows.")
     );
 };
 

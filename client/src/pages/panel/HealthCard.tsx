@@ -1,17 +1,27 @@
 import { Activity, Check, Loader, Minus } from "lucide-react";
 import type { HealthSnapshot } from "./optimizeRun";
+import { useI18n, type Language } from "@/i18n/core";
 
-function checkedLabel(checkedAt?: number) {
+type Translate = (
+  text: string,
+  params?: Record<string, string | number>
+) => string;
+
+function checkedLabel(checkedAt: number | undefined, t: Translate, lang: Language) {
   if (!checkedAt) return "";
   const date = new Date(checkedAt);
-  const time = new Intl.DateTimeFormat("pt-BR", {
+  const locale = lang === "en" ? "en-US" : lang === "es" ? "es-ES" : "pt-BR";
+  const time = new Intl.DateTimeFormat(locale, {
     hour: "2-digit",
     minute: "2-digit",
   }).format(date);
   const sameDay = date.toDateString() === new Date().toDateString();
   return sameDay
-    ? `Conferido hoje, ${time}`
-    : `Conferido em ${new Intl.DateTimeFormat("pt-BR").format(date)}, ${time}`;
+    ? t("Conferido hoje, {time}", { time })
+    : t("Conferido em {date}, {time}", {
+        date: new Intl.DateTimeFormat(locale).format(date),
+        time,
+      });
 }
 
 export default function HealthCard({
@@ -23,6 +33,7 @@ export default function HealthCard({
   running: boolean;
   onCheck: () => void;
 }) {
+  const { t, lang } = useI18n();
   const current = health.after ?? health.before;
   const compare =
     health.before && health.after && health.before.score !== health.after.score
@@ -34,11 +45,11 @@ export default function HealthCard({
     : 0;
 
   return (
-    <section className="optimize-health" aria-label="Saúde do PC">
+    <section className="optimize-health" aria-label={t("Saúde do PC")}>
       <div className="optimize-health-top">
         <div>
-          <div className="client-kicker">CONFERÊNCIA</div>
-          <h2>Saúde do PC</h2>
+          <div className="client-kicker">{t("CONFERÊNCIA")}</div>
+          <h2>{t("Saúde do PC")}</h2>
         </div>
         <button
           className="optimize-health-check"
@@ -51,14 +62,15 @@ export default function HealthCard({
           ) : (
             <Activity size={13} />
           )}
-          {health.busy ? "Conferindo" : "Conferir estado"}
+          {health.busy ? t("Conferindo") : t("Conferir estado")}
         </button>
       </div>
 
       {!current ? (
         <p className="optimize-health-empty">
-          A próxima rodada mede o PC antes e depois. Você também pode conferir o
-          estado agora.
+          {t(
+            "A próxima rodada mede o PC antes e depois. Você também pode conferir o estado agora."
+          )}
         </p>
       ) : (
         <>
@@ -70,22 +82,26 @@ export default function HealthCard({
             {compare ? (
               <>
                 <div className="optimize-health-score old">
-                  <span>ANTES</span>
+                  <span>{t("ANTES")}</span>
                   <strong>{compare.score}</strong>
                 </div>
                 <span className="optimize-health-arrow">→</span>
                 <div className="optimize-health-score new">
-                  <span>DEPOIS</span>
+                  <span>{t("DEPOIS")}</span>
                   <strong>{current.score}</strong>
                 </div>
                 <span className="optimize-health-delta">
-                  {delta > 0 ? `+${delta}` : delta} pontos
+                  {t("{points} pontos", {
+                    points: delta > 0 ? `+${delta}` : delta,
+                  })}
                 </span>
               </>
             ) : (
               <div className="optimize-health-score new">
                 <span>
-                  {running && !health.after ? "ANTES DA RODADA" : "AGORA"}
+                  {running && !health.after
+                    ? t("ANTES DA RODADA")
+                    : t("AGORA")}
                 </span>
                 <strong>{current.score}</strong>
               </div>
@@ -110,10 +126,11 @@ export default function HealthCard({
                 : check.ratio >= 1
                   ? "ok"
                   : "pend";
+              const translatedHint = t(check.hint, check.hintParams);
               const hint =
                 check.id === "svchost" && changed && check.ratio >= 1
-                  ? `${check.hint} · vale após reiniciar`
-                  : check.hint;
+                  ? `${translatedHint} · ${t("vale após reiniciar")}`
+                  : translatedHint;
               return (
                 <li className={status} key={check.id}>
                   <span className="optimize-health-mark">
@@ -124,13 +141,22 @@ export default function HealthCard({
                     )}
                   </span>
                   <div className="optimize-health-name">
-                    <strong>{check.label}</strong>
+                    <strong>{t(check.label)}</strong>
                     <small>{hint}</small>
                   </div>
                   <div className="optimize-health-value">
-                    {changed && previous && <s>{previous.value}</s>}
+                    {changed && previous && (
+                      <s>
+                        {t(
+                          previous.valueKey ?? previous.value,
+                          previous.valueParams
+                        )}
+                      </s>
+                    )}
                     {changed && <i>→</i>}
-                    <b>{check.value}</b>
+                    <b>
+                      {t(check.valueKey ?? check.value, check.valueParams)}
+                    </b>
                   </div>
                 </li>
               );
@@ -138,14 +164,17 @@ export default function HealthCard({
           </ul>
 
           <div className="optimize-health-foot">
-            <span>Nota de ajustes, não é teste de FPS.</span>
+            <span>{t("Nota de ajustes, não é teste de FPS.")}</span>
             <span>·</span>
             <span>
               {outside === 0
-                ? "Tudo o que o painel confere está em dia."
-                : `${outside} ${outside === 1 ? "item" : "itens"} fora do lugar.`}
+                ? t("Tudo o que o painel confere está em dia.")
+                : t("{count} {unit} fora do lugar.", {
+                    count: outside,
+                    unit: outside === 1 ? t("item") : t("itens"),
+                  })}
             </span>
-            <time>{checkedLabel(health.checkedAt)}</time>
+            <time>{checkedLabel(health.checkedAt, t, lang)}</time>
           </div>
         </>
       )}

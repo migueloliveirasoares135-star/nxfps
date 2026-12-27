@@ -29,6 +29,8 @@ import {
   eraseFiveMCache,
 } from "@/lib/native";
 import type { FiveMInfo } from "@/lib/native";
+import { translateBackend } from "@/i18n/backend";
+import { useI18n } from "@/i18n/core";
 
 const labels: Record<string, string> = {
   cache: "Cache de recursos dos servidores",
@@ -66,6 +68,7 @@ export default function GamesPage({
 }: {
   onNotify: (title: string, body: string) => void;
 }) {
+  const { t, lang } = useI18n();
   // Começa do último resultado: reabrir a página não pode mostrar "não encontrado" enquanto
   // o Windows ainda está contando os arquivos de cache.
   const [info, setInfo] = useState<FiveMInfo | null>(peekFiveM);
@@ -87,9 +90,10 @@ export default function GamesPage({
       .then(setInfo)
       .catch(() => {
         setInfo(null);
-        toast.error("Não foi possível procurar o FiveM", {
-          description:
-            "O painel pediu a lista de pastas ao Windows e ele não respondeu. Tente de novo em um instante.",
+        toast.error(t("Não foi possível procurar o FiveM"), {
+          description: t(
+            "O painel pediu a lista de pastas ao Windows e ele não respondeu. Tente de novo em um instante."
+          ),
         });
       })
       .finally(() => {
@@ -104,17 +108,19 @@ export default function GamesPage({
     setBusy(id);
     try {
       const result = await eraseFiveMCache(id);
-      toast.success("Cache limpo", {
-        description: `${formatBytes(result.freedBytes)} liberados.`,
+      const freed = formatBytes(result.freedBytes);
+      toast.success(t("Cache limpo"), {
+        description: t("{size} liberados.", { size: freed }),
       });
       onNotify(
-        "Cache do FiveM limpo",
-        `${formatBytes(result.freedBytes)} liberados.`
+        t("Cache do FiveM limpo"),
+        t("{size} liberados.", { size: freed })
       );
       reload();
     } catch (error) {
-      toast.error("Não deu para limpar", {
-        description: error instanceof Error ? error.message : undefined,
+      toast.error(t("Não deu para limpar"), {
+        description:
+          error instanceof Error ? translateBackend(error.message, lang, t) : undefined,
       });
     } finally {
       // O reload acima já marcou "probe": só limpa o estado se ainda for desta pasta.
@@ -127,15 +133,20 @@ export default function GamesPage({
     try {
       await openFiveM(withAddress);
       toast.success(
-        withAddress ? `Abrindo o FiveM em ${withAddress}` : "Abrindo o FiveM"
+        withAddress
+          ? t("Abrindo o FiveM em {address}", { address: withAddress })
+          : t("Abrindo o FiveM")
       );
       onNotify(
-        "FiveM iniciado",
-        withAddress ? `Conectando em ${withAddress}` : "Aberto pelo painel."
+        t("FiveM iniciado"),
+        withAddress
+          ? t("Conectando em {address}", { address: withAddress })
+          : t("Aberto pelo painel.")
       );
     } catch (error) {
-      toast.error("FiveM não abriu", {
-        description: error instanceof Error ? error.message : undefined,
+      toast.error(t("FiveM não abriu"), {
+        description:
+          error instanceof Error ? translateBackend(error.message, lang, t) : undefined,
       });
     } finally {
       setBusy("");
@@ -151,9 +162,10 @@ export default function GamesPage({
       );
       setFivemRun(result);
       if (result.canceled) {
-        toast.info("Nada foi aplicado", {
-          description:
-            "Você não autorizou o administrador do Windows, então as chaves não foram liberadas.",
+        toast.info(t("Nada foi aplicado"), {
+          description: t(
+            "Você não autorizou o administrador do Windows, então as chaves não foram liberadas."
+          ),
         });
         return;
       }
@@ -162,21 +174,28 @@ export default function GamesPage({
         setFivemBackupDir(result.backupDir);
       }
       const good = result.results.filter(row => row.ok).length;
-      toast.success("Otimizações FiveM aplicadas", {
-        description: `${good} de ${fivemOptimizations.length} ajustes aplicados${
-          result.backedUp ? ` · ${result.backedUp} chave(s) no backup` : ""
-        }.`,
+      toast.success(t("Otimizações FiveM aplicadas"), {
+        description: t("{good} de {total} ajustes aplicados{backup}.", {
+          good,
+          total: fivemOptimizations.length,
+          backup: result.backedUp
+            ? ` · ${t("{count} chave(s) no backup", { count: result.backedUp })}`
+            : "",
+        }),
       });
       onNotify(
-        "Otimizações FiveM aplicadas",
-        `${good} de ${fivemOptimizations.length} ajustes de prioridade e Game DVR.`
+        t("Otimizações FiveM aplicadas"),
+        t("{good} de {total} ajustes de prioridade e Game DVR.", {
+          good,
+          total: fivemOptimizations.length,
+        })
       );
     } catch (error) {
-      toast.error("Não deu para aplicar no FiveM", {
+      toast.error(t("Não deu para aplicar no FiveM"), {
         description:
           error instanceof Error
-            ? error.message
-            : "O executor recusou a rodada antes de rodar.",
+            ? translateBackend(error.message, lang, t)
+            : t("O executor recusou a rodada antes de rodar."),
       });
     } finally {
       setFivemOptBusy(false);
@@ -189,25 +208,28 @@ export default function GamesPage({
     try {
       const restored = await undoOptimizations(fivemBackupDir);
       if (restored > 0) {
-        toast.success("Backup do FiveM reimportado", {
-          description: `${restored} chave(s) voltaram ao valor anterior.`,
+        toast.success(t("Backup do FiveM reimportado"), {
+          description: t("{count} chave(s) voltaram ao valor anterior.", {
+            count: restored,
+          }),
         });
         onNotify(
-          "Otimizações FiveM desfeitas",
-          `${restored} chave(s) restauradas.`
+          t("Otimizações FiveM desfeitas"),
+          t("{count} chave(s) restauradas.", { count: restored })
         );
       } else {
-        toast.info("Nada foi reimportado", {
-          description:
-            "Você não autorizou o administrador do Windows ou o backup já tinha sido usado.",
+        toast.info(t("Nada foi reimportado"), {
+          description: t(
+            "Você não autorizou o administrador do Windows ou o backup já tinha sido usado."
+          ),
         });
       }
     } catch (error) {
-      toast.error("Não deu para desfazer", {
+      toast.error(t("Não deu para desfazer"), {
         description:
           error instanceof Error
-            ? error.message
-            : "A pasta de backup não existe mais neste PC.",
+            ? translateBackend(error.message, lang, t)
+            : t("A pasta de backup não existe mais neste PC."),
       });
     } finally {
       setFivemUndoBusy(false);
@@ -221,13 +243,15 @@ export default function GamesPage({
     <div className="client-content module-content">
       <section className="module-heading">
         <div>
-          <div className="client-kicker">JOGOS / FIVEM</div>
+          <div className="client-kicker">{t("JOGOS / FIVEM")}</div>
           <h1>
-            Configurar jogos<span>.</span>
+            {t("Configurar jogos")}
+            <span>.</span>
           </h1>
           <p>
-            Abrir o FiveM pelo painel e limpar os caches que travam o login dos
-            servidores.
+            {t(
+              "Abrir o FiveM pelo painel e limpar os caches que travam o login dos servidores."
+            )}
           </p>
         </div>
         <button
@@ -239,7 +263,7 @@ export default function GamesPage({
             className={busy === "probe" ? "spin" : undefined}
             size={15}
           />{" "}
-          {busy === "probe" ? "Procurando…" : "Procurar de novo"}
+          {busy === "probe" ? t("Procurando…") : t("Procurar de novo")}
         </button>
       </section>
 
@@ -247,11 +271,16 @@ export default function GamesPage({
         <section className="client-card fivem-probing">
           <RefreshCw className="spin" size={19} />
           <div>
-            <strong>Procurando o FiveM</strong>
+            <strong>{t("Procurando o FiveM")}</strong>
             <small>
-              Lendo{" "}
-              {nativeAvailable ? "AppData\\Local\\FiveM" : "a pasta de dados"} e
-              contando os arquivos de cache. Pode levar alguns segundos.
+              {t(
+                "Lendo {path} e contando os arquivos de cache. Pode levar alguns segundos.",
+                {
+                  path: nativeAvailable
+                    ? "AppData\\Local\\FiveM"
+                    : t("a pasta de dados"),
+                }
+              )}
             </small>
           </div>
         </section>
@@ -261,15 +290,17 @@ export default function GamesPage({
         <section className="client-card fivem-missing">
           <Gamepad2 size={20} />
           <div>
-            <strong>FiveM não foi encontrado</strong>
+            <strong>{t("FiveM não foi encontrado")}</strong>
             <small>
               {nativeAvailable
-                ? "Abra o FiveM pelo menos uma vez para ele criar a pasta de dados. O painel procura em AppData\\Local\\FiveM."
-                : "No aplicativo Windows esta tela acha o FiveM instalado."}
+                ? t(
+                    "Abra o FiveM pelo menos uma vez para ele criar a pasta de dados. O painel procura em AppData\\Local\\FiveM."
+                  )
+                : t("No aplicativo Windows esta tela acha o FiveM instalado.")}
             </small>
           </div>
           <button className="analysis-run" onClick={reload}>
-            <RefreshCw size={14} /> Procurar de novo
+            <RefreshCw size={14} /> {t("Procurar de novo")}
           </button>
         </section>
       )}
@@ -279,9 +310,11 @@ export default function GamesPage({
           <div className="client-card games-launch">
             <div className="client-card-header">
               <div>
-                <div className="client-kicker">INICIAR</div>
-                <h2>Abrir o FiveM</h2>
-                <p>Use o painel no lugar do atalho da área de trabalho.</p>
+                <div className="client-kicker">{t("INICIAR")}</div>
+                <h2>{t("Abrir o FiveM")}</h2>
+                <p>
+                  {t("Use o painel no lugar do atalho da área de trabalho.")}
+                </p>
               </div>
               <Gamepad2 size={19} />
             </div>
@@ -291,11 +324,11 @@ export default function GamesPage({
               disabled={busy === "launch"}
             >
               <Play size={16} />{" "}
-              {busy === "launch" ? "Abrindo…" : "Abrir FiveM"}
+              {busy === "launch" ? t("Abrindo…") : t("Abrir FiveM")}
             </button>
             <div className="games-connect">
               <label>
-                Conectar direto a um servidor
+                {t("Conectar direto a um servidor")}
                 <input
                   value={address}
                   onChange={event => setAddress(event.target.value.trim())}
@@ -307,12 +340,12 @@ export default function GamesPage({
                 onClick={() => void launch(address)}
                 disabled={!address || busy === "launch"}
               >
-                Conectar
+                {t("Conectar")}
               </button>
             </div>
             <div className="info-lines">
               <span>
-                Instalado em{" "}
+                {t("Instalado em")}{" "}
                 <strong className="path-value">{info?.exePath || "—"}</strong>
               </span>
             </div>
@@ -321,9 +354,17 @@ export default function GamesPage({
           <div className="client-card games-cache">
             <div className="client-card-header">
               <div>
-                <div className="client-kicker">CACHE</div>
-                <h2>{formatBytes(info?.cacheBytes)} ocupados</h2>
-                <p>Limpar resolve “servidor não carrega” e avatar travado.</p>
+                <div className="client-kicker">{t("CACHE")}</div>
+                <h2>
+                  {t("{size} ocupados", {
+                    size: formatBytes(info?.cacheBytes),
+                  })}
+                </h2>
+                <p>
+                  {t(
+                    "Limpar resolve “servidor não carrega” e avatar travado."
+                  )}
+                </p>
               </div>
               <HardDriveDownload size={19} />
             </div>
@@ -331,9 +372,12 @@ export default function GamesPage({
               {(info?.caches ?? []).map(item => (
                 <div className="games-cache-row" key={item.name}>
                   <div>
-                    <strong>{labels[item.name] ?? item.name}</strong>
+                    <strong>{t(labels[item.name] ?? item.name)}</strong>
                     <small>
-                      {item.files} arquivos · {formatBytes(item.bytes)}
+                      {t("{files} arquivos · {size}", {
+                        files: item.files,
+                        size: formatBytes(item.bytes),
+                      })}
                     </small>
                   </div>
                   <button
@@ -341,7 +385,7 @@ export default function GamesPage({
                     disabled={busy === item.name || item.files === 0}
                   >
                     <Trash2 size={14} />{" "}
-                    {busy === item.name ? "Limpando" : "Limpar"}
+                    {busy === item.name ? t("Limpando") : t("Limpar")}
                   </button>
                 </div>
               ))}
@@ -351,12 +395,17 @@ export default function GamesPage({
               onClick={() => void clearCache("all")}
               disabled={busy !== "" || cleanable.length === 0}
             >
-              <Trash2 size={15} /> Limpar tudo ({formatBytes(info?.cacheBytes)})
+              <Trash2 size={15} />{" "}
+              {t("Limpar tudo ({size})", {
+                size: formatBytes(info?.cacheBytes),
+              })}
             </button>
             <div className="games-cache-note">
               <span>
-                “{labels["server-cache-priv"]}” guarda o token dos servidores:
-                ao limpar, você precisa entrar de novo em cada um.
+                {t(
+                  "“{label}” guarda o token dos servidores: ao limpar, você precisa entrar de novo em cada um.",
+                  { label: t(labels["server-cache-priv"]) }
+                )}
               </span>
             </div>
           </div>
@@ -367,11 +416,12 @@ export default function GamesPage({
                 <Rocket size={21} />
               </div>
               <div>
-                <div className="client-kicker">FIVEM +FPS</div>
-                <h2>Otimizações do FiveM</h2>
+                <div className="client-kicker">{t("FIVEM +FPS")}</div>
+                <h2>{t("Otimizações do FiveM")}</h2>
                 <p>
-                  Prioridade alta no processo e Game DVR desligado para o FiveM,
-                  com backup antes de escrever no registro.
+                  {t(
+                    "Prioridade alta no processo e Game DVR desligado para o FiveM, com backup antes de escrever no registro."
+                  )}
                 </p>
               </div>
               <button
@@ -384,14 +434,16 @@ export default function GamesPage({
                 ) : (
                   <Rocket size={16} />
                 )}{" "}
-                {fivemOptBusy ? "Aplicando" : "Aplicar agora"}
+                {fivemOptBusy ? t("Aplicando") : t("Aplicar agora")}
               </button>
             </div>
 
             {!nativeAvailable && (
               <p className="optimize-all-note">
-                Os {fivemOptimizations.length} ajustes do FiveM ficam para o
-                aplicativo Windows — no Preview nada é aplicado.
+                {t(
+                  "Os {count} ajustes do FiveM ficam para o aplicativo Windows — no Preview nada é aplicado.",
+                  { count: fivemOptimizations.length }
+                )}
               </p>
             )}
 
@@ -401,7 +453,7 @@ export default function GamesPage({
                   <Check size={14} />
                   <div>
                     <strong>{item.name}</strong>
-                    <small>{item.detail}</small>
+                    <small>{t(item.detail)}</small>
                   </div>
                 </div>
               ))}
@@ -418,13 +470,17 @@ export default function GamesPage({
                 </span>
                 <div>
                   <strong>
-                    {fivemRun.results.filter(row => row.ok).length} de{" "}
-                    {fivemRun.results.length} ajustes aplicados
+                    {t("{applied} de {total} ajustes aplicados", {
+                      applied: fivemRun.results.filter(row => row.ok).length,
+                      total: fivemRun.results.length,
+                    })}
                   </strong>
                   <small>
                     {fivemRun.results.some(row => !row.ok)
-                      ? "O motivo de cada falha está na lista abaixo."
-                      : "Prioridade do FiveM e Game DVR configurados pelo painel."}
+                      ? t("O motivo de cada falha está na lista abaixo.")
+                      : t(
+                          "Prioridade do FiveM e Game DVR configurados pelo painel."
+                        )}
                   </small>
                 </div>
               </div>
@@ -435,7 +491,7 @@ export default function GamesPage({
                 {fivemRun.results.map(row => (
                   <li key={row.id}>
                     {row.ok ? <Check size={12} /> : <AlertTriangle size={12} />}{" "}
-                    <strong>{row.name}</strong>: {row.detail}
+                    <strong>{row.name}</strong>: {t(row.detail)}
                   </li>
                 ))}
               </ul>
@@ -444,7 +500,7 @@ export default function GamesPage({
             {fivemBackupDir && (
               <div className="optimize-all-undo">
                 <div>
-                  <strong>Última rodada do FiveM guardada</strong>
+                  <strong>{t("Última rodada do FiveM guardada")}</strong>
                   <small>{fivemBackupDir}</small>
                 </div>
                 <button
@@ -456,31 +512,38 @@ export default function GamesPage({
                   ) : (
                     <Undo2 size={13} />
                   )}{" "}
-                  {fivemUndoBusy ? "Desfazendo" : "Desfazer registro"}
+                  {fivemUndoBusy ? t("Desfazendo") : t("Desfazer registro")}
                 </button>
               </div>
             )}
 
             <PanelConfirm
               open={fivemConfirm}
-              kicker="FIVEM +FPS"
-              title="Aplicar as otimizações do FiveM agora?"
+              kicker={t("FIVEM +FPS")}
+              title={t("Aplicar as otimizações do FiveM agora?")}
               description={
                 <>
-                  Vou aplicar {fivemOptimizations.length} ajustes revisados do
-                  FiveM como administrador do Windows uma vez; as chaves de
-                  registro são exportadas antes de mudar.
+                  {t(
+                    "Vou aplicar {count} ajustes revisados do FiveM como administrador do Windows uma vez; as chaves de registro são exportadas antes de mudar.",
+                    { count: fivemOptimizations.length }
+                  )}
                   <AdminRunHint />
                 </>
               }
               points={[
-                "Prioridade alta para o processo do FiveM enquanto ele estiver aberto.",
-                "Game DVR desligado e prioridade do FiveM ajustada no registro.",
-                "Nada apaga arquivo nem mexe nos gráficos do jogo.",
-                "O botão Desfazer registro reimporta o backup desta rodada.",
+                t(
+                  "Prioridade alta para o processo do FiveM enquanto ele estiver aberto."
+                ),
+                t(
+                  "Game DVR desligado e prioridade do FiveM ajustada no registro."
+                ),
+                t("Nada apaga arquivo nem mexe nos gráficos do jogo."),
+                t("O botão Desfazer registro reimporta o backup desta rodada."),
               ]}
-              footnote="O script de prioridade só tem efeito com o FiveM aberto; o ajuste de registro vale para as próximas vezes."
-              confirmLabel="Aplicar agora"
+              footnote={t(
+                "O script de prioridade só tem efeito com o FiveM aberto; o ajuste de registro vale para as próximas vezes."
+              )}
+              confirmLabel={t("Aplicar agora")}
               onCancel={() => setFivemConfirm(false)}
               onConfirm={() => {
                 setFivemConfirm(false);
@@ -494,9 +557,9 @@ export default function GamesPage({
       <div className="module-tip">
         <Gamepad2 size={15} />
         <span>
-          Limpar cache não apaga suas configs, screenshots nem histórico de
-          servidor. Só os arquivos baixados dos servidores voltam a ser
-          baixados.
+          {t(
+            "Limpar cache não apaga suas configs, screenshots nem histórico de servidor. Só os arquivos baixados dos servidores voltam a ser baixados."
+          )}
         </span>
       </div>
     </div>

@@ -62,6 +62,7 @@ import UpdatePanel from "@/components/UpdatePanel";
 import UpdateChip from "@/components/UpdateChip";
 import PanelConfirm from "@/components/PanelConfirm";
 import AdminRunBanner, { AdminRunHint } from "@/components/AdminRunNotice";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 import NxfpsIntro from "@/components/NxfpsIntro";
 import { checkForUpdate, getAppVersion, installUpdate } from "@/lib/updater";
 import { clearLicense } from "@/lib/license";
@@ -78,6 +79,8 @@ import {
   writeAutostart,
 } from "@/lib/native";
 import type { SystemInfo } from "@/lib/native";
+import { useI18n } from "@/i18n/core";
+import { translateBackend } from "@/i18n/backend";
 import CleanupPage from "./panel/CleanupPage";
 import UsageRings from "./panel/UsageRings";
 import DisplayPage from "./panel/DisplayPage";
@@ -89,6 +92,7 @@ import OptimizeAll from "./panel/OptimizeAll";
 import InputLagPack from "./panel/InputLagPack";
 import { getOptimizeSnapshot, subscribeOptimize } from "./panel/optimizeRun";
 
+// Os rótulos são as chaves em português: o ID interno da aba continua o mesmo em qualquer idioma.
 const navItems = [
   { label: "Início", icon: Laptop },
   { label: "Otimização", icon: Zap },
@@ -122,15 +126,16 @@ const inventoryCategories = [
   ...Array.from(new Set(optimizationManifest.map(item => item.category))),
 ];
 
-function formatDate(value: string | null | undefined) {
+function formatDate(value: string | null | undefined, locale: string) {
   const time = value ? Date.parse(value) : Number.NaN;
   return Number.isNaN(time)
     ? "—"
-    : new Intl.DateTimeFormat("pt-BR").format(new Date(time));
+    : new Intl.DateTimeFormat(locale).format(new Date(time));
 }
 
 export default function ClientPanel() {
   useDragScroll();
+  const { t, lang, locale } = useI18n();
   const optimize = useSyncExternalStore(subscribeOptimize, getOptimizeSnapshot);
   const { license, refresh } = useLicense();
   const logoutLock = trpc.license.logoutKey.useMutation();
@@ -212,7 +217,7 @@ export default function ClientPanel() {
   );
 
   const pushNote = (title: string, body: string) => {
-    const at = new Intl.DateTimeFormat("pt-BR", {
+    const at = new Intl.DateTimeFormat(locale, {
       hour: "2-digit",
       minute: "2-digit",
     }).format(new Date());
@@ -245,20 +250,25 @@ export default function ClientPanel() {
       .then(update => {
         if (!update) return;
         pushNote(
-          "Atualização disponível",
-          `Versão v${update.version} pronta para instalar.`
+          t("Atualização disponível"),
+          t("Versão v{version} pronta para instalar.", {
+            version: update.version,
+          })
         );
-        toast.info(`Nova versão disponível: v${update.version}`, {
-          duration: 15000,
-          action: {
-            label: "Atualizar",
-            onClick: () => {
-              void installUpdate().catch(() =>
-                toast.error("Falha ao instalar a atualização")
-              );
+        toast.info(
+          t("Nova versão disponível: v{version}", { version: update.version }),
+          {
+            duration: 15000,
+            action: {
+              label: t("Atualizar"),
+              onClick: () => {
+                void installUpdate().catch(() =>
+                  toast.error(t("Falha ao instalar a atualização"))
+                );
+              },
             },
-          },
-        });
+          }
+        );
       })
       .catch(() => undefined);
   }, []);
@@ -292,17 +302,17 @@ export default function ClientPanel() {
     try {
       const plan = await prepareOptimization(selectedOptimization.id);
       toast.info(
-        plan.executionAllowed ? "Arquivo conferido" : "Ajuste bloqueado",
+        plan.executionAllowed ? t("Arquivo conferido") : t("Ajuste bloqueado"),
         {
-          description: `${plan.message} (hash ${plan.sha256.slice(0, 12)}…)`,
+          description: `${translateBackend(plan.message, lang, t)} (hash ${plan.sha256.slice(0, 12)}…)`,
         }
       );
     } catch (error) {
-      toast.info("Disponível no aplicativo Windows", {
+      toast.info(t("Disponível no aplicativo Windows"), {
         description:
           error instanceof Error
-            ? error.message
-            : "O executor ainda não está disponível no Preview web.",
+            ? translateBackend(error.message, lang, t)
+            : t("O executor ainda não está disponível no Preview web."),
       });
     }
   };
@@ -319,14 +329,22 @@ export default function ClientPanel() {
         row?.detail ?? "O Windows não respondeu nada desta otimização.";
       setApplyResult({ name: selected.name, ok: Boolean(row?.ok), detail });
       if (row?.ok) {
-        toast.success("Ajuste aplicado", {
+        toast.success(t("Ajuste aplicado"), {
           description: run.backupDir
-            ? `${run.backedUp} chave(s) salvas em ${run.backupDir}`
-            : "Este arquivo não escreve chaves de registro.",
+            ? t("{count} chave(s) salvas em {dir}", {
+                count: run.backedUp,
+                dir: run.backupDir,
+              })
+            : t("Este arquivo não escreve chaves de registro."),
         });
-        pushNote("Otimização aplicada", `${selected.name}: ${detail}`);
+        pushNote(
+          t("Otimização aplicada"),
+          `${selected.name}: ${translateBackend(detail, lang, t)}`
+        );
       } else {
-        toast.error("Não deu para aplicar", { description: detail });
+        toast.error(t("Não deu para aplicar"), {
+          description: translateBackend(detail, lang, t),
+        });
       }
     } catch (error) {
       const detail =
@@ -336,9 +354,9 @@ export default function ClientPanel() {
       setApplyResult({ name: selected.name, ok: false, detail });
       toast.error(
         isDesktopApp()
-          ? "Executor recusou"
-          : "Disponível no aplicativo Windows",
-        { description: detail }
+          ? t("Executor recusou")
+          : t("Disponível no aplicativo Windows"),
+        { description: translateBackend(detail, lang, t) }
       );
     } finally {
       setApplyBusy(false);
@@ -365,15 +383,18 @@ export default function ClientPanel() {
     setIsAnalyzing(false);
     setAnalyzed(true);
     pushNote(
-      "Análise concluída",
+      t("Análise concluída"),
       nextInfo
-        ? `${nextInfo.cpuName} · ${Math.round(nextInfo.ramTotalMb / 1024)} GB`
-        : "Sistema online."
+        ? t("{cpu} · {ram} GB de RAM", {
+            cpu: nextInfo.cpuName,
+            ram: Math.round(nextInfo.ramTotalMb / 1024),
+          })
+        : t("Sistema online.")
     );
-    toast.success("Análise concluída", {
+    toast.success(t("Análise concluída"), {
       description: nextInfo
-        ? `${nextInfo.cpuName} lido direto do Windows.`
-        : "Nenhum risco crítico encontrado.",
+        ? t("{cpu} lido direto do Windows.", { cpu: nextInfo.cpuName })
+        : t("Nenhum risco crítico encontrado."),
     });
     // Deixa a confirmação aparecer por um instante e entra na Otimização com a transição da aba.
     await new Promise(resolve => window.setTimeout(resolve, 650));
@@ -382,8 +403,8 @@ export default function ClientPanel() {
 
   /** Abre o Discord do suporte; se o comando nativo falhar, cai no link direto. */
   const talkToSupport = async () => {
-    toast.info("Abrindo o Discord NXFPS", {
-      description: "Entrou no servidor? Abra um ticket em #abrir-ticket.",
+    toast.info(t("Abrindo o Discord NXFPS"), {
+      description: t("Entrou no servidor? Abra um ticket em #abrir-ticket."),
     });
     try {
       await openSupport();
@@ -405,9 +426,10 @@ export default function ClientPanel() {
             clearLicense();
             void refresh();
             setConfirmExit(false);
-            toast.success("Saída concluída", {
-              description:
-                "A key ficou bloqueada para login, mesmo neste PC. Para entrar de novo, peça o reset do HWID ao suporte.",
+            toast.success(t("Saída concluída"), {
+              description: t(
+                "A key ficou bloqueada para login, mesmo neste PC. Para entrar de novo, peça o reset do HWID ao suporte."
+              ),
             });
             return;
           }
@@ -415,22 +437,25 @@ export default function ClientPanel() {
             clearLicense();
             void refresh();
             setConfirmExit(false);
-            toast.info("Licença já não estava válida", {
-              description: "O painel voltou para a tela de ativação.",
+            toast.info(t("Licença já não estava válida"), {
+              description: t("O painel voltou para a tela de ativação."),
             });
             return;
           }
-          toast.error("Não deu para sair da key", {
+          toast.error(t("Não deu para sair da key"), {
             description:
               result.code === "HWID_MISMATCH"
-                ? "Esta key está vinculada a outro HWID no servidor. Fale com o suporte."
-                : "O serviço de licenças não respondeu. Tente de novo.",
+                ? t(
+                    "Esta key está vinculada a outro HWID no servidor. Fale com o suporte."
+                  )
+                : t("O serviço de licenças não respondeu. Tente de novo."),
           });
         },
         onError: () => {
-          toast.error("Não deu para sair da key", {
-            description:
-              "Sem conexão com o serviço de licenças. Verifique sua internet e tente de novo.",
+          toast.error(t("Não deu para sair da key"), {
+            description: t(
+              "Sem conexão com o serviço de licenças. Verifique sua internet e tente de novo."
+            ),
           });
         },
         onSettled: () => setExitingKey(false),
@@ -446,12 +471,15 @@ export default function ClientPanel() {
       setAutostart(next);
       toast.success(
         next
-          ? "O NXFPS inicia com o Windows"
-          : "O NXFPS não inicia mais com o Windows"
+          ? t("O NXFPS inicia com o Windows")
+          : t("O NXFPS não inicia mais com o Windows")
       );
     } catch (error) {
-      toast.error("Não foi possível mudar a inicialização", {
-        description: error instanceof Error ? error.message : "Tente de novo.",
+      toast.error(t("Não foi possível mudar a inicialização"), {
+        description:
+          error instanceof Error
+            ? translateBackend(error.message, lang, t)
+            : t("Tente de novo."),
       });
     } finally {
       setAutoBusy(false);
@@ -464,8 +492,8 @@ export default function ClientPanel() {
     window.localStorage.setItem(AUTO_UPDATE_KEY, next ? "on" : "off");
     toast.success(
       next
-        ? "Vou procurar novas versões ao abrir"
-        : "Não vou mais procurar versões ao abrir"
+        ? t("Vou procurar novas versões ao abrir")
+        : t("Não vou mais procurar versões ao abrir")
     );
   };
 
@@ -475,32 +503,36 @@ export default function ClientPanel() {
     try {
       const result = await createRestorePoint();
       if (result.created) {
-        toast.success("Ponto de restauração criado", {
-          description: "Dá para voltar atrás se alguma otimização der errado.",
+        toast.success(t("Ponto de restauração criado"), {
+          description: t(
+            "Dá para voltar atrás se alguma otimização der errado."
+          ),
         });
         pushNote(
-          "Ponto de restauração criado",
-          "O Windows guardou o estado atual do sistema."
+          t("Ponto de restauração criado"),
+          t("O Windows guardou o estado atual do sistema.")
         );
       } else if (result.canceled) {
-        toast.info("Você dispensou a janela do Windows", {
-          description: "Sem a confirmação não dá para criar o ponto.",
+        toast.info(t("Você dispensou a janela do Windows"), {
+          description: t("Sem a confirmação não dá para criar o ponto."),
         });
       } else if (result.detail === "protection") {
-        toast.error("Proteção do sistema está desligada", {
-          description: "Ative o System Restore no disco C: e tente de novo.",
+        toast.error(t("Proteção do sistema está desligada"), {
+          description: t(
+            "Ative o System Restore no disco C: e tente de novo."
+          ),
         });
       } else {
-        toast.error("O Windows não criou o ponto", {
-          description: "Abra o NXFPS como administrador e tente outra vez.",
+        toast.error(t("O Windows não criou o ponto"), {
+          description: t("Abra o NXFPS como administrador e tente outra vez."),
         });
       }
     } catch (error) {
-      toast.error("Não foi possível criar o ponto", {
+      toast.error(t("Não foi possível criar o ponto"), {
         description:
           error instanceof Error
-            ? error.message
-            : "Esta ação só executa no aplicativo Windows.",
+            ? translateBackend(error.message, lang, t)
+            : t("Esta ação só executa no aplicativo Windows."),
       });
     } finally {
       setRestoreBusy(false);
@@ -511,16 +543,17 @@ export default function ClientPanel() {
     <div className="client-content activation-content">
       <section className="activation-heading">
         <div>
-          <div className="client-kicker">LICENÇA / ATIVAÇÃO</div>
+          <div className="client-kicker">{t("LICENÇA / ATIVAÇÃO")}</div>
           <h1>
-            Sua licença<span>.</span>
+            {t("Sua licença")}
+            <span>.</span>
           </h1>
-          <p>O que está vinculado a este computador agora.</p>
+          <p>{t("O que está vinculado a este computador agora.")}</p>
         </div>
         <div className="activation-device">
           <ShieldCheck size={18} />
           <span>
-            <strong>Dispositivo protegido</strong>
+            <strong>{t("Dispositivo protegido")}</strong>
             <small>HWID: {license?.hwid.slice(0, 12)}…</small>
           </span>
         </div>
@@ -532,47 +565,55 @@ export default function ClientPanel() {
               <KeyRound size={25} />
             </div>
             <div>
-              <div className="client-kicker">KEY ATIVA</div>
+              <div className="client-kicker">{t("KEY ATIVA")}</div>
               <h2>{license?.key}</h2>
               <p>
-                Ativada neste computador em{" "}
-                {formatDate(license?.activatedAt ?? null)}.
+                {t("Ativada neste computador em {date}.", {
+                  date: formatDate(license?.activatedAt ?? null, locale),
+                })}
               </p>
             </div>
           </div>
           <div className="activation-status-line">
-            <span>Plano</span>
+            <span>{t("Plano")}</span>
             <strong>NXFPS {license?.plan}</strong>
           </div>
           <div className="activation-status-line">
-            <span>Válida até</span>
+            <span>{t("Válida até")}</span>
             <strong>
-              {license?.expiresAt ? formatDate(license.expiresAt) : "Lifetime"}
+              {license?.expiresAt
+                ? formatDate(license.expiresAt, locale)
+                : t("Vitalício")}
             </strong>
           </div>
           <div className="activation-status-line">
-            <span>Dispositivo</span>
+            <span>{t("Dispositivo")}</span>
             <strong className="license-hwid">{license?.hwid}</strong>
           </div>
           <div className="activation-benefits">
             <span>
-              <Check size={14} /> Acesso completo ao painel de otimização
+              <Check size={14} /> {t("Acesso completo ao painel de otimização")}
             </span>
             <span>
-              <Check size={14} /> Atualizações automáticas e suporte prioritário
+              <Check size={14} />{" "}
+              {t("Atualizações automáticas e suporte prioritário")}
             </span>
             <span>
-              <Check size={14} /> Uso exclusivo no seu dispositivo (HWID)
+              <Check size={14} />{" "}
+              {t("Uso exclusivo no seu dispositivo (HWID)")}
             </span>
           </div>
         </div>
         <div className="activation-side">
           <div className="client-card activation-status-card">
-            <div className="client-kicker">SAIR DA KEY</div>
+            <div className="client-kicker">{t("SAIR DA KEY")}</div>
             <p className="activation-exit-warning">
-              Ao sair, a key fica{" "}
-              <strong>bloqueada para login, mesmo neste PC</strong>. Para usar a
-              mesma key de novo, peça ao suporte o reset do HWID.
+              {t("Ao sair, a key fica")}{" "}
+              <strong>{t("bloqueada para login, mesmo neste PC")}</strong>
+              {". "}
+              {t(
+                "Para usar a mesma key de novo, peça ao suporte o reset do HWID."
+              )}
             </p>
             {!confirmExit ? (
               <button
@@ -580,28 +621,29 @@ export default function ClientPanel() {
                 onClick={() => setConfirmExit(true)}
                 disabled={exitingKey}
               >
-                <LogOut size={16} /> Sair da key
+                <LogOut size={16} /> {t("Sair da key")}
               </button>
             ) : (
               <div className="activation-exit-confirm">
                 <strong>
                   {exitingKey
-                    ? "Travando a key no servidor…"
-                    : "Tem certeza que quer sair da key?"}
+                    ? t("Travando a key no servidor…")
+                    : t("Tem certeza que quer sair da key?")}
                 </strong>
                 <small>
-                  Você não conseguirá entrar de novo com esta key neste ou em
-                  outro PC até o suporte resetar o HWID.
+                  {t(
+                    "Você não conseguirá entrar de novo com esta key neste ou em outro PC até o suporte resetar o HWID."
+                  )}
                 </small>
                 <div className="activation-exit-actions">
                   <button onClick={exitKey} disabled={exitingKey}>
-                    Sim, sair
+                    {t("Sim, sair")}
                   </button>
                   <button
                     onClick={() => setConfirmExit(false)}
                     disabled={exitingKey}
                   >
-                    Cancelar
+                    {t("Cancelar")}
                   </button>
                 </div>
               </div>
@@ -610,14 +652,16 @@ export default function ClientPanel() {
           <div className="client-card activation-help">
             <MessagesSquare size={16} />
             <div>
-              <strong>Suporte pelo Discord</strong>
+              <strong>{t("Suporte pelo Discord")}</strong>
               <p>
-                Entre no nosso servidor e <strong>abra um ticket</strong> em
-                #abrir-ticket. Informe o e-mail da compra e o HWID acima — só
-                assim a gente recupera ou troca a sua key.
+                {t("Entre no nosso servidor e")}{" "}
+                <strong>{t("abra um ticket")}</strong>{" "}
+                {t(
+                  "em #abrir-ticket. Informe o e-mail da compra e o HWID acima — só assim a gente recupera ou troca a sua key."
+                )}
               </p>
               <button onClick={() => void talkToSupport()}>
-                Abrir ticket no Discord <ArrowRight size={13} />
+                {t("Abrir ticket no Discord")} <ArrowRight size={13} />
               </button>
             </div>
           </div>
@@ -630,17 +674,20 @@ export default function ClientPanel() {
     <div className="client-content optimization-content">
       <section className="optimization-heading">
         <div>
-          <div className="client-kicker">CENTRAL DE PERFORMANCE</div>
+          <div className="client-kicker">{t("CENTRAL DE PERFORMANCE")}</div>
           <h1>
-            Otimização do sistema<span>.</span>
+            {t("Otimização do sistema")}
+            <span>.</span>
           </h1>
           <p>
-            Rotinas que já rodam de verdade neste PC, e o que ainda depende de
-            revisão.
+            {t(
+              "Rotinas que já rodam de verdade neste PC, e o que ainda depende de revisão."
+            )}
           </p>
         </div>
         <div className="optimization-ready">
-          <span className="white-dot" /> {liveCount} módulos ligados
+          <span className="white-dot" />{" "}
+          {t("{count} módulos ligados", { count: liveCount })}
         </div>
       </section>
       <OptimizeAll onNotify={pushNote} />
@@ -649,27 +696,40 @@ export default function ClientPanel() {
         <ShieldCheck size={17} />
         <div>
           <strong>
-            {optimizationManifest.length} arquivos recebidos; {liveCount}{" "}
-            aprovados para rodar
+            {t("{total} arquivos recebidos; {live} aprovados para rodar", {
+              total: optimizationManifest.length,
+              live: liveCount,
+            })}
           </strong>
           <span>
-            {batCount} scripts .bat/.cmd, {regCount} arquivos .reg e {ps1Count}{" "}
-            scripts PowerShell foram catalogados. Cada comando dos {liveCount}{" "}
-            liberados foi conferido um por um; os{" "}
-            {optimizationManifest.length - liveCount} restantes{" "}
+            {t(
+              "{bat} scripts .bat/.cmd, {reg} arquivos .reg e {ps1} scripts PowerShell foram catalogados. Cada comando dos {live} liberados foi conferido um por um; os {blocked} restantes",
+              {
+                bat: batCount,
+                reg: regCount,
+                ps1: ps1Count,
+                live: liveCount,
+                blocked: optimizationManifest.length - liveCount,
+              }
+            )}{" "}
             {approvedInBinary === null || approvedInBinary === liveCount
-              ? "continuam bloqueados."
-              : `estão bloqueados — o instalador tem ${approvedInBinary} liberados, a lista da tela está velha.`}
+              ? t("continuam bloqueados.")
+              : t(
+                  "estão bloqueados — o instalador tem {approved} liberados, a lista da tela está velha.",
+                  { approved: approvedInBinary }
+                )}
           </span>
         </div>
         <button
           className="inventory-open-button"
           onClick={() => setInventoryOpen(true)}
         >
-          Ver inventário <ArrowRight size={13} />
+          {t("Ver inventário")} <ArrowRight size={13} />
         </button>
         <span className="optimization-pending">
-          {optimizationManifest.length - liveCount} em revisão
+          {t("{count} em revisão", {
+            count: optimizationManifest.length - liveCount,
+          })}
         </span>
       </div>
       <section className="optimization-grid">
@@ -715,40 +775,45 @@ export default function ClientPanel() {
             kind: "Avançado",
             go: "",
           },
-        ].map(({ icon: Icon, title, description, level, kind, go }) => (
-          <article className="optimization-module" key={title}>
-            <div className="optimization-module-top">
-              <span className="optimization-module-icon">
-                <Icon size={19} />
-              </span>
-              <span className="optimization-kind">{kind}</span>
-            </div>
-            <h2>{title}</h2>
-            <p>{description}</p>
-            <div className="optimization-module-footer">
-              <span className="optimization-level">
-                <i /> {level}
-              </span>
-              <button
-                onClick={() => (go ? setActive(go) : setInventoryOpen(true))}
-              >
-                Abrir <ArrowRight size={14} />
-              </button>
-            </div>
-          </article>
-        ))}
+        ].map(({ icon: Icon, title, description, level, kind, go }) => {
+          const detailKey =
+            title === "Ajustes avançados"
+              ? "{count} arquivos .bat/.reg/.ps1 aprovados, aplicados com backup do registro."
+              : description;
+          const levelKey =
+            title === "Ajustes avançados" ? "{count} ligados" : level;
+          return (
+            <article className="optimization-module" key={title}>
+              <div className="optimization-module-top">
+                <span className="optimization-module-icon">
+                  <Icon size={19} />
+                </span>
+                <span className="optimization-kind">{t(kind)}</span>
+              </div>
+              <h2>{t(title)}</h2>
+              <p>{t(detailKey, { count: liveCount })}</p>
+              <div className="optimization-module-footer">
+                <span className="optimization-level">
+                  <i /> {t(levelKey, { count: liveCount })}
+                </span>
+                <button
+                  onClick={() => (go ? setActive(go) : setInventoryOpen(true))}
+                >
+                  {t("Abrir")} <ArrowRight size={14} />
+                </button>
+              </div>
+            </article>
+          );
+        })}
       </section>
       <section className="optimization-safety">
         <Info size={15} />
         <div>
-          <strong>Como cada ajuste entra</strong>
+          <strong>{t("Como cada ajuste entra")}</strong>
           <span>
-            O painel confere o SHA-256 do arquivo dentro do instalador, exporta
-            para uma pasta de backup todas as chaves de registro que aquele
-            ajuste escreve, e só então roda o script. O NXFPS executa os
-            arquivos como administrador uma vez por rodada — o Windows só pede o
-            seu Sim. O resultado aparece linha por linha e o "desfazer"
-            reimporta o backup.
+            {t(
+              'O painel confere o SHA-256 do arquivo dentro do instalador, exporta para uma pasta de backup todas as chaves de registro que aquele ajuste escreve, e só então roda o script. O NXFPS executa os arquivos como administrador uma vez por rodada — o Windows só pede o seu Sim. O resultado aparece linha por linha e o "desfazer" reimporta o backup.'
+            )}
           </span>
         </div>
       </section>
@@ -757,16 +822,20 @@ export default function ClientPanel() {
           <div className="inventory-modal">
             <header className="inventory-header">
               <div>
-                <div className="client-kicker">INVENTÁRIO DE OTIMIZAÇÕES</div>
+                <div className="client-kicker">
+                  {t("INVENTÁRIO DE OTIMIZAÇÕES")}
+                </div>
                 <h2>
-                  {inventoryFilter.length} de {optimizationManifest.length}{" "}
-                  arquivos
+                  {t("{shown} de {total} arquivos", {
+                    shown: inventoryFilter.length,
+                    total: optimizationManifest.length,
+                  })}
                 </h2>
               </div>
               <button
                 className="inventory-close"
                 onClick={() => setInventoryOpen(false)}
-                aria-label="Fechar inventário"
+                aria-label={t("Fechar inventário")}
               >
                 <X size={18} />
               </button>
@@ -777,7 +846,7 @@ export default function ClientPanel() {
                 <input
                   value={inventoryQuery}
                   onChange={event => setInventoryQuery(event.target.value)}
-                  placeholder="Buscar arquivo..."
+                  placeholder={t("Buscar arquivo...")}
                 />
               </label>
               <select
@@ -785,7 +854,9 @@ export default function ClientPanel() {
                 onChange={event => setInventoryCategory(event.target.value)}
               >
                 {inventoryCategories.map(category => (
-                  <option key={category}>{category}</option>
+                  <option key={category} value={category}>
+                    {t(category)}
+                  </option>
                 ))}
               </select>
               <select
@@ -793,7 +864,9 @@ export default function ClientPanel() {
                 onChange={event => setInventoryStatus(event.target.value)}
               >
                 {["Todas", "Ligados", "Bloqueados"].map(status => (
-                  <option key={status}>{status}</option>
+                  <option key={status} value={status}>
+                    {t(status)}
+                  </option>
                 ))}
               </select>
             </div>
@@ -803,25 +876,27 @@ export default function ClientPanel() {
                   <div className="inventory-file-type">.{item.type}</div>
                   <div className="inventory-file-info">
                     <strong>{item.name}</strong>
-                    <small>{item.category}</small>
+                    <small>{t(item.category)}</small>
                   </div>
                   <span
                     className={`inventory-risk ${item.approved ? "live" : ""}`}
                   >
-                    {item.approved ? "Ligado" : "Bloqueado"}
+                    {item.approved ? t("Ligado") : t("Bloqueado")}
                   </span>
                   <button
                     className="inventory-detail"
                     onClick={() => setSelectedOptimization(item)}
                   >
-                    Detalhes
+                    {t("Detalhes")}
                   </button>
                 </div>
               ))}
             </div>
             <footer className="inventory-footer">
-              <Info size={14} /> Esta lista apenas cataloga. Nada roda aqui:
-              para aplicar um ajuste ligado, abra a ficha dele e confirme.
+              <Info size={14} />{" "}
+              {t(
+                "Esta lista apenas cataloga. Nada roda aqui: para aplicar um ajuste ligado, abra a ficha dele e confirme."
+              )}
             </footer>
           </div>
         </div>
@@ -832,8 +907,10 @@ export default function ClientPanel() {
             <header className="inventory-header">
               <div>
                 <div className="client-kicker">
-                  FICHA TÉCNICA /{" "}
-                  {selectedOptimization.approved ? "LIGADO" : "BLOQUEADO"}
+                  {t("FICHA TÉCNICA")}{" / "}
+                  {selectedOptimization.approved
+                    ? t("LIGADO")
+                    : t("BLOQUEADO")}
                 </div>
                 <h2>{selectedOptimization.name}</h2>
               </div>
@@ -843,7 +920,7 @@ export default function ClientPanel() {
                   setSelectedOptimization(null);
                   setApplyResult(null);
                 }}
-                aria-label="Fechar detalhes"
+                aria-label={t("Fechar detalhes")}
               >
                 <X size={18} />
               </button>
@@ -851,42 +928,44 @@ export default function ClientPanel() {
             <div className="optimization-detail-body">
               <div className="detail-tags">
                 <span>.{selectedOptimization.type}</span>
-                <span>{selectedOptimization.category}</span>
+                <span>{t(selectedOptimization.category)}</span>
                 <span>
                   {selectedOptimization.approved
-                    ? "Comandos revisados"
-                    : "Comando fora da lista"}
+                    ? t("Comandos revisados")
+                    : t("Comando fora da lista")}
                 </span>
               </div>
-              <p className="detail-summary">{selectedOptimization.summary}</p>
+              <p className="detail-summary">
+                {t(selectedOptimization.summary)}
+              </p>
               <div className="detail-facts">
                 <div>
-                  <small>Permissão</small>
+                  <small>{t("Permissão")}</small>
                   <strong>
                     {selectedOptimization.requiresAdmin ||
                     selectedOptimization.type === "bat"
-                      ? "Administrador"
-                      : "Usuário"}
+                      ? t("Administrador")
+                      : t("Usuário")}
                   </strong>
                 </div>
                 <div>
-                  <small>Restauração</small>
-                  <strong>{selectedOptimization.restore}</strong>
+                  <small>{t("Restauração")}</small>
+                  <strong>{t(selectedOptimization.restore)}</strong>
                 </div>
                 <div>
-                  <small>Status</small>
+                  <small>{t("Status")}</small>
                   <strong>
                     {selectedOptimization.approved
-                      ? "Pode ser aplicado"
-                      : "Bloqueado pelo painel"}
+                      ? t("Pode ser aplicado")
+                      : t("Bloqueado pelo painel")}
                   </strong>
                 </div>
               </div>
               <div className="detail-notes">
-                <strong>Observações</strong>
+                <strong>{t("Observações")}</strong>
                 {selectedOptimization.notes.map((note, index) => (
                   <span key={`${note}-${index}`}>
-                    <Info size={13} /> {note}
+                    <Info size={13} /> {t(note)}
                   </span>
                 ))}
               </div>
@@ -902,15 +981,17 @@ export default function ClientPanel() {
                       })
                     }
                   >
-                    {applyBusy ? "Aplicando…" : "Aplicar neste PC"}
+                    {applyBusy
+                      ? t("Aplicando…")
+                      : t("Aplicar neste PC")}
                   </button>
                 ) : (
                   <button onClick={() => void prepareSelectedOptimization()}>
-                    Por que está bloqueado?
+                    {t("Por que está bloqueado?")}
                   </button>
                 )}
                 <button onClick={() => void prepareSelectedOptimization()}>
-                  Conferir arquivo
+                  {t("Conferir arquivo")}
                 </button>
               </div>
               {applyResult && (
@@ -922,12 +1003,13 @@ export default function ClientPanel() {
                   ) : (
                     <AlertTriangle size={13} />
                   )}{" "}
-                  {applyResult.detail}
+                  {translateBackend(applyResult.detail, lang, t)}
                 </p>
               )}
               <small className="detail-hash">
-                Arquivo verificado por hash SHA-256:{" "}
-                {selectedOptimization.sha256.slice(0, 18)}…
+                {t("Arquivo verificado por hash SHA-256: {hash}…", {
+                  hash: selectedOptimization.sha256.slice(0, 18),
+                })}
               </small>
             </div>
           </div>
@@ -940,22 +1022,25 @@ export default function ClientPanel() {
     <div className="client-content module-content">
       <section className="module-heading">
         <div>
-          <div className="client-kicker">VERSÃO E SEGURANÇA</div>
+          <div className="client-kicker">{t("VERSÃO E SEGURANÇA")}</div>
           <h1>
-            Atualizações<span>.</span>
+            {t("Atualizações")}
+            <span>.</span>
           </h1>
-          <p>Mantenha o NXFPS seguro e pronto para receber novos módulos.</p>
+          <p>
+            {t("Mantenha o NXFPS seguro e pronto para receber novos módulos.")}
+          </p>
         </div>
         <span className="module-status">
-          <i /> Atualizações automáticas
+          <i /> {t("Atualizações automáticas")}
         </span>
       </section>
       <UpdatePanel />
       <section className="update-list client-card">
         <div className="update-list-heading">
           <div>
-            <div className="client-kicker">HISTÓRICO</div>
-            <h2>O que há de novo</h2>
+            <div className="client-kicker">{t("HISTÓRICO")}</div>
+            <h2>{t("O que há de novo")}</h2>
           </div>
           <span>{appVersion ? `v${appVersion}` : "v1.0.0"}</span>
         </div>
@@ -964,18 +1049,9 @@ export default function ClientPanel() {
             <Check size={14} />
           </span>
           <div>
-            <strong>Análise real do PC</strong>
-            <small>CPU, GPU, RAM, disco e uso ao vivo lidos do Windows.</small>
-          </div>
-        </div>
-        <div className="update-item">
-          <span>
-            <Check size={14} />
-          </span>
-          <div>
-            <strong>Display, Jogos e Serviços</strong>
+            <strong>{t("Análise real do PC")}</strong>
             <small>
-              Painel 3D da placa, FiveM e serviços parados com página própria.
+              {t("CPU, GPU, RAM, disco e uso ao vivo lidos do Windows.")}
             </small>
           </div>
         </div>
@@ -984,8 +1060,23 @@ export default function ClientPanel() {
             <Check size={14} />
           </span>
           <div>
-            <strong>Licença dentro do painel</strong>
-            <small>Plano, validade e sair da key sem sair do app.</small>
+            <strong>{t("Display, Jogos e Serviços")}</strong>
+            <small>
+              {t(
+                "Painel 3D da placa, FiveM e serviços parados com página própria."
+              )}
+            </small>
+          </div>
+        </div>
+        <div className="update-item">
+          <span>
+            <Check size={14} />
+          </span>
+          <div>
+            <strong>{t("Licença dentro do painel")}</strong>
+            <small>
+              {t("Plano, validade e sair da key sem sair do app.")}
+            </small>
           </div>
         </div>
       </section>
@@ -996,49 +1087,51 @@ export default function ClientPanel() {
     <div className="client-content module-content">
       <section className="module-heading">
         <div>
-          <div className="client-kicker">PREFERÊNCIAS DO APLICATIVO</div>
+          <div className="client-kicker">{t("PREFERÊNCIAS DO APLICATIVO")}</div>
           <h1>
-            Configurações<span>.</span>
+            {t("Configurações")}
+            <span>.</span>
           </h1>
-          <p>Controle o comportamento e a experiência do NXFPS.</p>
+          <p>{t("Controle o comportamento e a experiência do NXFPS.")}</p>
         </div>
       </section>
       <section className="settings-list client-card">
         <div className="settings-row">
           <div>
-            <strong>Iniciar com o Windows</strong>
-            <small>Abre o NXFPS sozinho quando o computador ligar.</small>
+            <strong>{t("Iniciar com o Windows")}</strong>
+            <small>{t("Abre o NXFPS sozinho quando o computador ligar.")}</small>
           </div>
           <button
             className={`toggle-control${autostart ? " on" : ""}`}
             onClick={() => void toggleAutostart()}
             disabled={autoBusy}
             aria-pressed={autostart}
-            aria-label="Iniciar com o Windows"
+            aria-label={t("Iniciar com o Windows")}
           >
             <span />
           </button>
         </div>
         <div className="settings-row">
           <div>
-            <strong>Verificar atualizações automaticamente</strong>
-            <small>Procure novas versões ao abrir o aplicativo.</small>
+            <strong>{t("Verificar atualizações automaticamente")}</strong>
+            <small>{t("Procure novas versões ao abrir o aplicativo.")}</small>
           </div>
           <button
             className={`toggle-control${autoUpdate ? " on" : ""}`}
             onClick={toggleAutoUpdate}
             aria-pressed={autoUpdate}
-            aria-label="Verificar atualizações automaticamente"
+            aria-label={t("Verificar atualizações automaticamente")}
           >
             <span />
           </button>
         </div>
         <div className="settings-row">
           <div>
-            <strong>Ao fechar, minimizar em vez de sair</strong>
+            <strong>{t("Ao fechar, minimizar em vez de sair")}</strong>
             <small>
-              O X esconde o painel e ele continua na barra do Windows. Desligue
-              para o X encerrar o aplicativo de verdade.
+              {t(
+                "O X esconde o painel e ele continua na barra do Windows. Desligue para o X encerrar o aplicativo de verdade."
+              )}
             </small>
           </div>
           <button
@@ -1049,16 +1142,18 @@ export default function ClientPanel() {
               setCloseMinimizes(next);
             }}
             aria-pressed={closeToTray}
-            aria-label="Ao fechar, minimizar em vez de sair"
+            aria-label={t("Ao fechar, minimizar em vez de sair")}
           >
             <span />
           </button>
         </div>
         <div className="settings-row">
           <div>
-            <strong>Ponto de restauração</strong>
+            <strong>{t("Ponto de restauração")}</strong>
             <small>
-              Guarde o estado do Windows antes de mexer em ajustes avançados.
+              {t(
+                "Guarde o estado do Windows antes de mexer em ajustes avançados."
+              )}
             </small>
           </div>
           <button
@@ -1071,16 +1166,16 @@ export default function ClientPanel() {
             ) : (
               <ShieldCheck size={15} />
             )}
-            <span>{restoreBusy ? "Criando ponto…" : "Criar agora"}</span>
+            <span>{restoreBusy ? t("Criando ponto…") : t("Criar agora")}</span>
           </button>
         </div>
       </section>
       <div className="module-tip">
         <ShieldCheck size={15} />
         <span>
-          Iniciar com o Windows grava apenas no seu usuário, sem pedir
-          administrador. O ponto de restauração é criado pelo próprio Windows e
-          precisa da sua confirmação.
+          {t(
+            "Iniciar com o Windows grava apenas no seu usuário, sem pedir administrador. O ponto de restauração é criado pelo próprio Windows e precisa da sua confirmação."
+          )}
         </span>
       </div>
     </div>
@@ -1109,23 +1204,24 @@ export default function ClientPanel() {
       <div className="client-content">
         <section className="client-welcome">
           <div>
-            <div className="client-kicker">PAINEL DE OTIMIZAÇÃO</div>
+            <div className="client-kicker">{t("PAINEL DE OTIMIZAÇÃO")}</div>
             <h1>
-              Olá, bem-vindo ao{" "}
+              {t("Olá, bem-vindo ao")}{" "}
               <strong>
                 NX<span>FPS</span>
               </strong>
             </h1>
             <p>
-              Otimize seu PC e alcance o máximo de desempenho
-              <br className="desktop-only" /> nos seus jogos e aplicativos.
+              {t("Otimize seu PC e alcance o máximo de desempenho")}
+              <br className="desktop-only" />{" "}
+              {t("nos seus jogos e aplicativos.")}
             </p>
           </div>
           <button
             className="client-outline-button"
             onClick={() => setActive("Licença")}
           >
-            <ShieldCheck size={16} /> Licença ativa
+            <ShieldCheck size={16} /> {t("Licença ativa")}
           </button>
         </section>
 
@@ -1133,12 +1229,12 @@ export default function ClientPanel() {
           <div className="client-card analyze-card">
             <div className="client-card-header">
               <div>
-                <div className="client-kicker">DIAGNÓSTICO</div>
-                <h2>Analisar PC</h2>
+                <div className="client-kicker">{t("DIAGNÓSTICO")}</div>
+                <h2>{t("Analisar PC")}</h2>
                 <p>
-                  Leitura real de CPU, vídeo, memória e disco.
+                  {t("Leitura real de CPU, vídeo, memória e disco.")}
                   <br />
-                  Com índice e recomendações.
+                  {t("Com índice e recomendações.")}
                 </p>
               </div>
               <div className={`analyze-icon${isAnalyzing ? " working" : ""}`}>
@@ -1149,7 +1245,7 @@ export default function ClientPanel() {
               className="circle-arrow-button"
               onClick={() => void runAnalysis()}
               disabled={isAnalyzing}
-              aria-label="Analisar PC"
+              aria-label={t("Analisar PC")}
             >
               {isAnalyzing ? (
                 <Activity className="spin" size={19} />
@@ -1162,7 +1258,7 @@ export default function ClientPanel() {
                 {analysisSteps.map((label, index) => (
                   <span key={label} className={index <= step ? "done" : ""}>
                     <i />
-                    {label}
+                    {t(label)}
                   </span>
                 ))}
               </div>
@@ -1170,19 +1266,24 @@ export default function ClientPanel() {
               <div className="analyze-foot">
                 <Check size={13} />{" "}
                 {info
-                  ? `${info.cpuName} · ${Math.round(info.ramTotalMb / 1024)} GB de RAM`
-                  : "Leitura concluída"}
+                  ? t("{cpu} · {ram} GB de RAM", {
+                      cpu: info.cpuName,
+                      ram: Math.round(info.ramTotalMb / 1024),
+                    })
+                  : t("Leitura concluída")}
               </div>
             ) : null}
           </div>
           <div className="client-card system-card">
             <div className="client-card-header">
               <div>
-                <div className="client-kicker">STATUS DO SISTEMA</div>
-                <h2>{info ? "Sistema identificado" : "Lendo o sistema"}</h2>
+                <div className="client-kicker">{t("STATUS DO SISTEMA")}</div>
+                <h2>
+                  {info ? t("Sistema identificado") : t("Lendo o sistema")}
+                </h2>
               </div>
               <span className="status-pill">
-                <i /> {nativeAvailable ? "Local" : "Preview"}
+                <i /> {nativeAvailable ? t("Local") : t("Preview")}
               </span>
             </div>
             <div className="system-specs">
@@ -1191,10 +1292,13 @@ export default function ClientPanel() {
                 <strong>{info ? `Build ${info.osBuild}` : ""}</strong>
               </span>
               <span>
-                <Cpu size={15} /> {info?.cpuName ?? "Processador"}{" "}
+                <Cpu size={15} /> {info?.cpuName ?? t("Processador")}{" "}
                 <strong>
                   {info
-                    ? `${(info.cpuMaxMhz / 1000).toFixed(2).replace(".", ",")} GHz`
+                    ? `${new Intl.NumberFormat(locale, {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      }).format(info.cpuMaxMhz / 1000)} GHz`
                     : ""}
                 </strong>
               </span>
@@ -1202,13 +1306,13 @@ export default function ClientPanel() {
                 <HardDrive size={15} />{" "}
                 {info
                   ? `${Math.round(info.ramTotalMb / 1024)} GB RAM`
-                  : "Memória"}{" "}
+                  : t("Memória")}{" "}
                 <strong>
                   {info?.ramSpeedMhz ? `${info.ramSpeedMhz} MHz` : ""}
                 </strong>
               </span>
               <span>
-                <Sparkles size={15} /> {info?.gpuName ?? "Placa de vídeo"}{" "}
+                <Sparkles size={15} /> {info?.gpuName ?? t("Placa de vídeo")}{" "}
                 <strong>
                   {info?.gpuVramMb
                     ? formatBytes(info.gpuVramMb * 1024 * 1024)
@@ -1224,12 +1328,14 @@ export default function ClientPanel() {
           <div className="client-card license-card">
             <div className="client-card-header">
               <div>
-                <div className="client-kicker">SUA LICENÇA</div>
+                <div className="client-kicker">{t("SUA LICENÇA")}</div>
                 <h2>NXFPS {license?.plan ?? "—"}</h2>
                 <p>
                   {license?.expiresAt
-                    ? `Válida até ${formatDate(license.expiresAt)}`
-                    : "Acesso vitalício · sem expiração"}
+                    ? t("Válida até {date}", {
+                        date: formatDate(license.expiresAt, locale),
+                      })
+                    : t("Acesso vitalício · sem expiração")}
                 </p>
               </div>
               <KeyRound size={24} />
@@ -1238,9 +1344,9 @@ export default function ClientPanel() {
               <span style={{ width: "100%" }} />
             </div>
             <div className="license-meta">
-              <span>{license?.key ?? "Nenhuma key ativa"}</span>
+              <span>{license?.key ?? t("Nenhuma key ativa")}</span>
               <button onClick={() => setActive("Licença")}>
-                Ver detalhes <ArrowRight size={13} />
+                {t("Ver detalhes")} <ArrowRight size={13} />
               </button>
             </div>
           </div>
@@ -1255,26 +1361,35 @@ export default function ClientPanel() {
                   ? `+${healthDelta}`
                   : `${healthDelta}`
                 : healthNow
-                  ? "de 100"
-                  : "sem nota"}
+                  ? t("de 100")
+                  : t("sem nota")}
             </span>
           </div>
           <div className="client-health-body">
-            <div className="client-kicker">SAÚDE DO PC</div>
+            <div className="client-kicker">{t("SAÚDE DO PC")}</div>
             <p>
               {health.busy
-                ? "Conferindo o PC agora…"
+                ? t("Conferindo o PC agora…")
                 : !healthNow
-                  ? "A primeira rodada mede o PC antes e depois."
+                  ? t("A primeira rodada mede o PC antes e depois.")
                   : healthCompare
-                    ? `Antes ${healthCompare.score} · agora ${healthNow.score}. ${
-                        outside === 0
-                          ? "Tudo em dia."
-                          : `${outside} de ${countable} fora do lugar.`
-                      }`
+                    ? t("Antes {before} · agora {now}. {status}", {
+                        before: healthCompare.score,
+                        now: healthNow.score,
+                        status:
+                          outside === 0
+                            ? t("Tudo em dia.")
+                            : t("{count} de {total} fora do lugar.", {
+                                count: outside,
+                                total: countable,
+                              }),
+                      })
                     : outside === 0
-                      ? "Tudo o que o painel confere está em dia."
-                      : `${outside} de ${countable} itens fora do lugar.`}
+                      ? t("Tudo o que o painel confere está em dia.")
+                      : t("{count} de {total} itens fora do lugar.", {
+                          count: outside,
+                          total: countable,
+                        })}
             </p>
             <div className="client-health-bar" aria-hidden="true">
               <span style={{ width: `${healthNow?.score ?? 0}%` }} />
@@ -1287,7 +1402,7 @@ export default function ClientPanel() {
             className="client-health-link"
             onClick={() => setActive("Otimização")}
           >
-            {healthNow ? "Ver conferência" : "Conferir agora"}{" "}
+            {healthNow ? t("Ver conferência") : t("Conferir agora")}{" "}
             <ArrowRight size={13} />
           </button>
         </section>
@@ -1301,8 +1416,8 @@ export default function ClientPanel() {
               <Trash2 size={19} />
             </span>
             <span>
-              <strong>Limpeza de Temporários</strong>
-              <small>Meça e apague só o que é descartável.</small>
+              <strong>{t("Limpeza de Temporários")}</strong>
+              <small>{t("Meça e apague só o que é descartável.")}</small>
             </span>
             <ArrowRight size={18} />
           </button>
@@ -1314,8 +1429,10 @@ export default function ClientPanel() {
               <Zap size={19} />
             </span>
             <span>
-              <strong>Otimiza tudo</strong>
-              <small>Diagnóstico, temporários e serviços em uma passada.</small>
+              <strong>{t("Otimiza tudo")}</strong>
+              <small>
+                {t("Diagnóstico, temporários e serviços em uma passada.")}
+              </small>
             </span>
             <Play size={18} />
           </button>
@@ -1327,8 +1444,10 @@ export default function ClientPanel() {
               <MonitorSmartphone size={19} />
             </span>
             <span>
-              <strong>Display</strong>
-              <small>Painel 3D em máximo desempenho e Digital Vibrance.</small>
+              <strong>{t("Display")}</strong>
+              <small>
+                {t("Painel 3D em máximo desempenho e Digital Vibrance.")}
+              </small>
             </span>
             <ArrowRight size={18} />
           </button>
@@ -1340,9 +1459,11 @@ export default function ClientPanel() {
               <Rocket size={19} />
             </span>
             <span>
-              <strong>Aplicativos de Inicialização</strong>
+              <strong>{t("Aplicativos de Inicialização")}</strong>
               <small>
-                Desative o que você quer que não abra junto com o PC.
+                {t(
+                  "Desative o que você quer que não abra junto com o PC."
+                )}
               </small>
             </span>
             <ArrowRight size={18} />
@@ -1352,11 +1473,12 @@ export default function ClientPanel() {
         <section className="client-tip">
           <Info size={15} />
           <span>
-            O NXFPS aplica apenas recomendações reversíveis e seguras. Revise os
-            detalhes antes de alterar configurações avançadas.
+            {t(
+              "O NXFPS aplica apenas recomendações reversíveis e seguras. Revise os detalhes antes de alterar configurações avançadas."
+            )}
           </span>
           <button onClick={() => setActive("Informações do PC")}>
-            Ver relatório <FileText size={13} />
+            {t("Ver relatório")} <FileText size={13} />
           </button>
         </section>
       </div>
@@ -1411,7 +1533,7 @@ export default function ClientPanel() {
               }}
             >
               <Icon size={17} />
-              <span>{label}</span>
+              <span>{t(label)}</span>
             </button>
           ))}
         </nav>
@@ -1419,8 +1541,10 @@ export default function ClientPanel() {
         <div className="client-status">
           <span className="white-dot" />
           <div>
-            <strong>Conectado</strong>
-            <small>Versão {appVersion || "—"}</small>
+            <strong>{t("Conectado")}</strong>
+            <small>
+              {t("Versão {version}", { version: appVersion || "—" })}
+            </small>
           </div>
         </div>
       </aside>
@@ -1434,21 +1558,22 @@ export default function ClientPanel() {
           <button
             className="client-mobile-menu"
             onClick={() => setMenuOpen(current => !current)}
-            aria-label="Abrir menu"
+            aria-label={t("Abrir menu")}
           >
             <Menu size={20} />
           </button>
           <div className="client-breadcrumb" data-tauri-drag-region="deep">
             <span>NXFPS</span>
             <ChevronRight size={14} />
-            <strong>{active}</strong>
+            <strong>{t(active)}</strong>
           </div>
           <div className="client-top-actions">
+            <LanguageSwitcher />
             <div className="notification-wrap" ref={notesWrap}>
               <button
                 className="client-icon-button notification-button"
                 onClick={openNotes}
-                aria-label="Notificações"
+                aria-label={t("Notificações")}
               >
                 {unread > 0 && <span />}
                 <Bell size={17} />
@@ -1456,13 +1581,14 @@ export default function ClientPanel() {
               {notesOpen && (
                 <div className="notes-panel">
                   <header>
-                    <strong>Notificações</strong>
-                    <button onClick={() => setNotes([])}>Limpar</button>
+                    <strong>{t("Notificações")}</strong>
+                    <button onClick={() => setNotes([])}>{t("Limpar")}</button>
                   </header>
                   {notes.length === 0 ? (
                     <div className="notes-empty">
-                      Nada por aqui ainda. As mensagens aparecem quando você
-                      analisa, limpa ou ativa alguma coisa.
+                      {t(
+                        "Nada por aqui ainda. As mensagens aparecem quando você analisa, limpa ou ativa alguma coisa."
+                      )}
                     </div>
                   ) : (
                     notes.map(note => (
@@ -1485,13 +1611,13 @@ export default function ClientPanel() {
               <div className="window-controls">
                 <button
                   onClick={() => windowAction("minimize")}
-                  aria-label="Minimizar"
+                  aria-label={t("Minimizar")}
                 >
                   <Minus size={13} />
                 </button>
                 <button
                   onClick={() => windowAction("close")}
-                  aria-label="Fechar"
+                  aria-label={t("Fechar")}
                 >
                   <X size={13} />
                 </button>
@@ -1504,38 +1630,42 @@ export default function ClientPanel() {
         </div>
         <footer className="client-footer">
           <span>
-            <span className="white-dot" /> Conectado
+            <span className="white-dot" /> {t("Conectado")}
           </span>
-          <span>Seu PC no máximo desempenho</span>
+          <span>{t("Seu PC no máximo desempenho")}</span>
         </footer>
 
         <PanelConfirm
           open={pendingConfirm?.kind === "apply"}
-          kicker="APLICAR AJUSTE"
+          kicker={t("APLICAR AJUSTE")}
           title={
             pendingConfirm?.kind === "apply"
-              ? `Aplicar "${pendingConfirm.name}"?`
+              ? t('Aplicar "{name}"?', { name: pendingConfirm.name })
               : ""
           }
           description={
             <>
-              Vou aplicar{" "}
-              {pendingConfirm?.kind === "apply"
-                ? `"${pendingConfirm.name}"`
-                : "este ajuste"}{" "}
-              como administrador do Windows. As chaves de registro que este
-              arquivo escreve são exportadas para uma pasta de backup antes de
-              qualquer mudança.
+              {t(
+                'Vou aplicar "{name}" como administrador do Windows. As chaves de registro que este arquivo escreve são exportadas para uma pasta de backup antes de qualquer mudança.',
+                {
+                  name:
+                    pendingConfirm?.kind === "apply"
+                      ? pendingConfirm.name
+                      : "",
+                }
+              )}
               <AdminRunHint />
             </>
           }
           points={[
-            "O arquivo é conferido pelo hash antes de rodar.",
-            "Cada chave de registro tocada é salva antes da escrita.",
-            "Se o Windows recusar, o motivo aparece na ficha do ajuste.",
+            t("O arquivo é conferido pelo hash antes de rodar."),
+            t("Cada chave de registro tocada é salva antes da escrita."),
+            t("Se o Windows recusar, o motivo aparece na ficha do ajuste."),
           ]}
-          footnote="O backup desta aplicação também pode ser reimportado pelo Desfazer registro."
-          confirmLabel="Aplicar agora"
+          footnote={t(
+            "O backup desta aplicação também pode ser reimportado pelo Desfazer registro."
+          )}
+          confirmLabel={t("Aplicar agora")}
           onCancel={() => setPendingConfirm(null)}
           onConfirm={() => {
             setPendingConfirm(null);
@@ -1546,16 +1676,20 @@ export default function ClientPanel() {
         <PanelConfirm
           open={pendingConfirm?.kind === "restore"}
           tone="shield"
-          kicker="PONTO DE RESTAURAÇÃO"
-          title="Criar um ponto agora?"
-          description="O Windows guarda o estado atual do sistema para você voltar atrás se alguma otimização der errado."
+          kicker={t("PONTO DE RESTAURAÇÃO")}
+          title={t("Criar um ponto agora?")}
+          description={t(
+            "O Windows guarda o estado atual do sistema para você voltar atrás se alguma otimização der errado."
+          )}
           points={[
-            "Não altera nenhum ajuste neste momento.",
-            "Pode pedir a confirmação de administrador.",
-            "A criação pode levar alguns segundos.",
+            t("Não altera nenhum ajuste neste momento."),
+            t("Pode pedir a confirmação de administrador."),
+            t("A criação pode levar alguns segundos."),
           ]}
-          footnote="Se a Proteção do Sistema estiver desligada, o Windows não consegue criar o ponto."
-          confirmLabel="Criar ponto"
+          footnote={t(
+            "Se a Proteção do Sistema estiver desligada, o Windows não consegue criar o ponto."
+          )}
+          confirmLabel={t("Criar ponto")}
           onCancel={() => setPendingConfirm(null)}
           onConfirm={() => {
             setPendingConfirm(null);

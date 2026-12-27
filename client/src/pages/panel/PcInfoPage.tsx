@@ -21,7 +21,9 @@ import {
   readSystemInfo,
 } from "@/lib/native";
 import type { GpuStatus, LiveUsage, SystemInfo } from "@/lib/native";
+import { useI18n } from "@/i18n/core";
 
+// Chaves em português: a exibição traduz com t() nos dois lugares (Início e Análise do PC).
 export const analysisSteps = [
   "Lendo o processador",
   "Consultando a placa de vídeo",
@@ -72,6 +74,7 @@ export default function PcInfoPage({
 }: {
   onNotify: (title: string, body: string) => void;
 }) {
+  const { t, locale } = useI18n();
   const [info, setInfo] = useState<SystemInfo | null>(peekSystemInfo);
   const [usage, setUsage] = useState<LiveUsage | null>(null);
   const [gpu, setGpu] = useState<GpuStatus | null>(peekGpuStatus);
@@ -101,8 +104,11 @@ export default function PcInfoPage({
     setAnalyzing(false);
     if (nextInfo) {
       onNotify(
-        "Análise concluída",
-        `${nextInfo.cpuName} · ${Math.round(nextInfo.ramTotalMb / 1024)} GB de RAM`
+        t("Análise concluída"),
+        t("{cpu} · {ram} GB de RAM", {
+          cpu: nextInfo.cpuName,
+          ram: Math.round(nextInfo.ramTotalMb / 1024),
+        })
       );
     }
   };
@@ -154,65 +160,96 @@ export default function PcInfoPage({
     if (diskUsedPercent > 85)
       list.push({
         tone: "warn",
-        text: `Sobram ${formatBytes((diskFreeMb ?? 0) * 1024 * 1024)} no disco C:. Use Limpeza de Temporários.`,
+        text: t(
+          "Sobram {size} no disco C:. Use Limpeza de Temporários.",
+          { size: formatBytes((diskFreeMb ?? 0) * 1024 * 1024) }
+        ),
       });
     else
       list.push({
         tone: "ok",
-        text: `Disco com ${formatBytes((diskFreeMb ?? 0) * 1024 * 1024)} livres.`,
+        text: t("Disco com {size} livres.", {
+          size: formatBytes((diskFreeMb ?? 0) * 1024 * 1024),
+        }),
       });
     if (info.ramTotalMb < 8192)
       list.push({
         tone: "warn",
-        text: "Menos de 8 GB de RAM: feche navegador e overlays antes de jogar.",
+        text: t(
+          "Menos de 8 GB de RAM: feche navegador e overlays antes de jogar."
+        ),
       });
     else
       list.push({
         tone: "ok",
-        text: `${Math.round(info.ramTotalMb / 1024)} GB de RAM${info.ramSpeedMhz ? ` a ${info.ramSpeedMhz} MHz` : ""}.`,
+        text: t("{ram} GB de RAM{speed}.", {
+          ram: Math.round(info.ramTotalMb / 1024),
+          speed: info.ramSpeedMhz
+            ? t(" a {mhz} MHz", { mhz: info.ramSpeedMhz })
+            : "",
+        }),
       });
     if (info.uptimeSeconds > 3 * 86400)
       list.push({
         tone: "warn",
-        text: `Ligado há ${formatUptime(info.uptimeSeconds)}. Reiniciar libera memória e drivers.`,
+        text: t(
+          "Ligado há {uptime}. Reiniciar libera memória e drivers.",
+          { uptime: formatUptime(info.uptimeSeconds) }
+        ),
       });
     if (usage && usage.cpuPercent > 60)
       list.push({
         tone: "warn",
-        text: `CPU em ${usage.cpuPercent.toFixed(0)}% fora de jogo — algo está rodando em segundo plano.`,
+        text: t(
+          "CPU em {percent}% fora de jogo — algo está rodando em segundo plano.",
+          { percent: usage.cpuPercent.toFixed(0) }
+        ),
       });
     if (info.gpuVramMb > 0 && info.gpuVramMb < 2048)
       list.push({
         tone: "warn",
-        text: "VRAM baixa: reduza textura e resolução no FiveM.",
+        text: t("VRAM baixa: reduza textura e resolução no FiveM."),
       });
     if (usage && usage.ramPercent > 85)
       list.push({
         tone: "warn",
-        text: `RAM em ${usage.ramPercent.toFixed(0)}%: feche programas pesados.`,
+        text: t("RAM em {percent}%: feche programas pesados.", {
+          percent: usage.ramPercent.toFixed(0),
+        }),
       });
     if (list.every(item => item.tone === "ok"))
       list.push({
         tone: "ok",
-        text: "Nada crítico. O PC está pronto para receber as otimizações.",
+        text: t("Nada crítico. O PC está pronto para receber as otimizações."),
       });
     return list;
   })();
 
   const ramGb = info ? Math.max(1, Math.round(info.ramTotalMb / 1024)) : 0;
+  const numberLocale = locale;
+  const ghz = (mhz: number) =>
+    new Intl.NumberFormat(numberLocale, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(mhz / 1000);
 
   return (
     <div className="client-content module-content">
       <section className="module-heading">
         <div>
-          <div className="client-kicker">DIAGNÓSTICO DO DISPOSITIVO</div>
+          <div className="client-kicker">
+            {t("DIAGNÓSTICO DO DISPOSITIVO")}
+          </div>
           <h1>
-            Análise do PC<span>.</span>
+            {t("Análise do PC")}
+            <span>.</span>
           </h1>
           <p>
             {nativeAvailable
-              ? "Lido direto do Windows deste computador, sem enviar nada para fora."
-              : "Preview web: os valores abaixo são de demonstração."}
+              ? t(
+                  "Lido direto do Windows deste computador, sem enviar nada para fora."
+                )
+              : t("Preview web: os valores abaixo são de demonstração.")}
           </p>
         </div>
         <button
@@ -221,7 +258,7 @@ export default function PcInfoPage({
           disabled={analyzing}
         >
           <RefreshCw className={analyzing ? "spin" : undefined} size={15} />{" "}
-          {analyzing ? "Analisando" : "Analisar agora"}
+          {analyzing ? t("Analisando") : t("Analisar agora")}
         </button>
       </section>
 
@@ -230,22 +267,22 @@ export default function PcInfoPage({
           <div className="analysis-dial" style={sweep(score)}>
             <div>
               <strong>{score}</strong>
-              <small>ÍNDICE NXFPS</small>
+              <small>{t("ÍNDICE NXFPS")}</small>
             </div>
           </div>
         </div>
         <div className="analysis-summary">
           <div className="client-kicker">
-            {step >= 0 ? "ANALISANDO" : "RESULTADO"}
+            {step >= 0 ? t("ANALISANDO") : t("RESULTADO")}
           </div>
           <h2>
             {step >= 0
-              ? analysisSteps[step]
+              ? t(analysisSteps[step])
               : score >= 85
-                ? "Sistema em ótimo estado"
+                ? t("Sistema em ótimo estado")
                 : score >= 65
-                  ? "Sistema saudável, com ajustes a fazer"
-                  : "Precisa de atenção"}
+                  ? t("Sistema saudável, com ajustes a fazer")
+                  : t("Precisa de atenção")}
           </h2>
           {step < 0 && (
             <ul className="analysis-advice">
@@ -265,7 +302,7 @@ export default function PcInfoPage({
             <div className="analysis-steps">
               {analysisSteps.map((label, index) => (
                 <span key={label} className={index <= step ? "done" : ""}>
-                  {label}
+                  {t(label)}
                 </span>
               ))}
             </div>
@@ -276,8 +313,8 @@ export default function PcInfoPage({
       <section className="client-card usage-card">
         <div className="client-card-header">
           <div>
-            <div className="client-kicker">USO AO VIVO</div>
-            <h2>Recursos agora</h2>
+            <div className="client-kicker">{t("USO AO VIVO")}</div>
+            <h2>{t("Recursos agora")}</h2>
           </div>
           <Activity className={usage ? "live-pulse" : undefined} size={17} />
         </div>
@@ -298,32 +335,36 @@ export default function PcInfoPage({
           />
           <Ring
             value={diskUsedPercent}
-            label="Disco C:"
+            label={t("Disco C:")}
             detail={
               diskFreeMb !== undefined
-                ? `${formatBytes(diskFreeMb * 1024 * 1024)} livres`
+                ? t("{size} livres", {
+                    size: formatBytes(diskFreeMb * 1024 * 1024),
+                  })
                 : "—"
             }
           />
           <Ring
             value={gpu?.percent ?? 0}
             label="GPU"
-            detail={gpu ? `${gpu.percent.toFixed(0)}%` : "sem leitura"}
+            detail={
+              gpu ? `${gpu.percent.toFixed(0)}%` : t("sem leitura")
+            }
           />
           <Ring
             value={gpu && gpu.tempC >= 0 ? (gpu.tempC / 90) * 100 : 0}
-            label="Temp. GPU"
+            label={t("Temp. GPU")}
             detail={
               gpu && gpu.tempC >= 0
                 ? `${Math.round(gpu.tempC)} °C`
-                : "sem leitura"
+                : t("sem leitura")
             }
           />
           <Ring
             value={
               info ? Math.min(100, (info.uptimeSeconds / (86400 * 3)) * 100) : 0
             }
-            label="Ligado há"
+            label={t("Ligado há")}
             detail={formatUptime(info?.uptimeSeconds)}
           />
         </div>
@@ -333,24 +374,20 @@ export default function PcInfoPage({
         <div className="client-card info-card">
           <div className="info-card-title">
             <Cpu size={18} />
-            <strong>Processador</strong>
+            <strong>{t("Processador")}</strong>
           </div>
-          <h2>{info?.cpuName ?? "Lendo…"}</h2>
+          <h2>{info?.cpuName ?? t("Lendo…")}</h2>
           <div className="info-lines">
             <Spec
-              label="Núcleos / threads"
+              label={t("Núcleos / threads")}
               value={info ? `${info.cpuCores} / ${info.cpuThreads}` : "—"}
             />
             <Spec
-              label="Frequência base"
-              value={
-                info
-                  ? `${(info.cpuMaxMhz / 1000).toFixed(2).replace(".", ",")} GHz`
-                  : "—"
-              }
+              label={t("Frequência base")}
+              value={info ? `${ghz(info.cpuMaxMhz)} GHz` : "—"}
             />
             <Spec
-              label="Uso atual"
+              label={t("Uso atual")}
               value={usage ? `${usage.cpuPercent.toFixed(0)}%` : "—"}
             />
           </div>
@@ -358,31 +395,31 @@ export default function PcInfoPage({
         <div className="client-card info-card">
           <div className="info-card-title">
             <Sparkles size={18} />
-            <strong>Placa de vídeo</strong>
+            <strong>{t("Placa de vídeo")}</strong>
           </div>
-          <h2>{info?.gpuName ?? "Lendo…"}</h2>
+          <h2>{info?.gpuName ?? t("Lendo…")}</h2>
           <div className="info-lines">
             <Spec
-              label="Memória dedicada"
+              label={t("Memória dedicada")}
               value={
                 info?.gpuVramMb
                   ? formatBytes(info.gpuVramMb * 1024 * 1024)
-                  : "não informada"
+                  : t("não informada")
               }
             />
-            <Spec label="Driver" value={info?.gpuDriver ?? "—"} />
-            <Spec label="Fabricante" value={info?.gpuVendor ?? "—"} />
+            <Spec label={t("Driver")} value={info?.gpuDriver ?? "—"} />
+            <Spec label={t("Fabricante")} value={info?.gpuVendor ?? "—"} />
           </div>
         </div>
         <div className="client-card info-card">
           <div className="info-card-title">
             <HardDrive size={18} />
-            <strong>Memória e armazenamento</strong>
+            <strong>{t("Memória e armazenamento")}</strong>
           </div>
-          <h2>{ramGb ? `${ramGb} GB RAM` : "Lendo…"}</h2>
+          <h2>{ramGb ? `${ramGb} GB RAM` : t("Lendo…")}</h2>
           <div className="info-lines">
             <Spec
-              label="Pentes / velocidade"
+              label={t("Pentes / velocidade")}
               value={
                 info
                   ? `${info.ramModules || "?"} · ${info.ramSpeedMhz ? `${info.ramSpeedMhz} MHz` : "—"}`
@@ -390,15 +427,18 @@ export default function PcInfoPage({
               }
             />
             <Spec
-              label="Disco C:"
+              label={t("Disco C:")}
               value={
                 info
-                  ? `${formatBytes(info.diskFreeMb * 1024 * 1024)} livres de ${formatBytes(info.diskTotalMb * 1024 * 1024)}`
+                  ? t("{free} livres de {total}", {
+                      free: formatBytes(info.diskFreeMb * 1024 * 1024),
+                      total: formatBytes(info.diskTotalMb * 1024 * 1024),
+                    })
                   : "—"
               }
             />
             <Spec
-              label="Total do PC"
+              label={t("Total do PC")}
               value={
                 info ? formatBytes(info.diskTotalAllMb * 1024 * 1024) : "—"
               }
@@ -408,19 +448,19 @@ export default function PcInfoPage({
         <div className="client-card info-card">
           <div className="info-card-title">
             <Gauge size={18} />
-            <strong>Sistema e equipamento</strong>
+            <strong>{t("Sistema e equipamento")}</strong>
           </div>
-          <h2>{info?.osName ?? "Lendo…"}</h2>
+          <h2>{info?.osName ?? t("Lendo…")}</h2>
           <div className="info-lines">
             <Spec
-              label="Versão / build"
+              label={t("Versão / build")}
               value={
                 info ? `${info.osVersion || "?"} · ${info.osBuild || "?"}` : "—"
               }
             />
-            <Spec label="Arquitetura" value={info?.osArch ?? "—"} />
+            <Spec label={t("Arquitetura")} value={info?.osArch ?? "—"} />
             <Spec
-              label="Máquina / BIOS"
+              label={t("Máquina / BIOS")}
               value={
                 info
                   ? `${info.manufacturer || info.model || "—"} ${info.biosVersion ? `· ${info.biosVersion}` : ""}`
@@ -435,8 +475,10 @@ export default function PcInfoPage({
         <Stethoscope size={15} />
         <span>
           {nativeAvailable
-            ? "A leitura usa WMI do Windows e chamadas do sistema. Nada é alterado nesta tela."
-            : "No aplicativo Windows esta tela mostra os dados reais do seu PC."}
+            ? t(
+                "A leitura usa WMI do Windows e chamadas do sistema. Nada é alterado nesta tela."
+              )
+            : t("No aplicativo Windows esta tela mostra os dados reais do seu PC.")}
         </span>
       </div>
     </div>
