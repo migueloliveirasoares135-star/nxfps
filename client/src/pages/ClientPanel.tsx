@@ -1510,18 +1510,6 @@ export default function ClientPanel() {
         data-tauri-drag-region="deep"
         onMouseDown={startDragging}
       >
-        <div
-          className="client-brand"
-          data-tauri-drag-region="deep"
-          onMouseDown={startDragging}
-        >
-          <img
-            className="client-brand-logo"
-            src="/logo-square.png"
-            alt="Logo NXFPS"
-            draggable={false}
-          />
-        </div>
         <nav className="client-nav">
           {navItems.map(({ label, icon: Icon }) => (
             <button
