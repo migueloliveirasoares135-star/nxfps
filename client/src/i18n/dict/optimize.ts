@@ -88,6 +88,29 @@ export const optimizeTranslations: TranslationDictionary = {
     es: "Diagnóstico, panel de la tarjeta, temporales, servicios y los {count} ajustes revisados en secuencia.",
   },
   "Rodando": { en: "Running", es: "Ejecutando" },
+  "Parar": { en: "Stop", es: "Detener" },
+  "Progresso da otimização": {
+    en: "Optimization progress",
+    es: "Progreso de la optimización",
+  },
+  "Otimização em andamento": {
+    en: "Optimization in progress",
+    es: "Optimización en curso",
+  },
+  "Finalizando": { en: "Finishing", es: "Finalizando" },
+  "Passada interrompida": { en: "Run stopped", es: "Pasada interrumpida" },
+  "Você parou a otimização. As etapas já concluídas continuam feitas; as próximas não rodaram.": {
+    en: "You stopped the optimization. Steps already completed stay applied; the next ones did not run.",
+    es: "Detuviste la optimización. Los pasos ya completados siguen hechos; los siguientes no se ejecutaron.",
+  },
+  "Passada interrompida por você.": {
+    en: "Run stopped by you.",
+    es: "Pasada interrumpida por ti.",
+  },
+  "{finished} de {total} etapas concluídas antes de você parar.": {
+    en: "{finished} of {total} steps completed before you stopped.",
+    es: "{finished} de {total} pasos completados antes de que detuvieras.",
+  },
   "Rodar de novo": { en: "Run again", es: "Ejecutar de nuevo" },
   "Rodar agora": { en: "Run now", es: "Ejecutar ahora" },
   "Otimização completa": {

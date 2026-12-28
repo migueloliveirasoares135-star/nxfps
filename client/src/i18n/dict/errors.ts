@@ -5,6 +5,10 @@ import type { TranslationDictionary } from "../translations";
 export const errorsTranslations: TranslationDictionary = {
   // executor.rs — detalhes de resultado e motivos de pulo
   "Aplicado": { en: "Applied", es: "Aplicado" },
+  "Você parou a rodada antes deste ajuste.": {
+    en: "You stopped the run before this tweak.",
+    es: "Detuviste la pasada antes de este ajuste.",
+  },
   "O Windows devolveu o código {code}": {
     en: "Windows returned code {code}",
     es: "Windows devolvió el código {code}",

@@ -23,6 +23,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             executor::prepare_optimization,
             executor::apply_optimizations,
+            executor::cancel_optimization,
             executor::undo_optimizations,
             executor::count_approved_optimizations,
             executor::read_tuning_state,

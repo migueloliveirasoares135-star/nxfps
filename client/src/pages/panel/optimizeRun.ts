@@ -15,6 +15,7 @@ import {
 } from "@/lib/native";
 import {
   applyOptimizations,
+  cancelOptimizationRun,
   type OptimizationRun,
 } from "@/lib/desktopExecutor";
 import { scoreTuning, type TuningScore } from "@/lib/tuningScore";
@@ -62,7 +63,7 @@ export function bulkIdsFor(vendor: string | undefined) {
 
 const BACKUP_KEY = "nxfps.lastOptimizeBackup";
 
-export type StepState = "wait" | "run" | "done" | "skip";
+export type StepState = "wait" | "run" | "done" | "skip" | "stop";
 
 /** Nota do card "Saúde do PC": antes e depois da última rodada, ou só a leitura atual. */
 export type HealthSnapshot = {
@@ -77,6 +78,7 @@ export type OptimizeSnapshot = {
   lines: string[];
   running: boolean;
   done: boolean;
+  stopped: boolean;
   backupDir: string;
   health: HealthSnapshot;
 };
@@ -122,6 +124,7 @@ let snapshot: OptimizeSnapshot = {
   lines: [],
   running: false,
   done: false,
+  stopped: false,
   backupDir:
     typeof window === "undefined"
       ? ""
@@ -210,9 +213,70 @@ export async function checkHealth() {
   }
 }
 
+let runSeq = 0;
+let activeRunId = 0;
+let activeTask: Promise<void> | null = null;
+
+const runIsActive = (runId: number) =>
+  runId === activeRunId && snapshot.running;
+
+/** Para a passada: marca a etapa atual, não começa as próximas e pede parada ao lote do Windows. */
+export function cancelOptimize() {
+  if (!snapshot.running) return;
+  const steps = { ...snapshot.steps };
+  for (const key of Object.keys(steps)) {
+    if (steps[key] === "run") steps[key] = "stop";
+  }
+  const title = t("Passada interrompida");
+  const detail = t(
+    "Você parou a otimização. As etapas já concluídas continuam feitas; as próximas não rodaram."
+  );
+  publish({
+    ...snapshot,
+    running: false,
+    done: false,
+    stopped: true,
+    steps,
+    lines: [...snapshot.lines, t("Passada interrompida por você.")],
+  });
+  void cancelOptimizationRun();
+  notify?.(title, detail);
+  toast.info(title, { description: detail });
+}
+
 export async function startOptimize() {
   if (snapshot.running) return;
-  publish({ ...snapshot, running: true, done: false, lines: [], steps: {} });
+  // Uma rodada parada ainda pode ter uma chamada do Windows terminando. A próxima só começa
+  // depois dela para não sobrepor duas elevações nem misturar resultados.
+  if (activeTask) {
+    try {
+      await activeTask;
+    } catch {
+      // O erro da rodada anterior já foi tratado dentro dela.
+    }
+  }
+  if (snapshot.running) return;
+  const runId = ++runSeq;
+  activeRunId = runId;
+  publish({
+    ...snapshot,
+    running: true,
+    done: false,
+    stopped: false,
+    lines: [],
+    steps: {},
+  });
+  const task = runOptimize(runId);
+  activeTask = task;
+  try {
+    await task;
+  } finally {
+    if (activeTask === task) activeTask = null;
+  }
+}
+
+async function runOptimize(runId: number) {
+  const active = () => runIsActive(runId);
 
   // O scan e a nota de partida correm juntos: a tela mostra o PC na hora e os dados
   // (placa de vídeo, serviços e temporários) são reaproveitados nas etapas seguintes.
@@ -223,6 +287,7 @@ export async function startOptimize() {
 
   try {
     const [info, usage] = await scanPromise;
+    if (!active()) return;
     say(
       t(
         "{cpu} · {ram} GB de RAM, {used}% em uso · {free} livres no C:.",
@@ -236,6 +301,7 @@ export async function startOptimize() {
     );
     mark("scan", "done");
   } catch (error) {
+    if (!active()) return;
     say(
       t("Não deu para ler o sistema: {error}.", {
         error:
@@ -249,6 +315,7 @@ export async function startOptimize() {
   // Nota de partida: medida antes de qualquer ajuste entrar.
   try {
     initial = await beforePromise;
+    if (!active()) return;
     const health: HealthSnapshot = {
       before: initial.score,
       checkedAt: Date.now(),
@@ -259,14 +326,17 @@ export async function startOptimize() {
   } catch {
     // Sem leitura o card fica sem nota; a rodada segue normalmente.
   }
+  if (!active()) return;
 
   mark("gpu", "run");
   let vendor: string | undefined;
   try {
     const profile = initial?.profile ?? (await readProfile());
+    if (!active()) return;
     vendor = profile.vendor;
     if (profile.vendor === "nvidia" && profile.available) {
       const applied = await applyProfile();
+      if (!active()) return;
       say(
         t(
           "Painel NVIDIA: {applied} de {total} ajustes 3D ativos, com backup para desfazer.",
@@ -300,6 +370,7 @@ export async function startOptimize() {
       mark("gpu", "skip");
     }
   } catch (error) {
+    if (!active()) return;
     say(
       t("Painel da placa não ajustado: {error}.", {
         error:
@@ -308,15 +379,18 @@ export async function startOptimize() {
     );
     mark("gpu", "skip");
   }
+  if (!active()) return;
 
   mark("clean", "run");
   try {
     const measure = initial?.temp ?? (await measureTempFiles(AUTO_CLEAN));
+    if (!active()) return;
     if (measure.totalBytes < 1024 * 1024) {
       say(t("Temporários já estavam limpos — nada para apagar."));
       mark("clean", "skip");
     } else {
       const report = await eraseTempFiles(AUTO_CLEAN);
+      if (!active()) return;
       const freed = report.groups.reduce(
         (sum, group) => sum + group.freedBytes,
         0
@@ -331,6 +405,7 @@ export async function startOptimize() {
       mark("clean", "done");
     }
   } catch (error) {
+    if (!active()) return;
     say(
       t("Limpeza parada: {error}.", {
         error:
@@ -339,10 +414,12 @@ export async function startOptimize() {
     );
     mark("clean", "skip");
   }
+  if (!active()) return;
 
   mark("services", "run");
   try {
     const before = initial?.services ?? (await readServices());
+    if (!active()) return;
     const stopped = before.services.filter(
       row => row.before !== "Running" && row.before !== "Absent"
     );
@@ -359,6 +436,7 @@ export async function startOptimize() {
       mark("services", "skip");
     } else {
       const report = await repairServices();
+      if (!active()) return;
       if (report.canceled) {
         say(
           t(
@@ -385,6 +463,7 @@ export async function startOptimize() {
       }
     }
   } catch (error) {
+    if (!active()) return;
     say(
       t("Serviços não conferidos: {error}.", {
         error:
@@ -393,6 +472,7 @@ export async function startOptimize() {
     );
     mark("services", "skip");
   }
+  if (!active()) return;
 
   mark("optimize", "run");
   if (!nativeAvailable) {
@@ -407,6 +487,7 @@ export async function startOptimize() {
     const ids = bulkIdsFor(vendor);
     try {
       const result: OptimizationRun = await applyOptimizations(ids);
+      if (!active()) return;
       if (result.canceled) {
         say(
           t(
@@ -483,6 +564,7 @@ export async function startOptimize() {
         mark("optimize", result.applied ? "done" : "skip");
       }
     } catch (error) {
+      if (!active()) return;
       say(
         t("Executor recusou a rodada: {error}.", {
           error:
@@ -492,10 +574,12 @@ export async function startOptimize() {
       mark("optimize", "skip");
     }
   }
+  if (!active()) return;
 
   mark("fivem", "run");
   try {
     const fiveM = await readFiveM();
+    if (!active()) return;
     if (!fiveM.installed) {
       say(t("FiveM não está instalado neste PC."));
       mark("fivem", "skip");
@@ -509,14 +593,18 @@ export async function startOptimize() {
       mark("fivem", "done");
     }
   } catch {
+    if (!active()) return;
     say(t("FiveM não foi localizado."));
     mark("fivem", "skip");
   }
+  if (!active()) return;
 
   // O Windows leva um instante para refletir o registro e a limpeza: mede de novo no fim.
   try {
     await new Promise(resolve => window.setTimeout(resolve, 800));
+    if (!active()) return;
     const { score: after } = await readTuningBundle();
+    if (!active()) return;
     const health: HealthSnapshot = {
       ...snapshot.health,
       after,
@@ -528,6 +616,7 @@ export async function startOptimize() {
   } catch {
     // Mantém a nota de antes.
   }
+  if (!active()) return;
 
   patch({ running: false, done: true });
   notify?.(

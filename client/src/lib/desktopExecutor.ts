@@ -27,6 +27,7 @@ export type OptimizationRun = {
   backedUp: number;
   backupDir: string;
   canceled: boolean;
+  stopped: boolean;
 };
 
 export function isDesktopApp() {
@@ -61,6 +62,16 @@ export async function applyOptimizations(
   return withAdminRun(ADMIN_RUN_TITLE, ADMIN_RUN_DETAIL, () =>
     invoke<OptimizationRun>("apply_optimizations", { ids })
   );
+}
+
+/** Pede ao lote elevado que pare antes do próximo ajuste. As etapas seguintes ficam com a tela. */
+export async function cancelOptimizationRun(): Promise<void> {
+  if (!isDesktopApp()) return;
+  try {
+    await invoke("cancel_optimization");
+  } catch {
+    // Binário anterior sem o comando: a rodada ainda termina, mas a tela não segue adiante.
+  }
 }
 
 /** Reimporta os backups da rodada. Devolve quantas chaves voltaram. */

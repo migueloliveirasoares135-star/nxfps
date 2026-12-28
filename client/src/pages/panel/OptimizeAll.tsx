@@ -3,6 +3,7 @@ import {
   Check,
   ChevronRight,
   Loader,
+  Square,
   Undo2,
   Zap,
 } from "lucide-react";
@@ -17,6 +18,7 @@ import {
   AUTO_CLEAN,
   appendOptimizeLine,
   bulkIdsFor,
+  cancelOptimize,
   checkHealth,
   getOptimizeSnapshot,
   setOptimizeNotifier,
@@ -77,6 +79,7 @@ export default function OptimizeAll({
   const lines = snapshot.lines;
   const running = snapshot.running;
   const done = snapshot.done;
+  const stopped = snapshot.stopped;
   const backupDir = snapshot.backupDir;
   const [undoBusy, setUndoBusy] = useState(false);
   const [confirm, setConfirm] = useState<"run" | "undo" | null>(null);
@@ -104,6 +107,19 @@ export default function OptimizeAll({
   const skippedCount = blueprint.filter(
     step => state[step.key] === "skip"
   ).length;
+  const settledCount = blueprint.filter(step => {
+    const current = state[step.key] ?? "wait";
+    return current === "done" || current === "skip" || current === "stop";
+  }).length;
+  const currentStep = blueprint.find(step => state[step.key] === "run");
+  const progress = done
+    ? 100
+    : Math.min(
+        99,
+        Math.round(
+          ((settledCount + (currentStep ? 0.5 : 0)) / blueprint.length) * 100
+        )
+      );
 
   const run = () => {
     void startOptimize();
@@ -166,23 +182,70 @@ export default function OptimizeAll({
             )}
           </p>
         </div>
-        <button
-          className="optimize-all-run"
-          onClick={() => setConfirm("run")}
-          disabled={running}
-        >
-          {running ? (
-            <Loader className="spin" size={16} />
-          ) : (
-            <ChevronRight size={17} />
-          )}{" "}
-          {running
-            ? t("Rodando")
-            : done
-              ? t("Rodar de novo")
-              : t("Rodar agora")}
-        </button>
+        {running ? (
+          <div
+            className="optimize-all-running"
+            role="group"
+            aria-label={t("Otimização em andamento")}
+          >
+            <div
+              className="optimize-all-progress"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={progress}
+              aria-label={t("Progresso da otimização")}
+            >
+              <div className="optimize-all-progress-label">
+                <span>{currentStep ? currentStep.label : t("Finalizando")}</span>
+                <strong>{progress}%</strong>
+              </div>
+              <div className="optimize-all-progress-track">
+                <span style={{ width: `${progress}%` }} />
+              </div>
+            </div>
+            <button
+              type="button"
+              className="optimize-all-stop"
+              onClick={() => cancelOptimize()}
+            >
+              <Square size={11} fill="currentColor" /> {t("Parar")}
+            </button>
+          </div>
+        ) : (
+          <button
+            className="optimize-all-run"
+            onClick={() => setConfirm("run")}
+          >
+            <ChevronRight size={17} />{" "}
+            {done ? t("Rodar de novo") : t("Rodar agora")}
+          </button>
+        )}
       </div>
+
+      {stopped && !running && (
+        <div
+          className="optimize-all-done optimize-all-stopped"
+          role="status"
+          aria-live="polite"
+        >
+          <span className="optimize-all-done-mark">
+            <Square size={14} fill="currentColor" />
+          </span>
+          <div>
+            <strong>{t("Passada interrompida")}</strong>
+            <small>
+              {t(
+                "{finished} de {total} etapas concluídas antes de você parar.",
+                {
+                  finished: finishedCount,
+                  total: blueprint.length,
+                }
+              )}
+            </small>
+          </div>
+        </div>
+      )}
 
       {done && (
         <div className="optimize-all-done" role="status" aria-live="polite">
