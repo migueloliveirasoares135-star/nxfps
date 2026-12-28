@@ -68,7 +68,7 @@ const FLAGS = {
   es: SpainFlag,
 } as const;
 
-/** Seletor de idioma do topo: bandeira do Brasil + "PT" em destaque, EUA e Espanha. */
+/** Seletor de idioma do topo: bandeira de cada país e a sigla (PT, US, ES) no idioma ativo. */
 export default function LanguageSwitcher() {
   const { lang, setLang, t } = useI18n();
 
@@ -94,7 +94,7 @@ export default function LanguageSwitcher() {
             <span className="language-flag">
               <Flag />
             </span>
-            {active && item.id === "pt" && (
+            {active && (
               <span className="language-code">{item.short}</span>
             )}
           </button>

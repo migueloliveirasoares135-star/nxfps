@@ -6,6 +6,7 @@ mod gpu_profile;
 mod hwid;
 mod maintenance;
 mod nvapi;
+mod progress;
 mod pwsh;
 mod services;
 mod settings;
@@ -24,6 +25,7 @@ pub fn run() {
             executor::prepare_optimization,
             executor::apply_optimizations,
             executor::cancel_optimization,
+            progress::read_apply_progress,
             executor::undo_optimizations,
             executor::count_approved_optimizations,
             executor::read_tuning_state,

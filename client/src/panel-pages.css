@@ -1100,6 +1100,37 @@
   );
   animation: nxfps-progress-shine 1.4s linear infinite;
 }
+.optimize-all-progress-track span.indeterminate {
+  width: 38%;
+  transition: none;
+  animation: nxfps-progress-indeterminate 1.15s ease-in-out infinite;
+}
+.optimize-all-progress-track span.indeterminate::after {
+  display: none;
+}
+/* Variante usada dentro de modais e rodapés estreitos. */
+.apply-bar-compact {
+  width: 100%;
+}
+.apply-bar-compact .optimize-all-progress {
+  flex: 1;
+  width: auto;
+}
+.services-footer > .optimize-all-running,
+.cleanup-card .services-footer > .optimize-all-running {
+  flex: 1;
+}
+.services-footer > .optimize-all-running .optimize-all-progress {
+  flex: 1;
+  width: auto;
+}
+.services-stopped,
+.cleanup-stopped {
+  margin-top: 14px;
+}
+.detail-apply-progress {
+  margin-top: 21px;
+}
 .optimize-all-stop {
   display: inline-flex;
   align-items: center;
@@ -1129,6 +1160,14 @@
   }
   to {
     transform: translateX(100%);
+  }
+}
+@keyframes nxfps-progress-indeterminate {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(290%);
   }
 }
 .optimize-all-stopped {
@@ -1362,8 +1401,13 @@
 @media (prefers-reduced-motion: reduce) {
   .optimize-all-done,
   .optimize-all-done-mark::after,
-  .optimize-all-progress-track span::after {
+  .optimize-all-progress-track span::after,
+  .optimize-all-progress-track span.indeterminate {
     animation: none;
+  }
+  .optimize-all-progress-track span.indeterminate {
+    width: 100%;
+    opacity: 0.45;
   }
 }
 

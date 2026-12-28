@@ -7,19 +7,23 @@ import {
   Play,
   RefreshCw,
   Rocket,
+  Square,
   Trash2,
   Undo2,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import ApplyBar from "@/components/ApplyBar";
 import PanelConfirm from "@/components/PanelConfirm";
 import { AdminRunHint } from "@/components/AdminRunNotice";
 import { optimizationManifest } from "@/data/optimizationManifest";
 import {
   applyOptimizations,
+  cancelOptimizationRun,
   undoOptimizations,
   type OptimizationRun,
 } from "@/lib/desktopExecutor";
+import { useApplyProgress } from "@/lib/useApplyProgress";
 import {
   formatBytes,
   nativeAvailable,
@@ -76,6 +80,7 @@ export default function GamesPage({
   const [busy, setBusy] = useState("");
   const [probing, setProbing] = useState(!peekFiveM());
   const [fivemOptBusy, setFivemOptBusy] = useState(false);
+  const fivemProgress = useApplyProgress(fivemOptBusy);
   const [fivemUndoBusy, setFivemUndoBusy] = useState(false);
   const [fivemConfirm, setFivemConfirm] = useState(false);
   const [fivemRun, setFivemRun] = useState<OptimizationRun | null>(null);
@@ -174,6 +179,15 @@ export default function GamesPage({
         setFivemBackupDir(result.backupDir);
       }
       const good = result.results.filter(row => row.ok).length;
+      if (result.stopped) {
+        const detail = t(
+          "{finished} de {total} ajustes aplicados antes de você parar.",
+          { finished: good, total: fivemOptimizations.length }
+        );
+        toast.info(t("Passada interrompida"), { description: detail });
+        onNotify(t("Passada interrompida"), detail);
+        return;
+      }
       toast.success(t("Otimizações FiveM aplicadas"), {
         description: t("{good} de {total} ajustes aplicados{backup}.", {
           good,
@@ -424,18 +438,28 @@ export default function GamesPage({
                   )}
                 </p>
               </div>
-              <button
-                className="optimize-all-run"
-                onClick={() => setFivemConfirm(true)}
-                disabled={fivemOptBusy || !nativeAvailable}
-              >
-                {fivemOptBusy ? (
-                  <Loader className="spin" size={16} />
-                ) : (
-                  <Rocket size={16} />
-                )}{" "}
-                {fivemOptBusy ? t("Aplicando") : t("Aplicar agora")}
-              </button>
+              {fivemOptBusy ? (
+                <ApplyBar
+                  label={
+                    fivemProgress.total > 0 && fivemProgress.done > 0
+                      ? t("Aplicando {done} de {total}", {
+                          done: fivemProgress.done,
+                          total: fivemProgress.total,
+                        })
+                      : t("Aplicando…")
+                  }
+                  percent={fivemProgress.percent}
+                  onStop={() => void cancelOptimizationRun()}
+                />
+              ) : (
+                <button
+                  className="optimize-all-run"
+                  onClick={() => setFivemConfirm(true)}
+                  disabled={!nativeAvailable}
+                >
+                  <Rocket size={16} /> {t("Aplicar agora")}
+                </button>
+              )}
             </div>
 
             {!nativeAvailable && (
@@ -445,6 +469,31 @@ export default function GamesPage({
                   { count: fivemOptimizations.length }
                 )}
               </p>
+            )}
+
+            {fivemRun?.stopped && (
+              <div
+                className="optimize-all-done optimize-all-stopped"
+                role="status"
+                aria-live="polite"
+              >
+                <span className="optimize-all-done-mark">
+                  <Square size={14} fill="currentColor" />
+                </span>
+                <div>
+                  <strong>{t("Passada interrompida")}</strong>
+                  <small>
+                    {t(
+                      "{finished} de {total} ajustes aplicados antes de você parar.",
+                      {
+                        finished: fivemRun.results.filter(row => row.ok)
+                          .length,
+                        total: fivemOptimizations.length,
+                      }
+                    )}
+                  </small>
+                </div>
+              </div>
             )}
 
             <div className="games-opt-list">
@@ -459,7 +508,7 @@ export default function GamesPage({
               ))}
             </div>
 
-            {fivemRun && !fivemRun.canceled && (
+            {fivemRun && !fivemRun.canceled && !fivemRun.stopped && (
               <div
                 className="optimize-all-done"
                 role="status"
@@ -491,7 +540,8 @@ export default function GamesPage({
                 {fivemRun.results.map(row => (
                   <li key={row.id}>
                     {row.ok ? <Check size={12} /> : <AlertTriangle size={12} />}{" "}
-                    <strong>{row.name}</strong>: {t(row.detail)}
+                    <strong>{row.name}</strong>:{" "}
+                    {translateBackend(row.detail, lang, t)}
                   </li>
                 ))}
               </ul>

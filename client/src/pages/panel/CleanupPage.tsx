@@ -1,8 +1,18 @@
-import { CheckCircle2, Eraser, HardDrive, Info, RefreshCw } from "lucide-react";
+import {
+  CheckCircle2,
+  Eraser,
+  HardDrive,
+  Info,
+  RefreshCw,
+  Square,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import ApplyBar from "@/components/ApplyBar";
+import { cancelOptimizationRun } from "@/lib/desktopExecutor";
 import { CLEANUP_GROUPS, formatBytes, measureTempFiles, nativeAvailable, eraseTempFiles } from "@/lib/native";
 import type { CleanupGroup } from "@/lib/native";
+import { useApplyProgress } from "@/lib/useApplyProgress";
 import { translateBackend } from "@/i18n/backend";
 import { useI18n } from "@/i18n/core";
 
@@ -18,6 +28,9 @@ export default function CleanupPage({ onNotify }: { onNotify: (title: string, bo
   );
   const [scanning, setScanning] = useState(true);
   const [cleaning, setCleaning] = useState(false);
+  // Tamanho liberado antes de o usuário apertar "Parar" (null = sem parada para mostrar).
+  const [stoppedFreed, setStoppedFreed] = useState<string | null>(null);
+  const progress = useApplyProgress(cleaning);
 
   const ids = CLEANUP_GROUPS.map((group) => group.id);
 
@@ -37,10 +50,22 @@ export default function CleanupPage({ onNotify }: { onNotify: (title: string, bo
   const clean = async () => {
     if (!chosen.length) return;
     setCleaning(true);
+    setStoppedFreed(null);
     try {
       const report = await eraseTempFiles(chosen);
       const freed = report.groups.reduce((sum, group) => sum + group.freedBytes, 0);
       const freedText = formatBytes(freed);
+      if (report.stopped) {
+        setStoppedFreed(freedText);
+        const detail = t(
+          "{size} liberados antes de você parar. Os grupos restantes ficaram como estavam.",
+          { size: freedText }
+        );
+        toast.info(t("Limpeza interrompida"), { description: detail });
+        onNotify(t("Limpeza interrompida"), detail);
+        scan();
+        return;
+      }
       toast.success(
         freed > 0 ? t("{size} liberados", { size: freedText }) : t("Nada pôde ser apagado"),
         {
@@ -95,11 +120,46 @@ export default function CleanupPage({ onNotify }: { onNotify: (title: string, bo
           {scanning && <div className="services-loading">{t("Medindo as pastas…")}</div>}
         </div>
         <div className="services-footer">
-          <button className="services-run" onClick={() => void clean()} disabled={cleaning || scanning || !chosen.length}>
-            <Eraser size={15} /> {cleaning ? t("Limpando…") : t("Limpar {count} grupo(s)", { count: chosen.length })}
-          </button>
+          {cleaning ? (
+            <ApplyBar
+              label={
+                progress.total > 0 && progress.done > 0
+                  ? t("Limpando {done} de {total}", {
+                      done: progress.done,
+                      total: progress.total,
+                    })
+                  : t("Limpando…")
+              }
+              percent={progress.percent}
+              onStop={() => void cancelOptimizationRun()}
+            />
+          ) : (
+            <button className="services-run" onClick={() => void clean()} disabled={scanning || !chosen.length}>
+              <Eraser size={15} /> {t("Limpar {count} grupo(s)", { count: chosen.length })}
+            </button>
+          )}
           <button className="services-refresh" onClick={scan} disabled={scanning || cleaning}><RefreshCw size={14} /> {t("Medir de novo")}</button>
         </div>
+        {stoppedFreed !== null && (
+          <div
+            className="optimize-all-done optimize-all-stopped cleanup-stopped"
+            role="status"
+            aria-live="polite"
+          >
+            <span className="optimize-all-done-mark">
+              <Square size={14} fill="currentColor" />
+            </span>
+            <div>
+              <strong>{t("Limpeza interrompida")}</strong>
+              <small>
+                {t(
+                  "{size} liberados antes de você parar. Os grupos restantes ficaram como estavam.",
+                  { size: stoppedFreed }
+                )}
+              </small>
+            </div>
+          </div>
+        )}
       </section>
 
       <div className="module-tip"><Info size={15} /><span>{t("Arquivos em uso pelo Windows ou pelo jogo não são apagados — por isso a limpeza pode liberar menos do que a medição mostrou. A lixeira só esvazia se você marcar a opção dela.")}</span></div>

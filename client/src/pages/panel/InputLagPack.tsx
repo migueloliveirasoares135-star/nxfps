@@ -3,18 +3,22 @@ import {
   Check,
   Loader,
   MousePointer2,
+  Square,
   Undo2,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import ApplyBar from "@/components/ApplyBar";
 import PanelConfirm from "@/components/PanelConfirm";
 import { AdminRunHint } from "@/components/AdminRunNotice";
 import {
   applyOptimizations,
+  cancelOptimizationRun,
   undoOptimizations,
   type OptimizationRun,
 } from "@/lib/desktopExecutor";
 import { nativeAvailable } from "@/lib/native";
+import { useApplyProgress } from "@/lib/useApplyProgress";
 import { useI18n } from "@/i18n/core";
 import { translateBackend } from "@/i18n/backend";
 
@@ -50,10 +54,12 @@ export default function InputLagPack({
     () => window.localStorage.getItem(BACKUP_KEY) ?? ""
   );
 
+  const progress = useApplyProgress(busy);
   const rows = run?.results ?? [];
   const applied = rows.filter(row => row.ok).length;
   const failed = rows.filter(row => !row.ok);
-  const done = Boolean(run) && !run?.canceled;
+  const stopped = Boolean(run?.stopped);
+  const done = Boolean(run) && !run?.canceled && !stopped;
 
   const apply = async () => {
     setBusy(true);
@@ -74,6 +80,15 @@ export default function InputLagPack({
         setBackupDir(result.backupDir);
       }
       const good = result.results.filter(row => row.ok).length;
+      if (result.stopped) {
+        const detail = t(
+          "{finished} de {total} ajustes aplicados antes de você parar.",
+          { finished: good, total: INPUT_LAG_IDS.length }
+        );
+        toast.info(t("Passada interrompida"), { description: detail });
+        onNotify(t("Passada interrompida"), detail);
+        return;
+      }
       toast.success(t("Input lag ajustado"), {
         description: t(
           "{good} de {total} ajustes aplicados{backup}.",
@@ -155,19 +170,51 @@ export default function InputLagPack({
             )}
           </p>
         </div>
-        <button
-          className="optimize-all-run"
-          onClick={() => setConfirm(true)}
-          disabled={busy || !nativeAvailable}
-        >
-          {busy ? <Loader className="spin" size={16} /> : <Check size={16} />}{" "}
-          {busy
-            ? t("Aplicando")
-            : done
-              ? t("Aplicar de novo")
-              : t("Aplicar agora")}
-        </button>
+        {busy ? (
+          <ApplyBar
+            label={
+              progress.total > 0 && progress.done > 0
+                ? t("Aplicando {done} de {total}", {
+                    done: progress.done,
+                    total: progress.total,
+                  })
+                : t("Aplicando…")
+            }
+            percent={progress.percent}
+            onStop={() => void cancelOptimizationRun()}
+          />
+        ) : (
+          <button
+            className="optimize-all-run"
+            onClick={() => setConfirm(true)}
+            disabled={!nativeAvailable}
+          >
+            <Check size={16} />{" "}
+            {done ? t("Aplicar de novo") : t("Aplicar agora")}
+          </button>
+        )}
       </div>
+
+      {stopped && run && (
+        <div
+          className="optimize-all-done optimize-all-stopped"
+          role="status"
+          aria-live="polite"
+        >
+          <span className="optimize-all-done-mark">
+            <Square size={14} fill="currentColor" />
+          </span>
+          <div>
+            <strong>{t("Passada interrompida")}</strong>
+            <small>
+              {t(
+                "{finished} de {total} ajustes aplicados antes de você parar.",
+                { finished: applied, total: INPUT_LAG_IDS.length }
+              )}
+            </small>
+          </div>
+        </div>
+      )}
 
       {!nativeAvailable && (
         <p className="optimize-all-note">

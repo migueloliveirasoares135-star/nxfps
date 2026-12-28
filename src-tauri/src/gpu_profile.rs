@@ -10,6 +10,7 @@
 //! ofuscado do driver, e escrever nele pode quebrar a saída de vídeo da pessoa. Para essas placas
 //! o painel detecta a marca e mostra o que ajustar manualmente, sem fingir que aplicou nada.
 use crate::nvapi::{NvApi, Status, NVAPI_OK, ID_INITIALIZE, ID_UNLOAD};
+use crate::progress;
 use crate::pwsh;
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -334,6 +335,8 @@ pub struct ProfileStatus {
     can_undo: bool,
     amd_steps: Vec<String>,
     reason: String,
+    /// true quando o usuário apertou "Parar" antes de terminar a gravação das chaves.
+    stopped: bool,
 }
 
 fn collect_items(drs: &Drs, session: Handle, profile: Handle) -> Vec<Item> {
@@ -366,7 +369,7 @@ fn has_backup() -> bool {
     !read_backup().is_empty()
 }
 
-fn status_of(items: Vec<Item>, vendor: String, gpu_name: String) -> ProfileStatus {
+fn status_of(items: Vec<Item>, vendor: String, gpu_name: String, stopped: bool) -> ProfileStatus {
     let applied_count = items.iter().filter(|item| item.applied).count();
     ProfileStatus {
         vendor,
@@ -377,6 +380,7 @@ fn status_of(items: Vec<Item>, vendor: String, gpu_name: String) -> ProfileStatu
         amd_steps: Vec::new(),
         reason: String::new(),
         items,
+        stopped,
     }
 }
 
@@ -395,6 +399,7 @@ fn unavailable_status(vendor: String, gpu_name: String, reason: String) -> Profi
         can_undo: has_backup(),
         amd_steps,
         reason,
+        stopped: false,
     }
 }
 
@@ -421,7 +426,7 @@ fn read_status(vendor: String, gpu_name: String) -> ProfileStatus {
     let (session, profile) = pair;
     let items = collect_items(&drs, session, profile);
     drs.close(session);
-    status_of(items, vendor, gpu_name)
+    status_of(items, vendor, gpu_name, false)
 }
 
 fn backup_path() -> Result<PathBuf, String> {
@@ -507,51 +512,68 @@ pub async fn gpu_profile_status() -> Result<ProfileStatus, String> {
 #[tauri::command]
 pub async fn gpu_profile_apply() -> Result<ProfileStatus, String> {
     tauri::async_runtime::spawn_blocking(|| {
-        let (vendor, gpu_name) = vendor_info();
-        if vendor != "nvidia" {
-            return Err("O ajuste automático do painel 3D existe só em placa NVIDIA".to_string());
-        }
-        let drs = Drs::open()?;
-        let (session, profile) = drs.session()?;
-        let result = (|| -> Result<Vec<Item>, String> {
-            let mut backup = read_backup();
-            let mut pending: Vec<&Target> = Vec::new();
-            for target in &TARGETS {
-                let current = match drs.read(session, profile, target.id) {
-                    Ok(setting) => setting.value(),
-                    Err(code) if code == NOT_FOUND => {
-                        backup
-                            .entry(target.id.to_string())
-                            .or_insert_with(|| serde_json::json!({ "had": false }));
-                        pending.push(target);
+        progress::clear();
+        let outcome = (|| -> Result<ProfileStatus, String> {
+            let (vendor, gpu_name) = vendor_info();
+            if vendor != "nvidia" {
+                return Err("O ajuste automático do painel 3D existe só em placa NVIDIA".to_string());
+            }
+            let drs = Drs::open()?;
+            let (session, profile) = drs.session()?;
+            let result = (|| -> Result<(Vec<Item>, bool), String> {
+                let mut backup = read_backup();
+                let mut pending: Vec<&Target> = Vec::new();
+                for target in &TARGETS {
+                    let current = match drs.read(session, profile, target.id) {
+                        Ok(setting) => setting.value(),
+                        Err(code) if code == NOT_FOUND => {
+                            backup
+                                .entry(target.id.to_string())
+                                .or_insert_with(|| serde_json::json!({ "had": false }));
+                            pending.push(target);
+                            continue;
+                        }
+                        Err(_) => continue,
+                    };
+                    if current == target.value {
                         continue;
                     }
-                    Err(_) => continue,
-                };
-                if current == target.value {
-                    continue;
+                    backup.entry(target.id.to_string()).or_insert_with(|| {
+                        serde_json::json!({ "had": true, "value": current })
+                    });
+                    pending.push(target);
                 }
-                backup.entry(target.id.to_string()).or_insert_with(|| {
-                    serde_json::json!({ "had": true, "value": current })
-                });
-                pending.push(target);
-            }
-            if !backup.is_empty() {
-                write_backup(&backup)?;
-            }
-            // Uma chave recusada não derrama as outras: o painel mostra o que entrou de verdade.
-            for target in &pending {
-                let mut setting = DrsSetting::with_value(target.id, target.value);
-                let _ = drs.write(session, profile, &mut setting);
-            }
-            drs.save(session)?;
-            Ok(collect_items(&drs, session, profile))
+                if !backup.is_empty() {
+                    write_backup(&backup)?;
+                }
+                // Uma chave recusada não derrama as outras: o painel mostra o que entrou de verdade.
+                // "Parar" encerra antes da próxima chave; o que já entrou fica salvo no backup.
+                let total = pending.len();
+                progress::publish(0, total, false);
+                let mut done = 0usize;
+                let mut stopped = false;
+                for target in &pending {
+                    if progress::stop_requested() {
+                        stopped = true;
+                        break;
+                    }
+                    let mut setting = DrsSetting::with_value(target.id, target.value);
+                    let _ = drs.write(session, profile, &mut setting);
+                    done += 1;
+                    progress::publish(done, total, false);
+                }
+                progress::publish(done, total, stopped);
+                drs.save(session)?;
+                Ok((collect_items(&drs, session, profile), stopped))
+            })();
+            let outcome = match result {
+                Ok((items, stopped)) => Ok(status_of(items, vendor, gpu_name, stopped)),
+                Err(reason) => Err(reason),
+            };
+            drs.close(session);
+            outcome
         })();
-        let outcome = match result {
-            Ok(items) => Ok(status_of(items, vendor, gpu_name)),
-            Err(reason) => Err(reason),
-        };
-        drs.close(session);
+        progress::clear_stop();
         outcome
     })
     .await
@@ -563,36 +585,58 @@ pub async fn gpu_profile_apply() -> Result<ProfileStatus, String> {
 #[tauri::command]
 pub async fn gpu_profile_undo() -> Result<ProfileStatus, String> {
     tauri::async_runtime::spawn_blocking(|| {
-        let (vendor, gpu_name) = vendor_info();
-        let backup = read_backup();
-        if backup.is_empty() {
-            return Err("O painel não alterou nenhuma configuração 3D neste PC".to_string());
-        }
-        let drs = Drs::open()?;
-        let (session, profile) = drs.session()?;
-        let result = (|| -> Result<Vec<Item>, String> {
-            for target in &TARGETS {
-                let Some(entry) = backup.get(&target.id.to_string()) else { continue };
-                if entry.get("had").and_then(Value::as_bool).unwrap_or(false) {
-                    let value = entry.get("value").and_then(Value::as_u64).unwrap_or_default() as u32;
-                    let mut setting = DrsSetting::with_value(target.id, value);
-                    drs.write(session, profile, &mut setting)?;
-                } else {
-                    // Não existia antes: apagar é o único jeito de voltar ao padrão real.
-                    let _ = drs.remove(session, profile, target.id);
+        progress::clear();
+        let outcome = (|| -> Result<ProfileStatus, String> {
+            let (vendor, gpu_name) = vendor_info();
+            let backup = read_backup();
+            if backup.is_empty() {
+                return Err("O painel não alterou nenhuma configuração 3D neste PC".to_string());
+            }
+            let drs = Drs::open()?;
+            let (session, profile) = drs.session()?;
+            let result = (|| -> Result<(Vec<Item>, bool), String> {
+                let total = TARGETS
+                    .iter()
+                    .filter(|target| backup.contains_key(&target.id.to_string()))
+                    .count();
+                progress::publish(0, total, false);
+                let mut done = 0usize;
+                let mut stopped = false;
+                for target in &TARGETS {
+                    let Some(entry) = backup.get(&target.id.to_string()) else { continue };
+                    if progress::stop_requested() {
+                        stopped = true;
+                        break;
+                    }
+                    if entry.get("had").and_then(Value::as_bool).unwrap_or(false) {
+                        let value = entry.get("value").and_then(Value::as_u64).unwrap_or_default() as u32;
+                        let mut setting = DrsSetting::with_value(target.id, value);
+                        drs.write(session, profile, &mut setting)?;
+                    } else {
+                        // Não existia antes: apagar é o único jeito de voltar ao padrão real.
+                        let _ = drs.remove(session, profile, target.id);
+                    }
+                    done += 1;
+                    progress::publish(done, total, false);
                 }
-            }
-            drs.save(session)?;
-            if let Ok(path) = backup_path() {
-                let _ = std::fs::remove_file(path);
-            }
-            Ok(collect_items(&drs, session, profile))
+                progress::publish(done, total, stopped);
+                drs.save(session)?;
+                // Interrompido no meio: mantém o backup para o Desfazer continuar valendo.
+                if !stopped {
+                    if let Ok(path) = backup_path() {
+                        let _ = std::fs::remove_file(path);
+                    }
+                }
+                Ok((collect_items(&drs, session, profile), stopped))
+            })();
+            let outcome = match result {
+                Ok((items, stopped)) => Ok(status_of(items, vendor, gpu_name, stopped)),
+                Err(reason) => Err(reason),
+            };
+            drs.close(session);
+            outcome
         })();
-        let outcome = match result {
-            Ok(items) => Ok(status_of(items, vendor, gpu_name)),
-            Err(reason) => Err(reason),
-        };
-        drs.close(session);
+        progress::clear_stop();
         outcome
     })
     .await

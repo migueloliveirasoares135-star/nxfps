@@ -47,10 +47,12 @@ import { optimizationManifest } from "@/data/optimizationManifest";
 import { useDragScroll } from "@/hooks/useDragScroll";
 import {
   applyOptimizations,
+  cancelOptimizationRun,
   countApprovedOptimizations,
   isDesktopApp,
   prepareOptimization,
 } from "@/lib/desktopExecutor";
+import { useApplyProgress } from "@/lib/useApplyProgress";
 import {
   closeMinimizes,
   setCloseMinimizes,
@@ -60,6 +62,7 @@ import {
 } from "@/lib/desktopWindow";
 import UpdatePanel from "@/components/UpdatePanel";
 import UpdateChip from "@/components/UpdateChip";
+import ApplyBar from "@/components/ApplyBar";
 import PanelConfirm from "@/components/PanelConfirm";
 import AdminRunBanner, { AdminRunHint } from "@/components/AdminRunNotice";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -182,6 +185,7 @@ export default function ClientPanel() {
     (typeof optimizationManifest)[number] | null
   >(null);
   const [applyBusy, setApplyBusy] = useState(false);
+  const applyProgress = useApplyProgress(applyBusy);
   const [applyResult, setApplyResult] = useState<{
     name: string;
     ok: boolean;
@@ -328,6 +332,16 @@ export default function ClientPanel() {
       const detail =
         row?.detail ?? "O Windows não respondeu nada desta otimização.";
       setApplyResult({ name: selected.name, ok: Boolean(row?.ok), detail });
+      if (run.stopped) {
+        const finished = run.results.filter(item => item.ok).length;
+        const stoppedDetail = t(
+          "{finished} de {total} ajustes aplicados antes de você parar.",
+          { finished, total: 1 }
+        );
+        toast.info(t("Passada interrompida"), { description: stoppedDetail });
+        pushNote(t("Passada interrompida"), `${selected.name}: ${stoppedDetail}`);
+        return;
+      }
       if (row?.ok) {
         toast.success(t("Ajuste aplicado"), {
           description: run.backupDir
@@ -969,31 +983,46 @@ export default function ClientPanel() {
                   </span>
                 ))}
               </div>
-              <div className="detail-actions">
-                {selectedOptimization.approved ? (
-                  <button
-                    className="primary"
-                    disabled={applyBusy}
-                    onClick={() =>
-                      setPendingConfirm({
-                        kind: "apply",
-                        name: selectedOptimization.name,
-                      })
+              {applyBusy ? (
+                <div className="detail-apply-progress">
+                  <ApplyBar
+                    compact
+                    label={
+                      applyProgress.total > 0 && applyProgress.done > 0
+                        ? t("Aplicando {done} de {total}", {
+                            done: applyProgress.done,
+                            total: applyProgress.total,
+                          })
+                        : t("Aplicando…")
                     }
-                  >
-                    {applyBusy
-                      ? t("Aplicando…")
-                      : t("Aplicar neste PC")}
-                  </button>
-                ) : (
+                    percent={applyProgress.percent}
+                    onStop={() => void cancelOptimizationRun()}
+                  />
+                </div>
+              ) : (
+                <div className="detail-actions">
+                  {selectedOptimization.approved ? (
+                    <button
+                      className="primary"
+                      onClick={() =>
+                        setPendingConfirm({
+                          kind: "apply",
+                          name: selectedOptimization.name,
+                        })
+                      }
+                    >
+                      {t("Aplicar neste PC")}
+                    </button>
+                  ) : (
+                    <button onClick={() => void prepareSelectedOptimization()}>
+                      {t("Por que está bloqueado?")}
+                    </button>
+                  )}
                   <button onClick={() => void prepareSelectedOptimization()}>
-                    {t("Por que está bloqueado?")}
+                    {t("Conferir arquivo")}
                   </button>
-                )}
-                <button onClick={() => void prepareSelectedOptimization()}>
-                  {t("Conferir arquivo")}
-                </button>
-              </div>
+                </div>
+              )}
               {applyResult && (
                 <p
                   className={`detail-result ${applyResult.ok ? "ok" : "fail"}`}

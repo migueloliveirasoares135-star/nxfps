@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import ApplyBar from "@/components/ApplyBar";
+import { cancelOptimizationRun } from "@/lib/desktopExecutor";
 import {
   applyProfile,
   applyVibrance,
@@ -23,6 +25,7 @@ import {
   type ProfileStatus,
   type VibranceStatus,
 } from "@/lib/native";
+import { useApplyProgress } from "@/lib/useApplyProgress";
 import { translateBackend } from "@/i18n/backend";
 import { useI18n, type TranslationParams } from "@/i18n/core";
 
@@ -55,6 +58,7 @@ export default function DisplayPage({
   const [percent, setPercent] = useState(VIBRANCE_DEFAULT);
   const [profile, setProfile] = useState<ProfileStatus | null>(peekProfile);
   const [busy, setBusy] = useState(false);
+  const progress = useApplyProgress(busy);
   const timer = useRef<number | null>(null);
   const touched = useRef(false);
 
@@ -104,6 +108,19 @@ export default function DisplayPage({
     try {
       const status = await action();
       setProfile(status);
+      if (status.stopped) {
+        const title = t("Passada interrompida");
+        const detail = t(
+          "Você parou antes de terminar: {applied} de {total} ajustes ficaram aplicados.",
+          {
+            applied: status.appliedCount,
+            total: status.items.length,
+          }
+        );
+        toast.info(title, { description: detail });
+        onNotify(title, detail);
+        return;
+      }
       const { title, body } = describe(status);
       toast.success(title, { description: body });
       onNotify(title, body);
@@ -235,55 +252,71 @@ export default function DisplayPage({
 
           <div className="display-actions">
             <div className="profile-actions">
-              {profile?.available && (
-                <button
-                  className="display-apply"
-                  onClick={() =>
-                    void run(applyProfile, status => {
-                      const some = status.appliedCount === status.items.length;
-                      return {
-                        title: some
-                          ? t("Painel 3D no máximo")
-                          : t("Perfil 3D aplicado em parte"),
-                        body: some
-                          ? t(
-                              "Todas as {count} chaves estão em máximo desempenho.",
-                              { count: status.items.length }
-                            )
-                          : t(
-                              "{applied} de {total} chaves entraram no máximo. As outras ficaram como estavam - o driver não aceita escrita nelas.",
-                              {
-                                applied: status.appliedCount,
-                                total: status.items.length,
-                              }
-                            ),
-                      };
-                    })
+              {busy ? (
+                <ApplyBar
+                  label={
+                    progress.total > 0 && progress.done > 0
+                      ? t("Aplicando {done} de {total}", {
+                          done: progress.done,
+                          total: progress.total,
+                        })
+                      : t("Aplicando…")
                   }
-                  disabled={busy}
-                >
-                  <Gauge size={14} /> {t("Aplicar máximo desempenho")}
-                </button>
-              )}
-              {profile?.canUndo && (
-                <button
-                  className="display-restore"
-                  onClick={() =>
-                    void run(undoProfile, status => ({
-                      title: t("Perfil 3D desfeito"),
-                      body: t(
-                        "Cada chave voltou ao valor que estava antes do clique. Continuam no máximo {applied} de {total}.",
-                        {
-                          applied: status.appliedCount,
-                          total: status.items.length,
-                        }
-                      ),
-                    }))
-                  }
-                  disabled={busy}
-                >
-                  <RotateCcw size={14} /> {t("Desfazer")}
-                </button>
+                  percent={progress.percent}
+                  onStop={() => void cancelOptimizationRun()}
+                />
+              ) : (
+                <>
+                  {profile?.available && (
+                    <button
+                      className="display-apply"
+                      onClick={() =>
+                        void run(applyProfile, status => {
+                          const some =
+                            status.appliedCount === status.items.length;
+                          return {
+                            title: some
+                              ? t("Painel 3D no máximo")
+                              : t("Perfil 3D aplicado em parte"),
+                            body: some
+                              ? t(
+                                  "Todas as {count} chaves estão em máximo desempenho.",
+                                  { count: status.items.length }
+                                )
+                              : t(
+                                  "{applied} de {total} chaves entraram no máximo. As outras ficaram como estavam - o driver não aceita escrita nelas.",
+                                  {
+                                    applied: status.appliedCount,
+                                    total: status.items.length,
+                                  }
+                                ),
+                          };
+                        })
+                      }
+                    >
+                      <Gauge size={14} /> {t("Aplicar máximo desempenho")}
+                    </button>
+                  )}
+                  {profile?.canUndo && (
+                    <button
+                      className="display-restore"
+                      onClick={() =>
+                        void run(undoProfile, status => ({
+                          title: t("Perfil 3D desfeito"),
+                          body: t(
+                            "Cada chave voltou ao valor que estava antes do clique. Continuam no máximo {applied} de {total}.",
+                            {
+                              applied: status.appliedCount,
+                              total: status.items.length,
+                            }
+                          ),
+                        }))
+                      }
+                    >
+                      <RotateCcw size={14} /> {t("Desfazer")}
+                    </button>
+                  )}
+                </>
               )}
             </div>
             <span className={`display-state${busy ? " pending" : ""}`}>

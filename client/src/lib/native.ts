@@ -76,6 +76,7 @@ export type ProfileStatus = {
   canUndo: boolean;
   amdSteps: string[];
   reason: string;
+  stopped?: boolean;
 };
 export type ServiceRow = {
   name: string;
@@ -84,7 +85,11 @@ export type ServiceRow = {
   after: string;
   result: string;
 };
-export type ServiceReport = { canceled: boolean; services: ServiceRow[] };
+export type ServiceReport = {
+  canceled: boolean;
+  stopped?: boolean;
+  services: ServiceRow[];
+};
 export type StartupApp = {
   id: string;
   name: string;
@@ -130,7 +135,11 @@ export type CleanupGroup = {
   bytes: number;
   freedBytes: number;
 };
-export type CleanupReport = { groups: CleanupGroup[]; totalBytes: number };
+export type CleanupReport = {
+  groups: CleanupGroup[];
+  totalBytes: number;
+  stopped?: boolean;
+};
 export type RestorePoint = {
   created: boolean;
   canceled: boolean;

@@ -6,7 +6,7 @@ export type TranslationParams = Record<string, string | number>;
 
 export const LANGUAGES: { id: Language; label: string; short: string }[] = [
   { id: "pt", label: "Português", short: "PT" },
-  { id: "en", label: "English", short: "EN" },
+  { id: "en", label: "English", short: "US" },
   { id: "es", label: "Español", short: "ES" },
 ];
 

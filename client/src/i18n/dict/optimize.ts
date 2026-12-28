@@ -99,6 +99,46 @@ export const optimizeTranslations: TranslationDictionary = {
   },
   "Finalizando": { en: "Finishing", es: "Finalizando" },
   "Passada interrompida": { en: "Run stopped", es: "Pasada interrumpida" },
+  "Aplicação em andamento": {
+    en: "Application in progress",
+    es: "Aplicación en curso",
+  },
+  "Progresso da aplicação": {
+    en: "Application progress",
+    es: "Progreso de la aplicación",
+  },
+  "Aplicando {done} de {total}": {
+    en: "Applying {done} of {total}",
+    es: "Aplicando {done} de {total}",
+  },
+  "Ativando {done} de {total}": {
+    en: "Starting {done} of {total}",
+    es: "Iniciando {done} de {total}",
+  },
+  "Limpando {done} de {total}": {
+    en: "Cleaning {done} of {total}",
+    es: "Limpiando {done} de {total}",
+  },
+  "{finished} de {total} ajustes aplicados antes de você parar.": {
+    en: "{finished} of {total} tweaks applied before you stopped.",
+    es: "{finished} de {total} ajustes aplicados antes de que detuvieras.",
+  },
+  "Você parou antes de terminar: {applied} de {total} ajustes ficaram aplicados.": {
+    en: "You stopped before finishing: {applied} of {total} tweaks remain applied.",
+    es: "Detuviste antes de terminar: {applied} de {total} ajustes quedaron aplicados.",
+  },
+  "Limpeza interrompida": {
+    en: "Cleanup stopped",
+    es: "Limpieza interrumpida",
+  },
+  "{size} liberados antes de você parar. Os grupos restantes ficaram como estavam.": {
+    en: "{size} freed before you stopped. The remaining groups were left as they were.",
+    es: "{size} liberados antes de que detuvieras. Los grupos restantes quedaron como estaban.",
+  },
+  "{fixed} serviço(s) ativado(s) antes de você parar.": {
+    en: "{fixed} service(s) started before you stopped.",
+    es: "{fixed} servicio(s) iniciado(s) antes de que detuvieras.",
+  },
   "Você parou a otimização. As etapas já concluídas continuam feitas; as próximas não rodaram.": {
     en: "You stopped the optimization. Steps already completed stay applied; the next ones did not run.",
     es: "Detuviste la optimización. Los pasos ya completados siguen hechos; los siguientes no se ejecutaron.",

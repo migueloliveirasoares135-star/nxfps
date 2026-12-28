@@ -5,9 +5,12 @@ import {
   Power,
   RefreshCw,
   ShieldCheck,
+  Square,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import ApplyBar from "@/components/ApplyBar";
+import { cancelOptimizationRun } from "@/lib/desktopExecutor";
 import {
   nativeAvailable,
   peekServices,
@@ -15,6 +18,7 @@ import {
   repairServices,
 } from "@/lib/native";
 import type { ServiceRow } from "@/lib/native";
+import { useApplyProgress } from "@/lib/useApplyProgress";
 import { translateBackend } from "@/i18n/backend";
 import { useI18n, type TranslationParams } from "@/i18n/core";
 
@@ -66,10 +70,13 @@ export default function ServicesPage({
   );
   const [loading, setLoading] = useState(!peekServices());
   const [repairing, setRepairing] = useState(false);
+  // Quantos serviços já foram ativados quando o usuário apertou "Parar".
+  const [repairStopped, setRepairStopped] = useState<number | null>(null);
+  const progress = useApplyProgress(repairing);
 
   const reload = () => {
     setLoading(true);
-    readServices()
+    readServices(true)
       .then(report => setRows(report.services))
       .catch(() => toast.error(t("Não foi possível ler os serviços do Windows")))
       .finally(() => setLoading(false));
@@ -84,6 +91,7 @@ export default function ServicesPage({
 
   const repair = async () => {
     setRepairing(true);
+    setRepairStopped(null);
     try {
       const report = await repairServices();
       if (report.canceled) {
@@ -98,15 +106,25 @@ export default function ServicesPage({
         const stuck = report.services.filter(
           row => row.result === "failed" || row.result === "absent"
         ).length;
-        toast.success(t("{fixed} serviço(s) ativado(s)", { fixed }), {
-          description: stuck
-            ? t("{stuck} sem solução.", { stuck })
-            : t("Todos os que dava para acender foram acendidos."),
-        });
-        onNotify(
-          t("Serviços revisados"),
-          t("{fixed} ativados, {stuck} sem solução.", { fixed, stuck })
-        );
+        if (report.stopped) {
+          setRepairStopped(fixed);
+          const detail = t(
+            "{fixed} serviço(s) ativado(s) antes de você parar.",
+            { fixed }
+          );
+          toast.info(t("Passada interrompida"), { description: detail });
+          onNotify(t("Passada interrompida"), detail);
+        } else {
+          toast.success(t("{fixed} serviço(s) ativado(s)", { fixed }), {
+            description: stuck
+              ? t("{stuck} sem solução.", { stuck })
+              : t("Todos os que dava para acender foram acendidos."),
+          });
+          onNotify(
+            t("Serviços revisados"),
+            t("{fixed} ativados, {stuck} sem solução.", { fixed, stuck })
+          );
+        }
       }
     } catch (error) {
       toast.error(t("A revisão falhou"), {
@@ -194,17 +212,47 @@ export default function ServicesPage({
             </div>
           )}
         </div>
+        {repairStopped !== null && (
+          <div
+            className="optimize-all-done optimize-all-stopped services-stopped"
+            role="status"
+            aria-live="polite"
+          >
+            <span className="optimize-all-done-mark">
+              <Square size={14} fill="currentColor" />
+            </span>
+            <div>
+              <strong>{t("Passada interrompida")}</strong>
+              <small>
+                {t("{fixed} serviço(s) ativado(s) antes de você parar.", {
+                  fixed: repairStopped,
+                })}
+              </small>
+            </div>
+          </div>
+        )}
         <div className="services-footer">
-          {stopped.length ? (
+          {repairing ? (
+            <ApplyBar
+              label={
+                progress.total > 0 && progress.done > 0
+                  ? t("Ativando {done} de {total}", {
+                      done: progress.done,
+                      total: progress.total,
+                    })
+                  : t("Executando como administrador…")
+              }
+              percent={progress.percent}
+              onStop={() => void cancelOptimizationRun()}
+            />
+          ) : stopped.length ? (
             <button
               className="services-run"
               onClick={() => void repair()}
               disabled={repairing}
             >
               <Power size={15} />{" "}
-              {repairing
-                ? t("Executando como administrador…")
-                : t("Ativar os {count} parados", { count: stopped.length })}
+              {t("Ativar os {count} parados", { count: stopped.length })}
             </button>
           ) : (
             <span className="services-clear">

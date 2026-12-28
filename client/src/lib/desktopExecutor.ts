@@ -30,6 +30,13 @@ export type OptimizationRun = {
   stopped: boolean;
 };
 
+/** Andamento do lote que está rodando no Windows (otimizações, serviços ou limpeza). */
+export type ApplyProgress = {
+  done: number;
+  total: number;
+  stopped: boolean;
+};
+
 export function isDesktopApp() {
   return (
     typeof window !== "undefined" &&
@@ -71,6 +78,17 @@ export async function cancelOptimizationRun(): Promise<void> {
     await invoke("cancel_optimization");
   } catch {
     // Binário anterior sem o comando: a rodada ainda termina, mas a tela não segue adiante.
+  }
+}
+
+/** Lê quantos itens do lote atual já terminaram. Sem lote ativo devolve zeros. */
+export async function readApplyProgress(): Promise<ApplyProgress> {
+  if (!isDesktopApp()) return { done: 0, total: 0, stopped: false };
+  try {
+    return await invoke<ApplyProgress>("read_apply_progress");
+  } catch {
+    // Binário anterior sem o comando: a tela usa a barra indeterminada.
+    return { done: 0, total: 0, stopped: false };
   }
 }
 

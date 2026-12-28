@@ -7,6 +7,7 @@
 //!
 //! A elevação acontece uma única vez por rodada, não uma por script: todos os .bat/.cmd, .reg e
 //! .ps1 aprovados rodam no mesmo processo elevado, inclusive os que originalmente só pedem HKCU.
+use crate::progress;
 use crate::pwsh;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -16,8 +17,6 @@ use std::process::{Command, Stdio};
 const MANIFEST_JSON: &str = include_str!("../resources/optimizations/manifest.json");
 const SCRIPT_NAME: &str = "nxfps-optimize.ps1";
 const RESULT_NAME: &str = "nxfps-optimize.json";
-/// "Parar" grava este arquivo; o lote elevado confere antes de cada ajuste e encerra o resto.
-const STOP_NAME: &str = "nxfps-stop-optimize.flag";
 
 /// Os perfis de RAM escrevem a mesma chave; em fila, só o último valeria. Na rodada completa
 /// entra apenas o perfil que corresponde à memória instalada, e o script automático fecha a rodada
@@ -301,6 +300,7 @@ $ErrorActionPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $resultFile = Join-Path $env:TEMP 'nxfps-optimize.json'
 $stopFile = Join-Path $env:TEMP 'nxfps-stop-optimize.flag'
+$progressFile = Join-Path $env:TEMP 'nxfps-apply.progress'
 $nullFile = Join-Path $env:TEMP 'nxfps-rodada-in.txt'
 Set-Content -Path $nullFile -Value '' -Encoding ASCII
 $jobs = @()
@@ -309,6 +309,10 @@ $jobs = @()
 /// Cauda compartilhada: eleva uma única vez, roda cada trabalho e grava o JSON de resposta.
 /// Os únicos valores interpolados são caminhos já verificados pelo Rust, e eles entram na cabeça.
 const RUNNER_TAIL: &str = r#"
+$total = $jobs.Count
+$done = 0
+$stopped = $false
+Set-Content -Path $progressFile -Value (@{ done = 0; total = $total; stopped = $false } | ConvertTo-Json -Compress) -Encoding UTF8
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $isAdmin) {
     Remove-Item -Force -Path $resultFile
@@ -321,7 +325,6 @@ if (-not $isAdmin) {
     exit
 }
 $results = @()
-$stopped = $false
 foreach ($job in $jobs) {
     if (Test-Path -Path $stopFile) {
         $stopped = $true
@@ -351,7 +354,10 @@ foreach ($job in $jobs) {
     }
     if ($note.Length -gt 260) { $note = $note.Substring($note.Length - 260) }
     $results += @{ id = $job.id; code = $code; note = $note }
+    $done = $done + 1
+    Set-Content -Path $progressFile -Value (@{ done = $done; total = $total; stopped = $false } | ConvertTo-Json -Compress) -Encoding UTF8
 }
+Set-Content -Path $progressFile -Value (@{ done = $done; total = $total; stopped = $stopped } | ConvertTo-Json -Compress) -Encoding UTF8
 @{ canceled = $false; stopped = $stopped; results = $results } | ConvertTo-Json -Compress -Depth 4 | Set-Content -Path $resultFile -Encoding UTF8
 Get-Content -Raw -Path $resultFile
 "#;
@@ -632,9 +638,9 @@ fn scheme_name(text: &str) -> String {
 fn run_ids(app: tauri::AppHandle, ids: Vec<String>) -> Result<OptimizationRun, String> {
     let data = manifest()?;
     let root = resource_root(&app)?;
-    let stop_file = std::env::temp_dir().join(STOP_NAME);
+    let stop_file = progress::stop_path();
     // Um "Parar" de uma rodada anterior não pode encerrar esta antes de começar.
-    let _ = std::fs::remove_file(&stop_file);
+    progress::clear();
     let moment = stamp();
     let backup_dir = backup_root(&moment)?;
     std::fs::create_dir_all(&backup_dir)
@@ -858,7 +864,7 @@ pub async fn apply_optimizations(app: tauri::AppHandle, ids: Vec<String>) -> Res
 /// Botão "Parar": grava o sinal que o lote elevado confere antes de cada ajuste.
 #[tauri::command]
 pub fn cancel_optimization() {
-    let _ = std::fs::write(std::env::temp_dir().join(STOP_NAME), b"1");
+    progress::request_stop();
 }
 
 /// Desfazer: reimporta cada backup da rodada indicada. Volta o registro ao estado anterior,
@@ -884,10 +890,11 @@ pub async fn undo_optimizations(backup_dir: String) -> Result<usize, String> {
         // O resultado antigo da última rodada precisa sair do caminho: sem ele, um `Get-Content`
         // do filho elevado poderia devolver o JSON da otimização anterior em vez do desfazer.
         let _ = std::fs::remove_file(std::env::temp_dir().join(RESULT_NAME));
-        let _ = std::fs::remove_file(std::env::temp_dir().join(STOP_NAME));
+        progress::clear();
         write_bom(&script, &runner_script(&files))?;
         let output = pwsh::run_file_json(&script, &[])
             .unwrap_or_else(|_| serde_json::json!({ "canceled": true, "results": [] }));
+        progress::clear_stop();
         if output.get("canceled").and_then(serde_json::Value::as_bool).unwrap_or(true) {
             return Ok(0);
         }
