@@ -1919,6 +1919,17 @@
 }
 
 /* Perfis por jogo: quadradinhos com a capa, um botão de otimizar e o status da rodada. */
+.client-card.game-picks {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+.client-card.game-picks::before {
+  display: none;
+}
 .game-picks {
   margin-bottom: 15px;
 }
