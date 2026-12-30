@@ -12,7 +12,8 @@ export type GameProfileIcon =
   | "fortnite"
   | "valorant"
   | "cs2"
-  | "roblox";
+  | "roblox"
+  | "minecraft";
 
 export type GameProfile = {
   id: string;
@@ -133,6 +134,16 @@ export const GAME_PROFILES: GameProfile[] = [
     tagline:
       "Menos peso do Windows para sobrar CPU e memória: aparência simples, Game DVR desligado e foco no processo.",
     icon: "roblox",
+    ids: [...FPS_CORE, ...WINDOWS_LIGHT, ...NET_CORE, ...INPUT_BASE],
+    ramTuning: true,
+  },
+  {
+    id: "minecraft",
+    name: "Minecraft",
+    kicker: "SANDBOX / SOBREVIVÊNCIA",
+    tagline:
+      "Menos peso do Windows para o Java respirar: Game DVR desligado, prioridade nos jogos e resposta mais direta do sistema.",
+    icon: "minecraft",
     ids: [...FPS_CORE, ...WINDOWS_LIGHT, ...NET_CORE, ...INPUT_BASE],
     ramTuning: true,
   },

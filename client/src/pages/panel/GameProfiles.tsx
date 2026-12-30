@@ -16,6 +16,7 @@ import { AdminRunHint } from "@/components/AdminRunNotice";
 import cs2Cover from "@/assets/games/cs2.jpg";
 import fivemLogo from "@/assets/games/fivem-logo.svg";
 import fortniteCover from "@/assets/games/fortnite.jpg";
+import minecraftCover from "@/assets/games/minecraft.jpg";
 import robloxCover from "@/assets/games/roblox.jpg";
 import valorantCover from "@/assets/games/valorant.jpg";
 import {
@@ -46,6 +47,7 @@ const GAME_COVERS: Partial<Record<string, string>> = {
   valorant: valorantCover,
   cs2: cs2Cover,
   roblox: robloxCover,
+  minecraft: minecraftCover,
 };
 
 const VENDOR_NAMES: Record<string, string> = {

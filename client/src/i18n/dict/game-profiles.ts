@@ -119,6 +119,10 @@ export const gameProfilesTranslations: TranslationDictionary = {
     en: "LIGHTWEIGHT / LOW OVERHEAD",
     es: "LIGEREZA / BAJO CONSUMO",
   },
+  "SANDBOX / SOBREVIVÊNCIA": {
+    en: "SANDBOX / SURVIVAL",
+    es: "SANDBOX / SUPERVIVENCIA",
+  },
   "Prioridade no processo do FiveM, Game DVR desligado e rede limpa para os servidores.":
     {
       en: "Priority on the FiveM process, Game DVR off and a clean network path to servers.",
@@ -143,6 +147,11 @@ export const gameProfilesTranslations: TranslationDictionary = {
     {
       en: "Less Windows overhead so CPU and memory are left over: plain look, Game DVR off and focus on the process.",
       es: "Menos peso de Windows para que sobren CPU y memoria: aspecto simple, Game DVR desactivado y foco en el proceso.",
+    },
+  "Menos peso do Windows para o Java respirar: Game DVR desligado, prioridade nos jogos e resposta mais direta do sistema.":
+    {
+      en: "Less Windows overhead so Java can breathe: Game DVR off, priority for games and a more direct system response.",
+      es: "Menos peso de Windows para que Java respire: Game DVR desactivado, prioridad en los juegos y respuesta más directa del sistema.",
     },
 
   // Aba Jogos: quadradinhos com capa, botão Otimizar e estados da rodada.
