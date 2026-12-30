@@ -35,11 +35,10 @@ export const gameProfilesTranslations: TranslationDictionary = {
     en: "RAM not detected: the memory tweak was left out",
     es: "RAM no detectada: el ajuste de memoria quedó fuera",
   },
-  "Placa {vendor}: {count} ajuste(s) exclusivo(s) de NVIDIA ficaram de fora":
-    {
-      en: "{vendor} graphics: {count} NVIDIA-only tweak(s) were left out",
-      es: "Gráfica {vendor}: {count} ajuste(s) exclusivo(s) de NVIDIA quedaron fuera",
-    },
+  "Placa {vendor}: {count} ajuste(s) exclusivo(s) de NVIDIA ficaram de fora": {
+    en: "{vendor} graphics: {count} NVIDIA-only tweak(s) were left out",
+    es: "Gráfica {vendor}: {count} ajuste(s) exclusivo(s) de NVIDIA quedaron fuera",
+  },
   "Placa não identificada: {count} ajuste(s) exclusivo(s) de NVIDIA ficaram de fora":
     {
       en: "Graphics card not identified: {count} NVIDIA-only tweak(s) were left out",
@@ -145,4 +144,65 @@ export const gameProfilesTranslations: TranslationDictionary = {
       en: "Less Windows overhead so CPU and memory are left over: plain look, Game DVR off and focus on the process.",
       es: "Menos peso de Windows para que sobren CPU y memoria: aspecto simple, Game DVR desactivado y foco en el proceso.",
     },
+
+  // Aba Jogos: quadradinhos com capa, botão Otimizar e estados da rodada.
+  "JOGOS / OTIMIZAÇÃO": {
+    en: "GAMES / OPTIMIZATION",
+    es: "JUEGOS / OPTIMIZACIÓN",
+  },
+  "Escolha o jogo, otimize com um clique e cuide dos caches do FiveM.": {
+    en: "Pick the game, optimize in one click and take care of FiveM caches.",
+    es: "Elige el juego, optimiza con un clic y cuida las cachés de FiveM.",
+  },
+  "Otimizar por jogo": { en: "Optimize by game", es: "Optimizar por juego" },
+  "Clique no jogo e o painel aplica só os ajustes que importam para ele — e já pula o que não vale para a sua placa e memória.":
+    {
+      en: "Click the game and the panel applies only the tweaks that matter for it — and already skips the ones that do not fit your graphics card and memory.",
+      es: "Haz clic en el juego y el panel aplica solo los ajustes que importan para él — y ya omite los que no sirven para tu gráfica y memoria.",
+    },
+  Otimizar: { en: "Optimize", es: "Optimizar" },
+  "Otimizando…": { en: "Optimizing…", es: "Optimizando…" },
+  Pronto: { en: "Done", es: "Listo" },
+  "Otimizar {game}": { en: "Optimize {game}", es: "Optimizar {game}" },
+  "Otimizando {game}": { en: "Optimizing {game}", es: "Optimizando {game}" },
+  "Aplicar o perfil {game} de novo": {
+    en: "Apply the {game} profile again",
+    es: "Aplicar el perfil {game} de nuevo",
+  },
+  "{count} ajustes para este PC": {
+    en: "{count} tweaks for this PC",
+    es: "{count} ajustes para este PC",
+  },
+  "Aplicando {done} de {total} em {game}": {
+    en: "Applying {done} of {total} in {game}",
+    es: "Aplicando {done} de {total} en {game}",
+  },
+  "Aplicando o perfil {game}…": {
+    en: "Applying the {game} profile…",
+    es: "Aplicando el perfil {game}…",
+  },
+  "Backup antes de aplicar": {
+    en: "Backup before applying",
+    es: "Copia antes de aplicar",
+  },
+  "dá para desfazer quando quiser": {
+    en: "you can undo whenever you want",
+    es: "puedes deshacer cuando quieras",
+  },
+  "{count} jogos": { en: "{count} games", es: "{count} juegos" },
+  "ajustes revisados": { en: "reviewed tweaks", es: "ajustes revisados" },
+  "{count} ajuste(s) ficaram de fora": {
+    en: "{count} tweak(s) were left out",
+    es: "{count} ajuste(s) quedaron fuera",
+  },
+  "Ver motivo": { en: "See why", es: "Ver motivo" },
+  "Entram os {count} ajustes revisados que valem para este jogo e para o seu PC.":
+    {
+      en: "The {count} reviewed tweaks that fit this game and your PC go in.",
+      es: "Entran los {count} ajustes revisados que valen para este juego y para tu PC.",
+    },
+  "Nenhum ajuste foi aplicado — veja o motivo abaixo.": {
+    en: "No tweak was applied — see why below.",
+    es: "Ningún ajuste se aplicó — mira el motivo abajo.",
+  },
 };

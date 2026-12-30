@@ -93,7 +93,6 @@ import ServicesPage from "./panel/ServicesPage";
 import StartupPage from "./panel/StartupPage";
 import OptimizeAll from "./panel/OptimizeAll";
 import InputLagPack from "./panel/InputLagPack";
-import GameProfiles from "./panel/GameProfiles";
 import { getOptimizeSnapshot, subscribeOptimize } from "./panel/optimizeRun";
 
 // Os rótulos são as chaves em português: o ID interno da aba continua o mesmo em qualquer idioma.
@@ -706,7 +705,6 @@ export default function ClientPanel() {
         </div>
       </section>
       <OptimizeAll onNotify={pushNote} />
-      <GameProfiles onNotify={pushNote} />
       <InputLagPack onNotify={pushNote} />
       <div className="optimization-notice">
         <ShieldCheck size={17} />

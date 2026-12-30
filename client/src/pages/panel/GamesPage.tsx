@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import ApplyBar from "@/components/ApplyBar";
 import PanelConfirm from "@/components/PanelConfirm";
 import { AdminRunHint } from "@/components/AdminRunNotice";
+import GameProfiles from "./GameProfiles";
 import { optimizationManifest } from "@/data/optimizationManifest";
 import {
   applyOptimizations,
@@ -257,14 +258,14 @@ export default function GamesPage({
     <div className="client-content module-content">
       <section className="module-heading">
         <div>
-          <div className="client-kicker">{t("JOGOS / FIVEM")}</div>
+          <div className="client-kicker">{t("JOGOS / OTIMIZAÇÃO")}</div>
           <h1>
             {t("Configurar jogos")}
             <span>.</span>
           </h1>
           <p>
             {t(
-              "Abrir o FiveM pelo painel e limpar os caches que travam o login dos servidores."
+              "Escolha o jogo, otimize com um clique e cuide dos caches do FiveM."
             )}
           </p>
         </div>
@@ -280,6 +281,8 @@ export default function GamesPage({
           {busy === "probe" ? t("Procurando…") : t("Procurar de novo")}
         </button>
       </section>
+
+      <GameProfiles onNotify={onNotify} />
 
       {probing && !info && (
         <section className="client-card fivem-probing">
