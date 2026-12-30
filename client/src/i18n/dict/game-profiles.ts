@@ -150,10 +150,11 @@ export const gameProfilesTranslations: TranslationDictionary = {
     en: "GAMES / OPTIMIZATION",
     es: "JUEGOS / OPTIMIZACIÓN",
   },
-  "Escolha o jogo, otimize com um clique e cuide dos caches do FiveM.": {
-    en: "Pick the game, optimize in one click and take care of FiveM caches.",
-    es: "Elige el juego, optimiza con un clic y cuida las cachés de FiveM.",
-  },
+  "Escolha o jogo e otimize com um clique. O painel aplica só o que importa para cada um.":
+    {
+      en: "Pick the game and optimize in one click. The panel applies only what matters for each one.",
+      es: "Elige el juego y optimiza con un clic. El panel aplica solo lo que importa para cada uno.",
+    },
   "Otimizar por jogo": { en: "Optimize by game", es: "Optimizar por juego" },
   "Clique no jogo e o painel aplica só os ajustes que importam para ele — e já pula o que não vale para a sua placa e memória.":
     {
