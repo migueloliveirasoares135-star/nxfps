@@ -1961,18 +1961,18 @@
   white-space: nowrap;
 }
 .game-picks-grid {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 150px));
   justify-content: center;
-  align-items: flex-start;
+  align-items: start;
   gap: 12px;
   margin-top: 17px;
 }
 .game-pick-card {
   position: relative;
-  flex: 0 0 150px;
-  width: 150px;
-  height: 150px;
+  min-width: 0;
+  width: 100%;
+  aspect-ratio: 1 / 1;
   border: 1px solid #343434;
   border-radius: 12px;
   overflow: hidden;
@@ -2386,12 +2386,13 @@
     justify-content: flex-start;
   }
 }
-@media (max-width: 520px) {
-  .game-pick-card {
-    flex-basis: 128px;
-    width: 128px;
-    height: 128px;
+@media (max-width: 560px) {
+  .game-picks-grid {
+    grid-template-columns: repeat(3, minmax(0, 128px));
+    gap: 10px;
   }
+}
+@media (max-width: 520px) {
   .game-pick-bottom {
     left: 8px;
     right: 8px;
