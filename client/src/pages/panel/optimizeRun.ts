@@ -20,6 +20,7 @@ import {
 } from "@/lib/desktopExecutor";
 import { scoreTuning, type TuningScore } from "@/lib/tuningScore";
 import { optimizationManifest } from "@/data/optimizationManifest";
+import { NVIDIA_ONLY_IDS } from "@/data/gameProfiles";
 import { t } from "@/i18n/core";
 import { backend } from "@/i18n/backend";
 
@@ -42,11 +43,9 @@ export const APPROVED_IDS = optimizationManifest
 
 // Estes dois .reg escrevem só nas chaves do driver NVIDIA (nvlddmkm). Em AMD/Intel o reg.exe
 // importa o arquivo, devolve código 0 e não muda nada: contá-los como "aplicados" era mentira.
-// Fora da NVIDIA a passada automática pula os dois; quem tiver NVIDIA continua recebendo.
-export const NVIDIA_ONLY_IDS = [
-  "nvidia-gpu-latency-reg",
-  "26-otimizar-gpu-reg",
-];
+// Fora da NVIDIA a passada automática (e os perfis por jogo) pula os dois; quem tiver NVIDIA
+// continua recebendo. A lista vive em data/gameProfiles.ts para os dois usarem a mesma fonte.
+export { NVIDIA_ONLY_IDS };
 
 // Ajustes de GPU que o Windows aplica em qualquer placa: agendamento por hardware (HAGS) e a
 // prioridade de GPU do MMCSS, que ficam em chaves genéricas do Windows e não no driver.

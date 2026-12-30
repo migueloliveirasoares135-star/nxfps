@@ -1,0 +1,148 @@
+import type { TranslationDictionary } from "../translations";
+
+// Textos dos perfis por jogo (data/gameProfiles.ts e pages/panel/GameProfiles.tsx).
+export const gameProfilesTranslations: TranslationDictionary = {
+  "PRESETS POR JOGO": { en: "GAME PRESETS", es: "PRESETS POR JUEGO" },
+  "PERFIS POR JOGO": { en: "GAME PROFILES", es: "PERFILES POR JUEGO" },
+  "Perfis por jogo": { en: "Game profiles", es: "Perfiles por juego" },
+  "Escolha o jogo e o painel deixa marcados só os ajustes que importam para ele — e já pula os que não valem para o seu PC.":
+    {
+      en: "Pick the game and the panel keeps checked only the tweaks that matter for it — and already skips the ones that do not fit your PC.",
+      es: "Elige el juego y el panel deja marcados solo los ajustes que importan para él — y ya omite los que no sirven para tu PC.",
+    },
+  "Hardware detectado": {
+    en: "Detected hardware",
+    es: "Hardware detectado",
+  },
+  "Placa {vendor}": { en: "{vendor} graphics", es: "Gráfica {vendor}" },
+  "Placa não identificada": {
+    en: "Graphics card not identified",
+    es: "Gr\u00e1fica no identificada",
+  },
+  "{ram} GB RAM": { en: "{ram} GB RAM", es: "{ram} GB RAM" },
+  "RAM não detectada": { en: "RAM not detected", es: "RAM no detectada" },
+  "Aplicar perfil": { en: "Apply profile", es: "Aplicar perfil" },
+  "Os ajustes do perfil ficam para o aplicativo Windows — no Preview nada é aplicado.":
+    {
+      en: "Profile tweaks wait for the Windows app — nothing is applied in Preview.",
+      es: "Los ajustes del perfil quedan para la app de Windows — en Preview no se aplica nada.",
+    },
+  "Ajuste de memória para {ram} incluído": {
+    en: "Memory tweak for {ram} included",
+    es: "Ajuste de memoria para {ram} incluido",
+  },
+  "RAM não detectada: o ajuste de memória ficou de fora": {
+    en: "RAM not detected: the memory tweak was left out",
+    es: "RAM no detectada: el ajuste de memoria quedó fuera",
+  },
+  "Placa {vendor}: {count} ajuste(s) exclusivo(s) de NVIDIA ficaram de fora":
+    {
+      en: "{vendor} graphics: {count} NVIDIA-only tweak(s) were left out",
+      es: "Gráfica {vendor}: {count} ajuste(s) exclusivo(s) de NVIDIA quedaron fuera",
+    },
+  "Placa não identificada: {count} ajuste(s) exclusivo(s) de NVIDIA ficaram de fora":
+    {
+      en: "Graphics card not identified: {count} NVIDIA-only tweak(s) were left out",
+      es: "Gráfica no identificada: {count} ajuste(s) exclusivo(s) de NVIDIA quedaron fuera",
+    },
+  "{enabled} de {total} ajustes marcados": {
+    en: "{enabled} of {total} tweaks checked",
+    es: "{enabled} de {total} ajustes marcados",
+  },
+  "Marcar todos": { en: "Check all", es: "Marcar todos" },
+  "Limpar seleção": { en: "Clear selection", es: "Limpiar selección" },
+  "Última rodada de {game} guardada": {
+    en: "Last {game} run saved",
+    es: "Última ronda de {game} guardada",
+  },
+  "Aplicar o perfil {game} agora?": {
+    en: "Apply the {game} profile now?",
+    es: "¿Aplicar el perfil {game} ahora?",
+  },
+  "Vou aplicar {count} ajustes revisados do perfil {game} como administrador do Windows uma vez. Cada chave de registro é exportada para backup antes de mudar.":
+    {
+      en: "I will apply {count} reviewed tweaks from the {game} profile as Windows administrator once. Each registry key is exported to a backup before changing.",
+      es: "Voy a aplicar {count} ajustes revisados del perfil {game} como administrador de Windows una vez. Cada clave del registro se exporta a una copia antes de cambiar.",
+    },
+  "Só entram os {count} ajustes marcados para este jogo.": {
+    en: "Only the {count} tweaks checked for this game go in.",
+    es: "Solo entran los {count} ajustes marcados para este juego.",
+  },
+  "Ajustes que não valem para a sua placa ou memória já ficaram de fora.": {
+    en: "Tweaks that do not fit your graphics card or memory are already left out.",
+    es: "Los ajustes que no sirven para tu gráfica o memoria ya quedaron fuera.",
+  },
+  "Nada apaga arquivo nem mexe nas configurações internas do jogo.": {
+    en: "Nothing deletes files or touches the game's internal settings.",
+    es: "Nada borra archivos ni toca la configuración interna del juego.",
+  },
+  "O perfil não altera nem apaga os arquivos do jogo.": {
+    en: "The profile does not change or delete the game's files.",
+    es: "El perfil no altera ni borra los archivos del juego.",
+  },
+  "Perfil {game} aplicado": {
+    en: "{game} profile applied",
+    es: "Perfil {game} aplicado",
+  },
+  "{good} de {total} ajustes do perfil {game}.": {
+    en: "{good} of {total} {game} profile tweaks.",
+    es: "{good} de {total} ajustes del perfil {game}.",
+  },
+  "Não deu para aplicar o perfil": {
+    en: "Could not apply the profile",
+    es: "No se pudo aplicar el perfil",
+  },
+  "Perfil {game} desfeito": {
+    en: "{game} profile undone",
+    es: "Perfil {game} deshecho",
+  },
+  "{applied} de {total} ajustes do perfil {game} aplicados": {
+    en: "{applied} of {total} {game} profile tweaks applied",
+    es: "{applied} de {total} ajustes del perfil {game} aplicados",
+  },
+  "Perfil aplicado com backup das chaves de registro.": {
+    en: "Profile applied with a backup of the registry keys.",
+    es: "Perfil aplicado con copia de seguridad de las claves del registro.",
+  },
+
+  // Kickers e chamadas dos jogos (data/gameProfiles.ts)
+  "GTA RP / CIDADES": { en: "GTA RP / CITY SERVERS", es: "GTA RP / CIUDADES" },
+  "BATTLE ROYALE / UNREAL": {
+    en: "BATTLE ROYALE / UNREAL",
+    es: "BATTLE ROYALE / UNREAL",
+  },
+  "FPS TÁTICO / 5V5": { en: "TACTICAL FPS / 5V5", es: "FPS TÁCTICO / 5V5" },
+  "FPS TÁTICO / PRECISÃO": {
+    en: "TACTICAL FPS / PRECISION",
+    es: "FPS TÁCTICO / PRECISIÓN",
+  },
+  "LEVEZA / BAIXO CONSUMO": {
+    en: "LIGHTWEIGHT / LOW OVERHEAD",
+    es: "LIGEREZA / BAJO CONSUMO",
+  },
+  "Prioridade no processo do FiveM, Game DVR desligado e rede limpa para os servidores.":
+    {
+      en: "Priority on the FiveM process, Game DVR off and a clean network path to servers.",
+      es: "Prioridad en el proceso de FiveM, Game DVR desactivado y red limpia para los servidores.",
+    },
+  "FPS estável, Game DVR fora do caminho e input mais direto para build e edição.":
+    {
+      en: "Steady FPS, Game DVR out of the way and more direct input for building and editing.",
+      es: "FPS estables, Game DVR fuera del camino e input más directo para construir y editar.",
+    },
+  "Input mínimo, agendamento de GPU no ponto e resposta do sistema para trocas rápidas.":
+    {
+      en: "Minimal input, GPU scheduling dialed in and system response for fast swaps.",
+      es: "Input mínimo, planificación de GPU a punto y respuesta del sistema para cambios rápidos.",
+    },
+  "Fila de mouse e teclado, timer de alta resolução e CPU prioritária para o servidor.":
+    {
+      en: "Mouse and keyboard queue, high-resolution timer and priority CPU for the server.",
+      es: "Cola de ratón y teclado, temporizador de alta resolución y CPU prioritaria para el servidor.",
+    },
+  "Menos peso do Windows para sobrar CPU e memória: aparência simples, Game DVR desligado e foco no processo.":
+    {
+      en: "Less Windows overhead so CPU and memory are left over: plain look, Game DVR off and focus on the process.",
+      es: "Menos peso de Windows para que sobren CPU y memoria: aspecto simple, Game DVR desactivado y foco en el proceso.",
+    },
+};

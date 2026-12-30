@@ -1917,3 +1917,252 @@
   flex: 0 0 auto;
   color: #bdbdbd;
 }
+
+/* Perfis por jogo: presets prontos com os ajustes marcados conforme o hardware. */
+.game-profiles {
+  margin-bottom: 15px;
+}
+.game-profiles-hw {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px;
+  flex: 0 0 auto;
+}
+.game-profiles-hw span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 9px;
+  border: 1px solid #2c2c2c;
+  border-radius: 999px;
+  color: #a8a8a8;
+  background: #141414;
+  font-size: 8px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.game-profile-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 19px;
+}
+.game-profile-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1px solid #2f2f2f;
+  border-radius: 9px;
+  color: #9c9c9c;
+  background: #141414;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    background 0.16s ease,
+    color 0.16s ease;
+}
+.game-profile-tabs button:hover:not(:disabled) {
+  border-color: #5c5c5c;
+  color: #eaeaea;
+}
+.game-profile-tabs button.active {
+  border-color: #dedede;
+  color: #0e0e0e;
+  background: #efefef;
+}
+.game-profile-tabs button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.game-profile-panel {
+  margin-top: 14px;
+  padding: 18px;
+  border: 1px solid #292929;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.015);
+}
+.game-profile-intro {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.game-profile-intro > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.game-profile-intro h3 {
+  margin-top: 5px;
+  color: #f1f1f1;
+  font-size: 18px;
+  letter-spacing: -0.4px;
+}
+.game-profile-intro p {
+  max-width: 620px;
+  margin-top: 5px;
+  color: #858585;
+  font-size: 10px;
+  line-height: 1.55;
+}
+.game-profile-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.game-profile-tags span {
+  padding: 4px 8px;
+  border: 1px solid #2f2f2f;
+  border-radius: 999px;
+  color: #9a9a9a;
+  background: #161616;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+.game-profile-hints {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+}
+.game-profile-hints span {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: #858585;
+  font-size: 9px;
+  line-height: 1.5;
+}
+.game-profile-hints span svg {
+  flex: 0 0 12px;
+  margin-top: 2px;
+}
+.game-profile-hints span.ok {
+  color: #b9b9b9;
+}
+.game-profile-hints span.ok svg {
+  color: #e2e2e2;
+}
+.game-profile-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 15px;
+  border-top: 1px solid #292929;
+}
+.game-profile-list-head strong {
+  color: #d6d6d6;
+  font-size: 10px;
+}
+.game-profile-list-head > div {
+  display: flex;
+  gap: 7px;
+}
+.game-profile-list-head button {
+  padding: 6px 9px;
+  border: 1px solid #333;
+  border-radius: 7px;
+  color: #bdbdbd;
+  background: #171717;
+  font-size: 8px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    color 0.16s ease;
+}
+.game-profile-list-head button:hover:not(:disabled) {
+  border-color: #6a6a6a;
+  color: #fff;
+}
+.game-profile-list-head button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.game-profile-list {
+  display: grid;
+  gap: 7px;
+  margin-top: 12px;
+}
+.game-profile-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid #252525;
+  border-radius: 8px;
+  background: #111;
+  transition:
+    border-color 0.16s ease,
+    opacity 0.16s ease;
+}
+.game-profile-list li.on {
+  border-color: #3a3a3a;
+  background: #151515;
+}
+.game-profile-list li.off {
+  opacity: 0.62;
+}
+.game-profile-list li > div {
+  flex: 1;
+  min-width: 0;
+}
+.game-profile-list li strong {
+  display: block;
+  color: #dedede;
+  font-size: 9px;
+  line-height: 1.45;
+}
+.game-profile-list li small {
+  display: block;
+  margin-top: 3px;
+  color: #7b7b7b;
+  font-size: 8px;
+  line-height: 1.5;
+}
+.game-profile-check {
+  display: grid;
+  place-items: center;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border: 1px solid #4a4a4a;
+  border-radius: 5px;
+  color: #0d0d0d;
+  background: #191919;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    background 0.16s ease;
+}
+.game-profile-list li.on .game-profile-check {
+  border-color: #e6e6e6;
+  background: #ededed;
+}
+.game-profile-check:disabled {
+  cursor: default;
+}
+@media (max-width: 760px) {
+  .game-profiles-hw {
+    justify-content: flex-start;
+  }
+  .game-profile-intro {
+    flex-wrap: wrap;
+  }
+  .game-profile-intro .optimize-all-run,
+  .game-profile-intro .optimize-all-running {
+    width: 100%;
+    justify-content: center;
+  }
+  .game-profile-list-head {
+    flex-wrap: wrap;
+  }
+}

@@ -15,6 +15,7 @@ import { pagesMiscTranslations } from "./dict/pages-misc";
 import { displayTranslations } from "./dict/display";
 import { pcInfoTranslations } from "./dict/pc-info";
 import { manifestTranslations } from "./dict/manifest";
+import { gameProfilesTranslations } from "./dict/game-profiles";
 
 export const translations: TranslationDictionary = {
   ...activationTranslations,
@@ -29,4 +30,5 @@ export const translations: TranslationDictionary = {
   ...displayTranslations,
   ...pcInfoTranslations,
   ...manifestTranslations,
+  ...gameProfilesTranslations,
 };
