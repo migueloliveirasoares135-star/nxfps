@@ -1979,12 +1979,20 @@
   background: #151515;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
   transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
     border-color 0.18s ease,
-    box-shadow 0.18s ease,
+    box-shadow 0.22s ease,
     opacity 0.18s ease;
 }
-.game-pick-card:hover {
-  border-color: #5c5c5c;
+.game-pick-card:hover,
+.game-pick-card:focus-within {
+  z-index: 2;
+  border-color: #fff;
+  transform: translateY(-5px) scale(1.06);
+  box-shadow:
+    0 0 0 2px #f2f2f2,
+    0 18px 38px rgba(0, 0, 0, 0.6),
+    0 0 32px rgba(255, 255, 255, 0.24);
 }
 .game-pick-card.is-done {
   border-color: #585858;
@@ -2007,6 +2015,14 @@
   object-fit: cover;
   pointer-events: none;
   user-select: none;
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.22s ease;
+}
+.game-pick-card:hover .game-pick-cover,
+.game-pick-card:focus-within .game-pick-cover {
+  transform: scale(1.1);
+  filter: brightness(1.12) saturate(1.08);
 }
 .game-pick-fivem {
   display: grid;
@@ -2038,6 +2054,11 @@
     rgba(0, 0, 0, 0.52) 62%,
     rgba(0, 0, 0, 0.94) 100%
   );
+  transition: opacity 0.22s ease;
+}
+.game-pick-card:hover .game-pick-shade,
+.game-pick-card:focus-within .game-pick-shade {
+  opacity: 0.82;
 }
 .game-pick-kicker {
   position: absolute;
@@ -2057,6 +2078,16 @@
   letter-spacing: 0.7px;
   white-space: nowrap;
   text-overflow: ellipsis;
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    color 0.18s ease;
+}
+.game-pick-card:hover .game-pick-kicker,
+.game-pick-card:focus-within .game-pick-kicker {
+  border-color: rgba(255, 255, 255, 0.32);
+  color: #fff;
+  background: rgba(8, 8, 8, 0.74);
 }
 .game-pick-bottom {
   position: absolute;
@@ -2381,9 +2412,20 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .game-pick-card,
+  .game-pick-cover,
+  .game-pick-shade,
+  .game-pick-kicker,
   .game-pick-btn,
   .game-pick-progress i {
     transition: none;
+  }
+  .game-pick-card:hover,
+  .game-pick-card:focus-within {
+    transform: none;
+  }
+  .game-pick-card:hover .game-pick-cover,
+  .game-pick-card:focus-within .game-pick-cover {
+    transform: none;
   }
   .game-pick-spinner,
   .game-pick-btn.is-done svg,
