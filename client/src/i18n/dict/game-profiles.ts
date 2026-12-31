@@ -123,6 +123,10 @@ export const gameProfilesTranslations: TranslationDictionary = {
     en: "SANDBOX / SURVIVAL",
     es: "SANDBOX / SUPERVIVENCIA",
   },
+  "BATTLE ROYALE / MOBILE": {
+    en: "BATTLE ROYALE / MOBILE",
+    es: "BATTLE ROYALE / MÓVIL",
+  },
   "Prioridade no processo do FiveM, Game DVR desligado e rede limpa para os servidores.":
     {
       en: "Priority on the FiveM process, Game DVR off and a clean network path to servers.",
@@ -152,6 +156,11 @@ export const gameProfilesTranslations: TranslationDictionary = {
     {
       en: "Less Windows overhead so Java can breathe: Game DVR off, priority for games and a more direct system response.",
       es: "Menos peso de Windows para que Java respire: Game DVR desactivado, prioridad en los juegos y respuesta más directa del sistema.",
+    },
+  "Leveza para o Free Fire no PC: Game DVR desligado, Windows mais leve, rede limpa e prioridade para o jogo.":
+    {
+      en: "Lightness for Free Fire on PC: Game DVR off, lighter Windows, clean network and priority for the game.",
+      es: "Ligereza para Free Fire en PC: Game DVR desactivado, Windows más ligero, red limpia y prioridad para el juego.",
     },
 
   // Aba Jogos: quadradinhos com capa, botão Otimizar e estados da rodada.

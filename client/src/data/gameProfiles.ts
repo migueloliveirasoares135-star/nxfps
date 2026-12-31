@@ -13,7 +13,8 @@ export type GameProfileIcon =
   | "valorant"
   | "cs2"
   | "roblox"
-  | "minecraft";
+  | "minecraft"
+  | "freefire";
 
 export type GameProfile = {
   id: string;
@@ -144,6 +145,16 @@ export const GAME_PROFILES: GameProfile[] = [
     tagline:
       "Menos peso do Windows para o Java respirar: Game DVR desligado, prioridade nos jogos e resposta mais direta do sistema.",
     icon: "minecraft",
+    ids: [...FPS_CORE, ...WINDOWS_LIGHT, ...NET_CORE, ...INPUT_BASE],
+    ramTuning: true,
+  },
+  {
+    id: "freefire",
+    name: "Free Fire",
+    kicker: "BATTLE ROYALE / MOBILE",
+    tagline:
+      "Leveza para o Free Fire no PC: Game DVR desligado, Windows mais leve, rede limpa e prioridade para o jogo.",
+    icon: "freefire",
     ids: [...FPS_CORE, ...WINDOWS_LIGHT, ...NET_CORE, ...INPUT_BASE],
     ramTuning: true,
   },
